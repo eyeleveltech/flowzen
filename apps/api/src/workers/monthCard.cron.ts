@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { snapshotDeliverables } from '../services/deliverables.js';
 import { logger } from '../utils/logger.js';
 import { hasStartedBy } from '../utils/retainerMonths.js';
 import { defaultProjectId } from '../services/retainerProjects.js';
@@ -110,6 +111,8 @@ export async function rollActiveRetainers(specifiedMonth?: string): Promise<{ cr
       },
     });
     createdCards++;
+    // The month keeps its own promise: the retainer's deliverables as they stand today.
+    await snapshotDeliverables(prisma, monthCard.id, retainer.id);
 
     // System-generated — no actor. §16: "every create ... writes an Activity
     // row, no exceptions" doesn't stop applying just because a job did it

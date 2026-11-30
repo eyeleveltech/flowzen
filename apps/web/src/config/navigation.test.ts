@@ -155,11 +155,20 @@ describe('what each preset actually gets', () => {
     expect(seen).not.toContain('Forecast');
   });
 
-  it('gives Management every screen there is — My department only if they head one', () => {
+  it('gives Management every screen there is — My department only if they head one, Founder only when ticked', () => {
     // Management opens any department's page from Settings → Departments instead.
+    // Founder is in no preset and the Management bypass does not open it (founder page plan).
     const everything = NAV_ITEMS.map((i) => i.label);
-    expect(seenBy('MANAGEMENT').sort()).toEqual(everything.filter((l) => l !== 'My department').sort());
-    expect(labels(visibleSections({ ...as('MANAGEMENT'), headOf: ['d-mgmt'] })).sort()).toEqual(everything.sort());
+    const ticked = { ...as('MANAGEMENT'), permissions: [...ROLE_PRESET_PERMISSIONS.MANAGEMENT, 'founder.view' as const] };
+    expect(seenBy('MANAGEMENT').sort()).toEqual(everything.filter((l) => l !== 'My department' && l !== 'Founder').sort());
+    expect(labels(visibleSections({ ...ticked, headOf: ['d-mgmt'] })).sort()).toEqual(everything.sort());
+  });
+
+  it('shows Founder to nobody else, even with the switch', () => {
+    for (const preset of ['EMPLOYEE', 'BD', 'HEAD', 'ACCOUNTS'] as RolePreset[]) {
+      const withIt = { ...as(preset), permissions: [...ROLE_PRESET_PERMISSIONS[preset], 'setup.admin' as const, 'founder.view' as const] };
+      expect(labels(visibleSections(withIt))).not.toContain('Founder');
+    }
   });
 });
 
@@ -185,7 +194,8 @@ describe('every item names a permission the API actually enforces', () => {
   it('uses only real permission keys', () => {
     // A typo here fails open or closed silently, so the set is checked against
     // the shared contract rather than trusted.
-    const real = new Set(Object.values(ROLE_PRESET_PERMISSIONS).flat());
+    // Plus the switches that are in no preset on purpose, ticked per person.
+    const real = new Set<string>([...Object.values(ROLE_PRESET_PERMISSIONS).flat(), 'founder.view']);
     for (const item of NAV_ITEMS) {
       if (item.needs) expect(real.has(item.needs)).toBe(true);
     }

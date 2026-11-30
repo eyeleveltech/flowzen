@@ -27,6 +27,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -100,6 +101,12 @@ export type DrawerTask = {
    * did not send it — then the drawer neither shows nor changes it.
    */
   department?: { id: string; name: string; archivedAt?: string | null } | null;
+  /** The retainer month it sits on, when it does — what its deliverables come from. */
+  monthCardId?: string | null;
+  /** The retainer deliverable it counts towards, and how many (retainer health plan). */
+  deliverableId?: string | null;
+  deliverableQty?: number;
+  deliverable?: { id: string; name: string } | null;
   /** Everything below is context the caller knows and the task row does not carry. */
   clientName?: string | null;
   clientHref?: string | null;
@@ -173,6 +180,9 @@ export function TaskDrawer({
   const [notes, setNotes] = useState('');
   // The department picked here; null follows the rule (kept, moved, or the lead's main).
   const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
+  // The deliverable it counts towards, and how many (retainer health plan).
+  const [deliverableId, setDeliverableId] = useState('');
+  const [deliverableQty, setDeliverableQty] = useState('1');
   /*
    * Where an internal task is filed.
    *
@@ -228,7 +238,19 @@ export function TaskDrawer({
     setRetainerProjectId(taskProp?.retainerProjectId ?? '');
     setClientId(taskProp?.companyId ?? '');
     setChosenDepartment(null);
+    setDeliverableId(taskProp?.deliverableId ?? '');
+    setDeliverableQty(String(taskProp?.deliverableQty ?? 1));
   }, [taskProp]);
+
+  // A retainer month's task can count towards one of its deliverables.
+  const cardId = taskProp?.monthCardId ?? null;
+  const deliverablesQuery = useQuery({
+    queryKey: ['deliverables-for', cardId ?? ''],
+    queryFn: () => api.retainers.deliverablesFor({ monthCardId: cardId }),
+    enabled: Boolean(cardId),
+    staleTime: 60_000,
+  });
+  const deliverableOptions = deliverablesQuery.data?.deliverables ?? [];
 
   const retainerOf = taskProp?.retainerId ?? taskProp?.monthCard?.retainerId ?? null;
   // Which piece of a client's work a task sits in is a head's call — the same
@@ -335,6 +357,10 @@ export function TaskDrawer({
           ? { retainerProjectId: retainerProjectId || null }
           : {}),
         ...(knowsClient && clientId !== (task.companyId ?? '') ? { companyId: clientId || null } : {}),
+        // The deliverable, only when changed here.
+        ...(cardId && (deliverableId !== (task.deliverableId ?? '') || (deliverableId && Number(deliverableQty) !== (task.deliverableQty ?? 1)))
+          ? { deliverableId: deliverableId || null, ...(deliverableId ? { deliverableQty: Math.max(1, Number(deliverableQty) || 1) } : {}) }
+          : {}),
         // Only when it was asked and answered differently; otherwise the
         // server keeps it or moves it with the people, by the same rule.
         ...(departmentAsked && departmentValue && departmentValue !== currentDepartment ? { departmentId: departmentValue } : {}),
@@ -508,6 +534,27 @@ export function TaskDrawer({
                 />
               )}
               {departmentNote && <p className="-mt-2 text-micro text-secondary">{departmentNote}</p>}
+              {cardId && deliverableOptions.length > 0 && (
+                <div className="grid grid-cols-[1fr_6rem] gap-3">
+                  <FieldSelect
+                    label="Counts towards"
+                    value={deliverableId || 'none'}
+                    onChange={(v) => setDeliverableId(v === 'none' ? '' : v)}
+                    options={[
+                      { value: 'none', label: 'Nothing promised' },
+                      ...deliverableOptions.map((d) => ({ value: d.id, label: `${d.name} (${d.perMonth} a month)` })),
+                      // One since taken off the retainer, still on this task.
+                      ...(task.deliverableId && !deliverableOptions.some((d) => d.id === task.deliverableId) && task.deliverable
+                        ? [{ value: task.deliverableId, label: `${task.deliverable.name} (no longer promised)` }]
+                        : []),
+                    ]}
+                    hint="What the client is promised that this delivers, once it is done."
+                  />
+                  {deliverableId && (
+                    <Field label="How many" type="number" value={deliverableQty} onChange={(v) => setDeliverableQty(v.replace(/\D/g, '').slice(0, 3))} />
+                  )}
+                </div>
+              )}
               <AssignedByField value={assignedById} onChange={setAssignedById} />
               {/* Required, as on every create form — an older task with no
                   type is asked for one the first time it is edited. */}
@@ -644,6 +691,12 @@ export function TaskDrawer({
                   )}
                   {task.reviewer && <Row label="Reviewed by" value={personLine(task.reviewer)} />}
                   {knowsDepartment && <Row label="Department" value={taskDepartmentLabel(task.department)} />}
+                  {task.deliverableId && (
+                    <Row
+                      label="Counts towards"
+                      value={`${task.deliverable?.name ?? deliverableOptions.find((d) => d.id === task.deliverableId)?.name ?? 'A deliverable'}${(task.deliverableQty ?? 1) > 1 ? ` ×${task.deliverableQty}` : ''}`}
+                    />
+                  )}
                   {taskTypeLabel(task.taskType) && <Row label="Type of work" value={taskTypeLabel(task.taskType)} />}
                   {task.assignedAt && <Row label="Assigned on" value={formatDate(task.assignedAt)} />}
                   <Row label="Due" value={withDueTime(formatDate(task.dueDate), task.dueTime)} />

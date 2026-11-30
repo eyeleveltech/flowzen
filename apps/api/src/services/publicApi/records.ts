@@ -137,6 +137,8 @@ const TASK_SELECT = {
   assignedBy: { select: { id: true, name: true } },
   creator: { select: { id: true, name: true } },
   department: { select: { id: true, name: true } },
+  deliverableId: true,
+  deliverableQty: true,
 } satisfies Prisma.TaskSelect;
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof TASK_SELECT }>;
@@ -164,6 +166,8 @@ function taskOut(t: TaskRow): TaskOut {
     project,
     assignees: t.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
     department: person(t.department),
+    deliverableId: t.deliverableId,
+    deliverableQty: t.deliverableQty,
     assignedBy: person(t.assignedBy),
     createdBy: person(t.creator)!,
     waitingOn: waitingOnShown(t),

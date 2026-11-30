@@ -18,6 +18,8 @@ import { proposalDocumentsRouter } from './routes/proposalDocuments.js';
 import { proformasRouter } from './routes/proformas.js';
 import { tasksRouter } from './routes/tasks.js';
 import { retainersRouter } from './routes/retainers.js';
+import { retainerHealthRouter } from './routes/retainerHealth.js';
+import { founderRouter } from './routes/founder.js';
 import { projectsRouter } from './routes/projects.js';
 import { internalProjectsRouter } from './routes/internalProjects.js';
 import { teamRouter } from './routes/team.js';
@@ -162,6 +164,10 @@ app.use('/api/proposals', proposalDocumentsRouter);
 app.use('/api/proposals', proposalsRouter);
 app.use('/api/proformas', proformasRouter);
 app.use('/api/tasks', tasksRouter);
+// Deliverables, client health and the contract link (retainer health plan), beside the retainer routes.
+// The Founder page: Management with its own switch (founder page plan).
+app.use('/api/founder', founderRouter);
+app.use('/api/retainers', retainerHealthRouter);
 app.use('/api/retainers', retainersRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/team', teamRouter);

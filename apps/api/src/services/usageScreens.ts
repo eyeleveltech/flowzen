@@ -27,6 +27,7 @@ export const SCREENS = {
   'retainer-project-page': 'Retainer project page',
   'internal-project-page': 'Internal project page',
   'monday-brief': 'Monday brief',
+  founder: 'Founder',
   money: 'Money',
   'money-billing': 'Money · Billing',
   'money-costs': 'Money · Costs',
@@ -51,7 +52,7 @@ export type ScreenKey = keyof typeof SCREENS;
  * everybody signed in. Checked with `hasPermission`, so setup.admin and
  * Management open everything a permission guards — as the sidebar shows it.
  */
-export const SCREEN_ACCESS: Partial<Record<ScreenKey, { needs?: PermissionKey; managementOnly?: true }>> = {
+export const SCREEN_ACCESS: Partial<Record<ScreenKey, { needs?: PermissionKey; managementOnly?: true; explicit?: true }>> = {
   calendar: { needs: 'work.own' },
   team: { needs: 'work.team' },
   'all-tasks': { needs: 'work.all' },
@@ -66,6 +67,8 @@ export const SCREEN_ACCESS: Partial<Record<ScreenKey, { needs?: PermissionKey; m
   'retainer-project-page': { needs: 'work.all' },
   'internal-project-page': { needs: 'work.all' },
   'monday-brief': { needs: 'reports.read' },
+  // Management with its own switch ticked — the bypass does not stand in (founder page plan).
+  founder: { needs: 'founder.view', managementOnly: true, explicit: true },
   money: { needs: 'money.figures' },
   'money-billing': { needs: 'money.figures' },
   'money-costs': { needs: 'money.figures' },
@@ -94,6 +97,7 @@ const SHAPES: { match: (s: string[]) => boolean; key: ScreenKey }[] = [
   { match: (s) => s.length === 4 && s[0] === 'retainers' && s[2] === 'projects', key: 'retainer-project-page' },
   { match: (s) => s.length === 2 && s[0] === 'internal-projects', key: 'internal-project-page' },
   { match: (s) => s.length === 1 && s[0] === 'brief', key: 'monday-brief' },
+  { match: (s) => s.length === 1 && s[0] === 'founder', key: 'founder' },
   { match: (s) => s.length === 1 && s[0] === 'money', key: 'money' },
   { match: (s) => s.length === 1 && s[0] === 'forecast', key: 'forecast' },
   { match: (s) => s.length === 1 && s[0] === 'subscriptions', key: 'subscriptions' },

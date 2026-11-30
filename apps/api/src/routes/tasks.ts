@@ -2,6 +2,7 @@ import { TASK_PEOPLE, personOut } from '../services/taskPeople.js';
 import { taskHasClient, waitingOnShown } from '../services/taskWaiting.js';
 import { createTaskRecord } from '../services/taskCreate.js';
 import { resolveTaskDepartment } from '../services/departmentMembership.js';
+import { deliverableRefusal } from '../services/deliverables.js';
 import { dayOf, ruleFromDueDate, withRepeatNext } from '../services/taskRepeat.js';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -194,6 +195,10 @@ function formatMyTask(t: MyTaskRow, clock: MyWorkClock) {
     reviewer: t.reviewer,
     // Which department it is for (Departments Plan 5).
     department: t.department,
+    // The retainer deliverable it counts towards, and how many (retainer health plan).
+    deliverableId: t.deliverableId,
+    deliverableQty: t.deliverableQty,
+    monthCardId: t.monthCardId,
     clientName,
     // Which job it hangs off. A month card's task never has a project and
     // a project's task never has a month card, so exactly one of these is
@@ -1099,6 +1104,10 @@ tasksRouter.get('/all', requirePermission('work.all'), async (req: AuthRequest, 
         reviewer: t.reviewer,
         // Which department it is for (Departments Plan 5).
         department: t.department,
+        // The retainer deliverable it counts towards, and how many (retainer health plan).
+        deliverableId: t.deliverableId,
+        deliverableQty: t.deliverableQty,
+        monthCardId: t.monthCardId,
         // What it is for, in the words the rest of the app uses.
         clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
         companyId: t.monthCard?.retainer.companyId || t.project?.companyId || t.companyId || null,
@@ -1361,6 +1370,12 @@ const taskCreateSchema = z.object({
    * see `resolveTaskDepartment`.
    */
   departmentId: z.string().min(1).nullable().optional(),
+  /**
+   * Which of the retainer's deliverables this counts towards, and how many
+   * (retainer health plan). Only on a retainer month's task.
+   */
+  deliverableId: z.string().min(1).nullable().optional(),
+  deliverableQty: z.number().int().min(1, 'At least 1.').max(999).optional(),
 });
 
 /**
@@ -1447,7 +1462,7 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
     }
 
     const orgId = req.user!.organizationId;
-    const { title, workType, workId, monthCardId, projectId, retainerProjectId, internalProjectId, companyId, assigneeId, assigneeIds, assignedById, reviewerId, taskType, dueDate, dueTime, priority, notes, repeat, duplicateCheck, departmentId: chosenDepartmentId } =
+    const { title, workType, workId, monthCardId, projectId, retainerProjectId, internalProjectId, companyId, assigneeId, assigneeIds, assignedById, reviewerId, taskType, dueDate, dueTime, priority, notes, repeat, duplicateCheck, departmentId: chosenDepartmentId, deliverableId, deliverableQty } =
       parsed.data;
 
     // `assigneeIds` wins when both arrive; `assigneeId` alone still means a
@@ -1599,6 +1614,15 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
       }
     }
 
+    // A deliverable only on a month of its own retainer (retainer health plan).
+    if (deliverableId) {
+      const refusal = await deliverableRefusal(resolvedMonthCardId ?? null, deliverableId);
+      if (refusal) {
+        res.status(400).json({ success: false, error: refusal });
+        return;
+      }
+    }
+
     /*
      * Written through the shared create (services/taskCreate) — the repeat
      * job makes its copies with the same function, so a copy is a task like
@@ -1653,6 +1677,8 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
         notes,
         repeatId: series?.id ?? null,
         departmentId,
+        deliverableId: deliverableId ?? null,
+        deliverableQty: deliverableQty ?? 1,
       });
     });
     await pushTaskAssigned(req.user!, task, people);
@@ -1715,6 +1741,9 @@ const taskEditSchema = z
      * it, and otherwise moves it to theirs (the lead's main one if several).
      */
     departmentId: z.string().min(1).nullable().optional(),
+    /** The deliverable it counts towards (null takes it off), and how many. */
+    deliverableId: z.string().min(1).nullable().optional(),
+    deliverableQty: z.number().int().min(1, 'At least 1.').max(999).optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' });
 
@@ -1848,6 +1877,14 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
       }
     }
 
+    if (parsed.data.deliverableId) {
+      const refusal = await deliverableRefusal(existing.monthCardId, parsed.data.deliverableId, existing.deliverableId);
+      if (refusal) {
+        res.status(400).json({ success: false, error: refusal });
+        return;
+      }
+    }
+
     const nextPeople = people ? [...new Set(people)] : null;
 
     // The department: chosen, or following the people when they change.
@@ -1891,6 +1928,8 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
           : {}),
         ...(parsed.data.companyId !== undefined ? { companyId: parsed.data.companyId } : {}),
         ...(nextDepartmentId !== undefined ? { departmentId: nextDepartmentId } : {}),
+        ...(parsed.data.deliverableId !== undefined ? { deliverableId: parsed.data.deliverableId } : {}),
+        ...(parsed.data.deliverableQty !== undefined ? { deliverableQty: parsed.data.deliverableQty } : {}),
         ...(nextPeople
           ? {
               // Replace rather than merge: the form sends the whole set, and a
@@ -1927,6 +1966,12 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
       changed.department = {
         from: existing.departmentId ? (names.get(existing.departmentId) ?? null) : null,
         to: task.departmentId ? (names.get(task.departmentId) ?? null) : null,
+      };
+    }
+    if (task.deliverableId !== existing.deliverableId || task.deliverableQty !== existing.deliverableQty) {
+      changed.deliverable = {
+        from: existing.deliverableId ? `${existing.deliverableQty}` : null,
+        to: task.deliverableId ? `${task.deliverableQty}` : null,
       };
     }
     if (reviewerId !== undefined && task.reviewerId !== existing.reviewerId) {
@@ -2511,6 +2556,10 @@ tasksRouter.get('/:id', requirePermission('work.own'), async (req: AuthRequest, 
         reviewer: t.reviewer,
         // Which department it is for (Departments Plan 5).
         department: t.department,
+        // The retainer deliverable it counts towards, and how many (retainer health plan).
+        deliverableId: t.deliverableId,
+        deliverableQty: t.deliverableQty,
+        monthCardId: t.monthCardId,
         clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
         monthCardMonth: t.monthCard?.month ?? null,
         projectName: t.project?.name ?? t.internalProject?.name ?? null,

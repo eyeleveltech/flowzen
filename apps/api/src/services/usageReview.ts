@@ -40,6 +40,7 @@ export function flagFor(openedBy: number, canOpen: number): ScreenFlag | null {
 export function canOpenScreen(user: UserSession, key: ScreenKey): boolean {
   const rule = SCREEN_ACCESS[key];
   if (!rule) return user.active;
+  if (rule.explicit && rule.needs) return user.active && user.preset === 'MANAGEMENT' && user.permissions.includes(rule.needs);
   if (rule.managementOnly) return user.active && user.preset === 'MANAGEMENT';
   return rule.needs ? hasPermission(user, rule.needs) : user.active;
 }

@@ -250,6 +250,8 @@ model User {
   department           Department?  @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
   /// "Also works in" (Departments Plan 5): extra departments only, never the main one.
   extraDepartments     UserDepartment[]
+  healthSet            MonthCard[]             @relation("MonthCardHealthSetBy")
+  deliverableAdjustments DeliverableAdjustment[] @relation("DeliverableAdjustmentBy")
   /// The departments this person heads. Being a head is the department's
   /// `headId`; what they may DO is still their preset.
   headOf               Department[] @relation("DepartmentHead")
@@ -1002,6 +1004,9 @@ model Retainer {
   /// Set when this retainer is created from a won proposal (§11.1 step 11) —
   /// same handoff pattern as Project.sourceProposalId.
   sourceProposalId String?
+  /// The signed contract, as a link (a Drive URL) — Flowzen does not hold the
+  /// file. Shown in the retainer's header; empty shows "Contract: missing".
+  contractUrl      String?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -1011,6 +1016,8 @@ model Retainer {
   monthCards   MonthCard[]
   projects     RetainerProject[]
   calendarEvents CalendarEvent[]
+  /// What the client is promised each month ("Posts 12, Reels 4").
+  deliverables RetainerDeliverable[]
 
   /// One retainer per deal — see the note on Project.
   @@unique([sourceProposalId])
@@ -1133,19 +1140,91 @@ model MonthCard {
   status     MonthCardStatus @default(OPEN)
   invoiceId  String?         @unique
   closedAt   DateTime?
+  /// How the client is this month — Green, Amber or Red — with an optional
+  /// one-line note, and who set it when. Null until somebody says.
+  health        ClientHealth?
+  healthNote    String?
+  healthSetById String?
+  healthSetAt   DateTime?
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
 
   retainer       Retainer           @relation(fields: [retainerId], references: [id], onDelete: Cascade)
   invoice        Invoice?           @relation(fields: [invoiceId], references: [id])
+  healthSetBy    User?              @relation("MonthCardHealthSetBy", fields: [healthSetById], references: [id], onDelete: SetNull)
   tasks          Task[]
   costs          Cost[]
   allocations    PeopleAllocation[]
   assetMovements AssetMovement[]
+  /// This month's own promise, copied from the retainer when the month opened.
+  deliverables   MonthCardDeliverable[]
+  deliverableAdjustments DeliverableAdjustment[]
 
   @@unique([retainerId, month])
   @@index([month, status])
   @@map("month_cards")
+}
+
+/// A retainer client's month, as somebody judged it (retainer health plan).
+enum ClientHealth {
+  GREEN
+  AMBER
+  RED
+}
+
+/// One thing a retainer promises each month — "Posts", 12. Archived rather
+/// than deleted, so the months that promised it keep their history. Never
+/// makes tasks: it is what was promised, and finished tasks say what was done.
+model RetainerDeliverable {
+  id         String    @id @default(cuid())
+  retainerId String
+  name       String
+  perMonth   Int
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  retainer    Retainer                @relation(fields: [retainerId], references: [id], onDelete: Cascade)
+  months      MonthCardDeliverable[]
+  adjustments DeliverableAdjustment[]
+  tasks       Task[]
+
+  @@index([retainerId])
+  @@map("retainer_deliverables")
+}
+
+/// A month's own promise for one deliverable: copied when the month opens, so
+/// changing the retainer later never rewrites a past month. Editable on the month.
+model MonthCardDeliverable {
+  id            String @id @default(cuid())
+  monthCardId   String
+  deliverableId String
+  promised      Int
+
+  monthCard   MonthCard           @relation(fields: [monthCardId], references: [id], onDelete: Cascade)
+  deliverable RetainerDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@unique([monthCardId, deliverableId])
+  @@map("month_card_deliverables")
+}
+
+/// A manual ± to a month's delivered count — work done outside Flowzen — with
+/// the reason it was made.
+model DeliverableAdjustment {
+  id            String   @id @default(cuid())
+  monthCardId   String
+  deliverableId String
+  delta         Int
+  reason        String
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  monthCard   MonthCard           @relation(fields: [monthCardId], references: [id], onDelete: Cascade)
+  deliverable RetainerDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  createdBy   User                @relation("DeliverableAdjustmentBy", fields: [createdById], references: [id])
+
+  @@index([monthCardId])
+  @@map("deliverable_adjustments")
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -1622,6 +1701,11 @@ model Task {
   /// of work, which stays its own field. Null: nobody on it had a department.
   departmentId    String?
   department      Department?      @relation("DepartmentTasks", fields: [departmentId], references: [id], onDelete: SetNull)
+  /// Which of its retainer's deliverables this task counts towards, and how
+  /// many (one task "Week 2 posts" can be 3 posts). Counted once it is DONE.
+  deliverableId   String?
+  deliverable     RetainerDeliverable? @relation(fields: [deliverableId], references: [id], onDelete: SetNull)
+  deliverableQty  Int              @default(1)
 
   @@index([organizationId, assigneeId, status])
   @@index([dueDate, status])
@@ -1634,6 +1718,7 @@ model Task {
   @@index([internalProjectId])
   @@index([companyId, status])
   @@index([organizationId, departmentId])
+  @@index([deliverableId])
   /// One copy per date: a second run of the job cannot make two.
   @@unique([repeatId, dueDate])
   @@map("tasks")

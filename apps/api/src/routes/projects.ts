@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { allocationCost } from '../services/profitability.js';
 import { personOut } from '../services/taskPeople.js';
 import { maskInvoiceFigures, maskPaymentFigures } from '../utils/invoiceFigures.js';
 import { moneyClock, orgToday } from '../utils/moneyDates.js';
@@ -21,8 +22,7 @@ projectsRouter.use(authenticate);
 // actualCost = Cost rows + PeopleAllocation% x monthlyCost (brief §8, "Derived,
 // never stored") — costs alone was the whole of it before, which meant every
 // margin figure on this screen quietly excluded salary, the largest cost.
-const allocationCost = (allocations: { percent: number; user: { monthlyCost: unknown } }[]) =>
-  allocations.reduce((acc, a) => acc + (a.percent / 100) * Number(a.user.monthlyCost), 0);
+// (services/profitability.ts, shared with retainers and the Founder page.)
 
 // ── 1. List Projects ────────────────────────────────────────────────────────
 

@@ -534,6 +534,8 @@ export const RULE_TITLE: Record<string, string> = {
   ASSET_REPAIR_STALE: 'Gear stuck at repair',
   ASSET_WARRANTY_EXPIRING: 'Warranty ending',
   INTERNAL_PROJECT_OVERDUE: 'Internal project past its date',
+  CLIENT_HEALTH_RED: 'Client health is Red',
+  CLIENT_HEALTH_NOT_SET: 'How is the client this month?',
   FEEDBACK_NEW: 'New feedback',
   FEEDBACK_LOOKED_AT: 'Your note was looked at',
   PUSH_TURN_ON_AGAIN: 'Turn phone notifications on again',

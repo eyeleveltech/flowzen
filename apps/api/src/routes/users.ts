@@ -30,7 +30,13 @@ const PERMISSION_KEYS = [
   // "Connect AI apps": may let Claude or ChatGPT sign in as them (API Plan 2).
   // In no preset — Management ticks it per person.
   'api.connect',
+  // "Founder page" (founder page plan): business trends with income and profit
+  // across every client. In no preset, Management only — see the PATCH below.
+  'founder.view',
 ] as const;
+
+/** The Founder page's own switch. Never a stand-in: Management needs it ticked. */
+export const FOUNDER_PERMISSION = 'founder.view' as const;
 
 export const usersRouter = Router();
 
@@ -576,6 +582,28 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
       return;
     }
 
+    /*
+     * The Founder page names people and shows profit across every client, so
+     * its switch is for Management only (founder page plan, decision 1):
+     * ticking it for anybody else is refused, and only Management may tick it.
+     * Moving somebody off Management takes it away with the preset.
+     */
+    const presetAfter = preset ?? existing.preset;
+    const hadFounder = (existing.permissions ?? []).includes(FOUNDER_PERMISSION);
+    const asksFounder = permissions?.includes(FOUNDER_PERMISSION) ?? false;
+    if (asksFounder && presetAfter !== RolePreset.MANAGEMENT) {
+      res.status(400).json({ success: false, error: 'The Founder page is for Management only.' });
+      return;
+    }
+    if (asksFounder && !hadFounder && req.user!.preset !== RolePreset.MANAGEMENT) {
+      res.status(403).json({ success: false, error: 'Only Management can give someone the Founder page.' });
+      return;
+    }
+    const permissionsAfter =
+      presetAfter !== RolePreset.MANAGEMENT && permissions === undefined && hadFounder
+        ? (existing.permissions ?? []).filter((p) => p !== FOUNDER_PERMISSION)
+        : permissions;
+
     // This organisation's, and not archived.
     let placed: { id: string; name: string } | null = null;
     if (departmentId !== undefined) {
@@ -689,7 +717,7 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         // "a@x.com" would be two accounts and one person.
         ...(email !== undefined ? { email: email.toLowerCase() } : {}),
         ...(preset !== undefined ? { preset } : {}),
-        ...(permissions !== undefined ? { permissions } : {}),
+        ...(permissionsAfter !== undefined ? { permissions: permissionsAfter as string[] } : {}),
         ...(monthlyCost !== undefined ? { monthlyCost } : {}),
         ...(placed ? { departmentId: placed.id } : {}),
         ...(active !== undefined ? { active } : {}),

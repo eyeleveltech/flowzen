@@ -28,7 +28,7 @@ const PRESET_OPTIONS = [
   { value: 'MANAGEMENT', label: 'Management' },
 ];
 
-const PERMS: { key: PermissionKey; label: string; hint: string }[] = [
+const PERMS: { key: PermissionKey; label: string; hint: string; managementOnly?: true }[] = [
   { key: 'work.own', label: 'My Work', hint: 'See and complete work assigned to them' },
   { key: 'work.team', label: 'Team work', hint: 'See and manage the people and work of the departments they lead' },
   { key: 'work.all', label: 'All work', hint: 'See every retainer and project' },
@@ -48,6 +48,9 @@ const PERMS: { key: PermissionKey; label: string; hint: string }[] = [
   // person, not a wider preset.
   { key: 'asset.manage', label: 'Issue equipment', hint: 'Enter kit, hand it over, check it back in, retire it' },
   { key: 'api.connect', label: 'Connect AI apps', hint: 'Let Claude or ChatGPT sign in as them and work in Flowzen with what they allow' },
+  // In no preset, and Management only (founder page plan): the Management
+  // bypass does not open the page — somebody ticks it, person by person.
+  { key: 'founder.view', label: 'Founder page', hint: 'Business trends with income and profit across all clients', managementOnly: true },
 ];
 
 type Person = { id: string; name: string; dept?: string | null; preset?: string | null; permissions?: string[] };
@@ -76,7 +79,9 @@ export function AccessModal({ person, onClose, onSaved }: { person: Person; onCl
     try {
       await api.users.update(person.id, {
         preset,
-        permissions: Array.from(extra),
+        // The server refuses the Founder page on anyone else, so a switch left
+        // ticked from before a preset change is not sent.
+        permissions: Array.from(extra).filter((k) => preset === 'MANAGEMENT' || !PERMS.find((p) => p.key === k)?.managementOnly),
       });
       onSaved();
     } catch (err) {
@@ -100,7 +105,7 @@ export function AccessModal({ person, onClose, onSaved }: { person: Person; onCl
         </div>
 
         <div className="space-y-1">
-          {PERMS.map((p) => {
+          {PERMS.filter((p) => !p.managementOnly || preset === 'MANAGEMENT').map((p) => {
             const isGranted = granted.has(p.key);
             const isExtra = extra.has(p.key);
             const on = isGranted || isExtra;

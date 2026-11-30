@@ -1,6 +1,7 @@
 import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { snapshotDeliverables } from '../services/deliverables.js';
 import { authenticate, type AuthRequest, hasPermission, requirePermission } from '../middleware/auth.js';
 import { issueWithRetry } from '../utils/documentNumber.js';
 import { InvoiceStatus, MilestoneStatus, MonthCardStatus, RetainerBilling, TaskWorkType } from '@prisma/client';
@@ -538,6 +539,8 @@ invoicesRouter.post('/retainer-billing/early', requirePermission('money.figures'
           select: { id: true },
         });
         monthCardId = card.id;
+        // Its promise, as the roll would have copied it on the 1st.
+        await snapshotDeliverables(prisma, card.id, retainer.id);
         await prisma.activity.create({
           data: {
             organizationId: orgId,

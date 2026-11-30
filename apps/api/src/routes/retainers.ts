@@ -1,6 +1,8 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { allocationCost, monthCardProfit } from '../services/profitability.js';
+import { deliverablesForCards, snapshotDeliverables } from '../services/deliverables.js';
 import { personOut } from '../services/taskPeople.js';
 import { changeableTaskIds } from '../services/taskAccess.js';
 import { todayIn } from '../utils/workCalendar.js';
@@ -21,11 +23,9 @@ export const retainersRouter = Router();
 
 retainersRouter.use(authenticate);
 
-// Same formula and same reason as projects.ts's allocationCost — a month
-// card's cost was Cost rows only, quietly excluding the people allocated to
-// it, which is usually the larger share of what a retainer actually costs.
-const allocationCost = (allocations: { percent: number; user: { monthlyCost: unknown } }[]) =>
-  allocations.reduce((acc, a) => acc + (a.percent / 100) * Number(a.user.monthlyCost), 0);
+// People cost and a month's profit: services/profitability.ts, shared with
+// the Founder page — a month card's cost is Cost rows AND the people
+// allocated to it, usually the larger share of what a retainer costs.
 
 // ── 0. Profit by client, one month ──────────────────────────────────────────
 //
@@ -68,28 +68,16 @@ retainersRouter.get('/profitability', requirePermission('money.figures'), async 
       },
     });
 
-    const rows = monthCards.map((mc) => {
-      const revenue = Number(mc.revenue);
-      const externalCost = mc.costs.reduce((acc, c) => acc + Number(c.amount), 0);
-      const peopleCost = allocationCost(mc.allocations);
-      const profit = revenue - externalCost - peopleCost;
-      /*
-       * Costed: something has been put against the month — a cost, or people
-       * time with a salary behind it. A month with neither is not 100% profit;
-       * its profit is unknown, and the whole fee was being reported as profit.
-       */
-      const costed = externalCost > 0 || peopleCost > 0;
-      return {
-        companyId: mc.retainer.company.id,
-        companyName: mc.retainer.company.name,
-        revenue,
-        externalCost,
-        peopleCost,
-        profit,
-        marginPercent: revenue > 0 ? Math.round((profit / revenue) * 1000) / 10 : 0,
-        costed,
-      };
-    });
+    /*
+     * Costed: something has been put against the month — a cost, or people
+     * time with a salary behind it. A month with neither is not 100% profit;
+     * its profit is unknown, and the whole fee was being reported as profit.
+     */
+    const rows = monthCards.map((mc) => ({
+      companyId: mc.retainer.company.id,
+      companyName: mc.retainer.company.name,
+      ...monthCardProfit(mc),
+    }));
 
     // Profit and its margin are summed over the costed months only; the rest
     // are counted separately so the screen can say what is left out.
@@ -269,6 +257,12 @@ retainersRouter.get('/', requirePermission('work.all'), async (req: AuthRequest,
         owner: r.owner,
         activeMonthCard: maskedActiveMonthCard,
         recentMonthCards: maskedMonthCards,
+        // The latest month somebody judged, for Live work's health dot (retainer health plan).
+        latestHealth: (() => {
+          const judged = r.monthCards.find((m) => m.health);
+          return judged ? { month: judged.month, health: judged.health, note: judged.healthNote } : null;
+        })(),
+        contractUrl: r.contractUrl,
         renewalDaysLeft,
         isExpiringSoon,
         noFixedTermRisk: !r.termMonths && !r.renewalDate,
@@ -481,7 +475,7 @@ retainersRouter.post('/', requirePermission('company.write'), async (req: AuthRe
     const startMonth = monthKey(new Date(startDate));
     const thisMonth = monthKey(new Date());
     if (startMonth <= thisMonth) {
-      await prisma.monthCard.create({
+      const card = await prisma.monthCard.create({
         data: {
           retainerId: retainer.id,
           month: thisMonth,
@@ -489,6 +483,8 @@ retainersRouter.post('/', requirePermission('company.write'), async (req: AuthRe
           status: 'OPEN',
         },
       });
+      // Its promise, as every new month gets (nothing yet on a new retainer).
+      await snapshotDeliverables(prisma, card.id, retainer.id);
 
     }
 
@@ -527,7 +523,14 @@ retainersRouter.get('/:id', requirePermission('work.all'), async (req: AuthReque
       include: {
         company: { select: { id: true, name: true, vertical: true, city: true, gstin: true } },
         owner: { select: { id: true, name: true, email: true, department: { select: { name: true } } } },
-        monthCards: { orderBy: { month: 'desc' }, select: { id: true, month: true, status: true } },
+        // With each month's client health, for the last-six-months dots (retainer health plan).
+        monthCards: { orderBy: { month: 'desc' }, select: { id: true, month: true, status: true, health: true, healthNote: true } },
+        // What the client is promised each month — the live ones, for the editor.
+        deliverables: {
+          where: { archivedAt: null },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          select: { id: true, name: true, perMonth: true, sortOrder: true },
+        },
         projects: {
           orderBy: [{ status: 'asc' }, { startDate: 'asc' }, { name: 'asc' }],
           include: {
@@ -1025,9 +1028,12 @@ retainersRouter.get('/:id/month-cards/:month', requirePermission('work.all'), as
             // What this task is FOR, as opposed to which month it is
             // billed in. The month's list groups by it.
             retainerProject: { select: { id: true, name: true, status: true } },
+            // The deliverable it counts towards, if any (retainer health plan).
+            deliverable: { select: { id: true, name: true } },
           },
           orderBy: { dueDate: 'asc' },
         },
+        healthSetBy: { select: { id: true, name: true } },
         costs: {
           where: { deletedAt: null },
           include: { enteredBy: { select: { id: true, name: true } } },
@@ -1069,6 +1075,9 @@ retainersRouter.get('/:id/month-cards/:month', requirePermission('work.all'), as
         invoiceId: true,
       },
     });
+
+    // Promised vs delivered this month (retainer health plan, decision 4).
+    const deliverables = (await deliverablesForCards([monthCard.id])).get(monthCard.id) ?? [];
 
     // Direct (Cost rows) plus people cost (allocations) — brief §8.
     const directCostsTotal =
@@ -1118,6 +1127,7 @@ retainersRouter.get('/:id/month-cards/:month', requirePermission('work.all'), as
         revenue: canSeeFigures ? monthCard.revenue : null,
         directCostsTotal: canSeeFigures ? directCostsTotal : null,
         costBasis,
+        deliverables,
         costs: maskedCosts,
         invoice: maskedInvoice,
         proformas: proformas.map((pf) => ({
@@ -1416,6 +1426,8 @@ retainersRouter.post('/:id/resume', requirePermission('company.write'), async (r
               data: { retainerId: id, month: thisMonth, revenue: retainer.monthlyValue, status: 'OPEN' },
             })
           : null;
+      // A month opened on resuming keeps the retainer's promise too.
+      if (opened) await snapshotDeliverables(tx, opened.id, id);
       const becameClient = retainer.company.status !== CompanyStatus.CLIENT;
       if (becameClient) {
         await tx.company.update({ where: { id: retainer.companyId }, data: { status: CompanyStatus.CLIENT } });

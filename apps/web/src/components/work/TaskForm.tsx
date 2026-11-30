@@ -168,6 +168,9 @@ export function TaskForm({
   const [chosenRetainerProjectId, setChosenRetainerProjectId] = useState<string | null>(null);
   // Null follows the lead's main department; see `departmentChoices` below.
   const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
+  // Which of the retainer's deliverables it counts towards, and how many (retainer health plan).
+  const [deliverableId, setDeliverableId] = useState('');
+  const [deliverableQty, setDeliverableQty] = useState('1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -244,6 +247,21 @@ export function TaskForm({
   const departmentId =
     chosenDepartment && departmentChoices.some((d) => d.id === chosenDepartment) ? chosenDepartment : (departmentChoices[0]?.id ?? '');
 
+  /*
+   * The deliverable it counts towards — only for a task on a retainer month
+   * (retainer health plan). Its retainer's deliverables, from the month the
+   * task sits on; nothing to ask anywhere else.
+   */
+  const deliverablesQuery = useQuery({
+    queryKey: ['deliverables-for', where?.monthCardId ?? ''],
+    queryFn: () => api.retainers.deliverablesFor({ monthCardId: where?.monthCardId }),
+    enabled: Boolean(where?.monthCardId),
+    staleTime: 60_000,
+  });
+  const deliverableOptions = where?.monthCardId ? (deliverablesQuery.data?.deliverables ?? []) : [];
+  const chosenDeliverable = deliverableOptions.some((d) => d.id === deliverableId) ? deliverableId : '';
+  const qty = Math.max(1, Number(deliverableQty) || 1);
+
   const canSave = Boolean(title.trim()) && Boolean(dueDate) && Boolean(taskType) && Boolean(where) && !saving;
 
   const submit = async (e: React.FormEvent) => {
@@ -270,6 +288,7 @@ export function TaskForm({
         ),
         // Sent only when it was a question; otherwise the server fills it in.
         ...(departmentChoices.length > 1 ? { departmentId } : {}),
+        ...(chosenDeliverable ? { deliverableId: chosenDeliverable, deliverableQty: qty } : {}),
       });
       // What the next new task starts from has just changed.
       void queryClient.invalidateQueries({ queryKey: qk.lastChoices });
@@ -417,6 +436,22 @@ export function TaskForm({
             </>
           )}
         </>
+      )}
+
+      {deliverableOptions.length > 0 && (
+        <div className="grid grid-cols-[1fr_6rem] gap-3">
+          <FieldSelect
+            label="Counts towards"
+            value={chosenDeliverable || 'none'}
+            onChange={(v) => setDeliverableId(v === 'none' ? '' : v)}
+            options={[{ value: 'none', label: 'Nothing promised' }, ...deliverableOptions.map((d) => ({ value: d.id, label: `${d.name} (${d.perMonth} a month)` }))]}
+            hint="What the client is promised that this delivers, once it is done."
+            disabled={saving}
+          />
+          {chosenDeliverable && (
+            <Field label="How many" type="number" value={deliverableQty} onChange={(v) => setDeliverableQty(v.replace(/\D/g, '').slice(0, 3))} disabled={saving} />
+          )}
+        </div>
       )}
 
       <FieldSelect label="Priority" value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} disabled={saving} />

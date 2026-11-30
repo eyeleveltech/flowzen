@@ -56,6 +56,8 @@ export const taskSchema = z.object({
     .nullable(),
   assignees: z.array(ref).describe('Everybody on it; the first is the lead.'),
   department: ref.nullable().describe('The department the task is for — its lead’s main department unless chosen otherwise. Null when nobody on it has one.'),
+  deliverableId: z.string().nullable().describe('The retainer deliverable it counts towards ("Posts"), when it counts towards one.'),
+  deliverableQty: z.number().int().describe('How many of that deliverable it is, once done. 1 unless set.'),
   assignedBy: ref.nullable(),
   createdBy: ref,
   waitingOn: z.string().nullable(),

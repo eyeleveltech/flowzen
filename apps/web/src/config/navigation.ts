@@ -19,8 +19,7 @@ import {
   User as UserIcon,
   BookOpen,
   UsersRound,
-  LucideIcon,
-} from 'lucide-react';
+  LucideIcon, TrendingUp } from 'lucide-react';
 import type { PermissionKey } from '@flowzen/shared';
 
 /**
@@ -75,6 +74,11 @@ export interface NavItem {
    * who is not Management sees nothing (Credentials plan, decision 1).
    */
   managementOnly?: boolean;
+  /**
+   * The switch in `needs` must be ticked for this person: neither setup.admin
+   * nor Management stands in for it. The Founder page (founder page plan).
+   */
+  explicit?: boolean;
   isPrimaryMobile?: boolean;
 }
 
@@ -89,7 +93,9 @@ export const isManagement = (user: NavUser | null | undefined): boolean => user?
 
 /** An item this person is offered: the permission switch, a department to head for a heads-only item, the preset for a Management-only one. */
 export const offered = (item: NavItem, user: NavUser | null | undefined): boolean =>
-  canSee(item, user?.permissions) && (!item.headsOnly || headsADepartment(user)) && (!item.managementOnly || isManagement(user));
+  (item.explicit && item.needs ? Boolean(user?.permissions?.includes(item.needs)) : canSee(item, user?.permissions)) &&
+  (!item.headsOnly || headsADepartment(user)) &&
+  (!item.managementOnly || isManagement(user));
 
 export interface NavSection {
   title: string | null;
@@ -116,6 +122,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       // Everybody has their own work, so this names no permission at all.
       { label: 'My Work', href: '/my-work', icon: CheckSquare, isPrimaryMobile: true },
+      // How the business is doing over time: Management with its own switch ticked (founder page plan).
+      { label: 'Founder', href: '/founder', icon: TrendingUp, needs: 'founder.view', managementOnly: true, explicit: true },
       // Everybody's too: what is on when, read through the same permissions as
       // each item's own screen, so it needs nothing of its own.
       // Everybody's — shoots and meetings are booked across the studio — and

@@ -38,12 +38,15 @@ export interface MenuItemRule {
   needs?: PermissionKey;
   managementOnly?: boolean;
   headsOnly?: boolean;
+  /** The switch itself must be ticked: neither setup.admin nor the Management bypass stands in (Founder). */
+  explicit?: boolean;
 }
 
 /** NAV_ITEMS, in the sidebar's own order — href and gate only. */
 export const MENU_ITEMS: readonly MenuItemRule[] = [
   // DAILY
   { href: '/my-work' },
+  { href: '/founder', needs: 'founder.view', managementOnly: true, explicit: true },
   { href: '/calendar', needs: 'work.own' },
   { href: '/members', needs: 'work.team' },
   { href: '/my-department', needs: 'work.team', headsOnly: true },
@@ -80,7 +83,7 @@ const BY_HREF = new Map(MENU_ITEMS.map((item) => [item.href, item]));
 
 /** Whether this item's own gate lets this person see it — `headsADepartment` asked only when it matters. */
 export const offeredOnServer = (item: MenuItemRule, user: UserSession, headsADepartment: boolean): boolean =>
-  (!item.needs || hasPermission(user, item.needs)) &&
+  (!item.needs || (item.explicit ? user.active && user.permissions.includes(item.needs) : hasPermission(user, item.needs))) &&
   (!item.managementOnly || (user.active && user.preset === 'MANAGEMENT')) &&
   (!item.headsOnly || headsADepartment);
 

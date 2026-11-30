@@ -31,6 +31,7 @@ const webItems = () => {
       ...(needs ? { needs } : {}),
       ...(/managementOnly:\s*true/.test(rest) ? { managementOnly: true } : {}),
       ...(/headsOnly:\s*true/.test(rest) ? { headsOnly: true } : {}),
+      ...(/explicit:\s*true/.test(rest) ? { explicit: true } : {}),
     };
   });
 

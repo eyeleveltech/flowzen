@@ -80,6 +80,16 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     readMore: 'stage-tasks',
   },
+  '/founder': {
+    title: 'Founder',
+    purpose: 'How the business is doing over time: the last 12 months and this month so far.',
+    steps: [
+      'Business health: invoiced and collected each month, and the retainer book, the monthly fee of the retainers running. Tap a month for its figures.',
+      'Sales pipeline and Client value: what is open, how often deals are won and why they are lost; who brings in the most and how each retainer is going.',
+      'Team capacity: work done and on time per department, how loaded each is, and who did not use Flowzen last week.',
+    ],
+    readMore: 'day-management',
+  },
   '/calendar': {
     title: 'Calendar',
     purpose: 'What is on when: your tasks, meetings, shoots and holidays, by Week, Month or as a Schedule.',

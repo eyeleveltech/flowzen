@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { deliverablesForCards } from './deliverables.js';
 import type { AiTool } from './ai/types.js';
 import { composeForecast } from './forecast.js';
 import { leadStaleness, nextStepState, studioToday } from './salesFollowUp.js';
@@ -119,6 +120,8 @@ const RULES: Record<string, { words: string; area: string }> = {
   ALLOCATIONS_UNCONFIRMED: { words: 'Time split not confirmed', area: 'money' },
   RETAINER_EXPIRING: { words: 'Retainer renewal coming up', area: 'work' },
   RETAINER_NO_CONTRACT: { words: 'Retainer with no contract term', area: 'work' },
+  CLIENT_HEALTH_RED: { words: 'Retainer client whose health is Red', area: 'work' },
+  CLIENT_HEALTH_NOT_SET: { words: "This month's client health not set yet", area: 'work' },
   PROJECT_BEHIND_SCHEDULE: { words: 'Project behind schedule', area: 'work' },
   INTERNAL_PROJECT_OVERDUE: { words: 'Internal project past its target date', area: 'work' },
   CLIENT_QUIET: { words: 'Client gone quiet', area: 'clients' },
@@ -452,6 +455,8 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
           status: true,
           revenue: true,
           retainerId: true,
+          health: true,
+          healthNote: true,
           invoice: { select: { number: true, amount: true, status: true, dueAt: true, payments: { select: { amount: true } } } },
           costs: {
             where: { deletedAt: null },
@@ -485,12 +490,16 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
       const paid = card.invoice ? card.invoice.payments.reduce((s, p) => s + money(p.amount), 0) : 0;
       const late = (t: (typeof card.tasks)[number]) =>
         !['DONE', 'CANCELLED'].includes(t.status) && day(t.dueDate)! < today;
+      // Promised vs delivered, and how the client is (retainer health plan).
+      const promised = (await deliverablesForCards([card.id])).get(card.id) ?? [];
       return {
         client: company.name,
         month: card.month,
         monthStatus: card.status,
         fee,
         link: retainerMonthLink(card.retainerId, card.month),
+        clientHealth: card.health ? { health: card.health, note: card.healthNote } : 'not set',
+        deliverables: promised.map((d) => ({ name: d.name, promised: d.promised, delivered: d.delivered, short: d.short })),
         tasks: {
           total: card.tasks.length,
           done: card.tasks.filter((t) => t.status === 'DONE').length,

@@ -81,6 +81,16 @@ Everybody's own list: every task they are on, as lead or helper. Cancelled and d
 - **"Task for myself"** opens the full form. Every new-task form starts on the type of work and "belongs to" of the person's last hand-made task (a project or retainer page keeps its own).
 - **Opening one task:** /my-work?task={id} opens that task when it is on the person's own list.
 
+## Founder (/founder)
+How the business is doing over time: the last 12 complete months and this month so far. Management only, and only for someone whose "Founder page" switch is ticked in Team → Access — nobody has it until it is ticked, and it cannot be ticked for anyone outside Management. Zen can't see its figures; send the person to the page.
+
+- **Business health:** invoiced and collected each month, and the retainer book (what active retainers bill a month), with new clients won and retainers stopped. Links to Money and Forecast.
+- **Sales pipeline:** open deals by stage, the win rate for the last 6 months against the 6 before, average deal won, days to close, and why deals were lost. Links to Pipeline.
+- **Client value:** the top clients by invoicing with collected and profit ("part known" when some months or projects have no costs), how much the top 3 make up, and each active retainer's health for the last 6 months. Links to Live work.
+- **Team capacity:** per department, tasks done each month, how many were on time, open tasks per person and who is over-allocated, and who did not use Flowzen last week. Links to All tasks and My department.
+
+The figures are worked out every 10 minutes; Refresh at the top works them out again.
+
 ## Calendar (/calendar)
 
 Everybody. What is on when, as layers that can be switched on and off.
@@ -586,6 +596,16 @@ The renewal date is the start date plus the term.
 7. **Closing:** on the 1st, earlier open months are closed automatically. There is no close button.
    - A closed month only locks its costs. Tasks and billing still work.
    - "Reopen month" is Setup access only and needs a reason.
+
+## Retainer deliverables and client health
+Is a client getting what they pay for, and are they happy? Both live on the retainer page.
+- **Deliverables (what is promised):** on a month, "Set what is promised" / "Edit what is promised" lists what the client gets each month — "Posts 12, Reels 4, Blog 2". Each month copies these when it opens, so changing a number later never rewrites a past month; a month's own count can be changed on that month. Removing one keeps its history. Flowzen never makes tasks from them.
+- **Delivered:** a task on a retainer month can say what it **counts towards** (one of that retainer's deliverables) and **how many** ("Week 2 posts", 3). Delivered for the month is the sum from that month's **Done** tasks — moving a task back to In progress takes it off. A ± **adjustment** with a reason covers work done outside Flowzen.
+- **On the month:** small bars, "Posts 9 / 12 · Reels 4 / 4". Short is amber while the month runs and red once it has closed. Clicking one lists the tasks counted and the adjustments.
+- **Client health:** each month is **Green**, **Amber** or **Red**, with an optional one-line note ("Unhappy with reel turnaround"); who set it and when is kept. The retainer page shows the last six months as coloured dots; Live work shows each retainer's latest.
+- **Alerts:** a retainer whose latest judged month is Red raises "Client health is Red" (high priority, under **Risks** in the Monday brief, for whoever sees all work); it clears when the month is set to something else. From the 25th, the retainer's owner is nudged, once, if this month's health is not set yet.
+- **Contract:** the retainer's header says "Contract: open" (a link to the signed contract, a Drive address) or "Contract: missing" in amber, beside the term and renewal date. Flowzen keeps the link, not the file.
+- Zen can answer "is Acme getting what they pay for?" from the client's retainer (health for the last six months, and the latest month's promised vs delivered) or a month card.
 
 ## A one-time project with milestones
 1. From a won proposal ("Create project from this"), or "Add project" on a Client, enter:

@@ -44,6 +44,9 @@ export type NewTask = {
    * `resolveTaskDepartment` for a new task, the source task's for a copy.
    */
   departmentId: string | null;
+  /** The retainer deliverable it counts towards, already checked by the caller, and how many. */
+  deliverableId?: string | null;
+  deliverableQty?: number;
   /** `task_created` for a person, `task_repeated` for the job. */
   verb?: 'task_created' | 'task_repeated';
 };
@@ -74,6 +77,8 @@ export async function createTaskRecord(db: Db, t: NewTask) {
       notes: t.notes || null,
       repeatId: t.repeatId ?? null,
       departmentId: t.departmentId,
+      deliverableId: t.deliverableId ?? null,
+      deliverableQty: t.deliverableQty ?? 1,
       assignees: { create: t.people.map((userId) => ({ userId })) },
     },
     include: TASK_PEOPLE,

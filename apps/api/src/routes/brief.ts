@@ -1,6 +1,7 @@
 import { Router, type Response, type NextFunction } from 'express';
 import type { AlertSeverity } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { collectedWhere, invoicedWhere } from '../services/briefParts.js';
 import { authenticate, type AuthRequest, requirePermission } from '../middleware/auth.js';
 import { notUsingLastWeek } from '../services/usageSummary.js';
 import { generateBriefSummary, numbersChangedSince } from '../services/briefSummary.js';
@@ -52,7 +53,7 @@ export const NEEDS_ACTION = [
 
 export const RISKS = [
   { group: 'Delivery', rules: ['PROJECT_OVER_ESTIMATE', 'PROJECT_BEHIND_SCHEDULE'] },
-  { group: 'Clients', rules: ['CLIENT_QUIET', 'RETAINER_NO_CONTRACT'] },
+  { group: 'Clients', rules: ['CLIENT_QUIET', 'RETAINER_NO_CONTRACT', 'CLIENT_HEALTH_RED'] },
 ] as const;
 
 /** Coming up → renewals, from the alert that already watches a 45-day window. */
@@ -158,12 +159,12 @@ async function weekFigures(orgId: string, w: Week, tz: string) {
   const [cash, invoiced, won, sent, done] = await Promise.all([
     // A payment counts the week it came in, whichever invoice it was against.
     prisma.payment.aggregate({
-      where: { receivedAt: daysIn(w), invoice: { organizationId: orgId } },
+      where: collectedWhere(orgId, daysIn(w)),
       _sum: { amount: true },
     }),
-    // `amount`, the figure the Money screen uses. A cancelled invoice was never billed.
+    // `amount`, the figure the Money screen uses. A cancelled invoice was never billed (services/briefParts).
     prisma.invoice.aggregate({
-      where: { organizationId: orgId, raisedAt: daysIn(w), status: { not: 'CANCELLED' } },
+      where: invoicedWhere(orgId, daysIn(w)),
       _sum: { amount: true },
       _count: { _all: true },
     }),
@@ -769,11 +770,11 @@ async function computeTrends(orgId: string, shownFrom: string, tz: string) {
   const span: Week = { from: mondays[0], to: addDays(shownFrom, 6) };
   const [payments, invoices, won, sent, done] = await Promise.all([
     prisma.payment.findMany({
-      where: { receivedAt: daysIn(span), invoice: { organizationId: orgId } },
+      where: collectedWhere(orgId, daysIn(span)),
       select: { amount: true, receivedAt: true },
     }),
     prisma.invoice.findMany({
-      where: { organizationId: orgId, raisedAt: daysIn(span), status: { not: 'CANCELLED' } },
+      where: invoicedWhere(orgId, daysIn(span)),
       select: { amount: true, raisedAt: true },
     }),
     prisma.proposal.findMany({

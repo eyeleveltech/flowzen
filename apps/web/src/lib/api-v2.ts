@@ -2032,6 +2032,30 @@ export const api = {
     list: (params: Record<string, string> = {}) =>
       get<{ success: boolean; retainers: any[] }>(`/retainers?${new URLSearchParams(params)}`),
     get: (id: string) => get<{ success: boolean; retainer: any }>(`/retainers/${id}`),
+    /** Retainer health plan: what the client is promised each month, archived ones included. */
+    deliverables: (id: string) => get<{ success: boolean; deliverables: RetainerDeliverable[] }>(`/retainers/${id}/deliverables`),
+    /** The whole list, in order — one left out is archived; a new one is promised from this month on. */
+    saveDeliverables: (id: string, deliverables: { id?: string; name: string; perMonth: number }[]) =>
+      put<{ success: boolean; deliverables: RetainerDeliverable[]; added: number }>(`/retainers/${id}/deliverables`, { deliverables }),
+    /** The deliverables a task on this month (or retainer project) can count towards. */
+    deliverablesFor: (where: { monthCardId?: string | null; retainerProjectId?: string | null }) => {
+      const q = new URLSearchParams();
+      if (where.monthCardId) q.set('monthCardId', where.monthCardId);
+      else if (where.retainerProjectId) q.set('retainerProjectId', where.retainerProjectId);
+      return get<{ success: boolean; deliverables: { id: string; name: string; perMonth: number }[] }>(`/retainers/deliverables-for?${q}`);
+    },
+    /** This month's own promised count for one deliverable. */
+    setMonthPromise: (id: string, month: string, deliverableId: string, promised: number) =>
+      patch<{ success: boolean }>(`/retainers/${id}/month-cards/${month}/deliverables/${deliverableId}`, { promised }),
+    /** A ± for work done outside Flowzen, with the reason. */
+    adjustDelivered: (id: string, month: string, deliverableId: string, delta: number, reason: string) =>
+      post<{ success: boolean }>(`/retainers/${id}/month-cards/${month}/deliverables/${deliverableId}/adjustments`, { delta, reason }),
+    /** How the client is this month: GREEN / AMBER / RED, or null to clear. */
+    setHealth: (id: string, month: string, health: ClientHealth | null, note?: string | null) =>
+      patch<{ success: boolean }>(`/retainers/${id}/month-cards/${month}/health`, { health, ...(note !== undefined ? { note } : {}) }),
+    /** The signed contract, as a link — or null. */
+    setContract: (id: string, contractUrl: string | null) =>
+      patch<{ success: boolean; contractUrl: string | null }>(`/retainers/${id}/contract`, { contractUrl }),
     /** Profit by client for one month, retainers only — see the route's own comment for why projects aren't mixed in. */
     profitability: (month?: string) =>
       get<{
@@ -2518,7 +2542,7 @@ export const api = {
         willCreate?: number;
         created?: number;
         problems: { row: number; reason: string }[];
-        preview?: { row: number; name: string; category: string; purchasePrice: number }[];
+        preview?: { row: number; name: string; category: string; purchasePrice: number; heldBy: string | null }[];
       }>('/assets/import', body),
     update: (id: string, body: Record<string, unknown>) => patch<AssetListItem>(`/assets/${id}`, body),
     remove: (id: string) => del<{ success: boolean }>(`/assets/${id}`),
@@ -2592,6 +2616,12 @@ export const api = {
       get<BriefDetails>(`/brief/monday/details?metric=${metric}&week=${week}`),
     /** Write this week's summary again. Refused (429) within ten minutes of the last one. */
     writeSummary: () => post<{ success: boolean; summary: NonNullable<MondayBrief['summary']> }>('/brief/monday/summary'),
+  },
+
+  /** The Founder page: how the business is doing over the last 12 months and this one. Management with the switch only. */
+  founder: {
+    /** Held ten minutes on the server; `refresh` works it out again (at most once a minute). */
+    get: (refresh?: boolean) => get<FounderStats>(`/founder${refresh ? '?refresh=1' : ''}`),
   },
 
   /** Who is using Flowzen. */
@@ -2909,6 +2939,26 @@ export type DepartmentPerson = {
   main?: boolean;
   /** Their main department's name — for "main: Design". */
   mainDepartment?: string | null;
+};
+
+/** Retainer health plan: a client's month, as somebody judged it. */
+export type ClientHealth = 'GREEN' | 'AMBER' | 'RED';
+
+/** One thing a retainer promises each month ("Posts", 12). */
+export type RetainerDeliverable = { id: string; name: string; perMonth: number; sortOrder: number; archivedAt?: string | null };
+
+/** Promised vs delivered for one deliverable in one month. */
+export type DeliverableSummary = {
+  deliverableId: string;
+  name: string;
+  archived: boolean;
+  promised: number;
+  done: number;
+  adjusted: number;
+  delivered: number;
+  short: boolean;
+  tasks: { id: string; title: string; qty: number }[];
+  adjustments: { id: string; delta: number; reason: string; createdAt: string; createdBy: { id: string; name: string } | null }[];
 };
 
 /** Setup → Notifications (Notifications Plan 1). Never a key, an endpoint or a push's text. */
@@ -4023,3 +4073,61 @@ export interface ServiceCatalogInput {
   active?: boolean;
   sortOrder?: number;
 }
+
+// ── Founder page (founder page plan) ─────────────────────────────────────────
+
+/** Unknown, part known (some months or projects have no costs) or known. Never the fee as profit. */
+export type FounderProfit = { known: number | null; state: 'none' | 'part' | 'known' };
+
+export type FounderStats = {
+  success: boolean;
+  /** 13 months, oldest first ("2025-11"); the last is this month, so far. */
+  months: string[];
+  thisMonth: string;
+  health: {
+    perMonth: { month: string; invoiced: number; collected: number; retainerBook: number; clientsWon: number; retainersStopped: number }[];
+    invoicedLast12: number;
+    /** Null when the data does not reach back that far. */
+    invoicedYearBefore: number | null;
+    collectedLast12: number;
+    retainerBookNow: number;
+    retainerBookChange3m: number;
+  };
+  pipeline: {
+    byStage: { stage: 'PROSPECT' | 'PROPOSAL_SENT' | 'IN_NEGOTIATION' | 'PROFORMA_ISSUED' | 'VERBAL_YES'; count: number; value: number | null }[];
+    winRate: Record<'last6' | 'before6', { won: number; closed: number; percent: number | null }>;
+    averageWon: Record<'retainer' | 'project', { count: number; average: number | null }>;
+    medianDaysToClose: number | null;
+    lostReasons: { reason: string; count: number }[];
+  };
+  clients: {
+    top: { companyId: string; name: string; invoiced: number; collected: number; profit: FounderProfit }[];
+    totalInvoiced: number;
+    dependence: { top3Percent: number | null; level: 'ok' | 'amber' | 'red' };
+    healthMonths: string[];
+    healthGrid: {
+      retainerId: string;
+      companyName: string;
+      months: { month: string; health: ClientHealth | null; note: string | null }[];
+      red: number;
+      amber: number;
+    }[];
+  };
+  team: {
+    months: string[];
+    departments: {
+      departmentId: string | null;
+      name: string;
+      donePerMonth: { month: string; count: number }[];
+      onTimePercent: number | null;
+      openTasks: number;
+      people: number;
+      openPerPerson: number | null;
+      overAllocated: number;
+    }[];
+    notUsing: { from: string; to: string; people: { id: string; name: string; lastActive: string | null }[]; line: string };
+  };
+  computedAt: string;
+  /** This call worked the figures out again. */
+  refreshed: boolean;
+};

@@ -205,6 +205,9 @@ async function repeatOne(
       notes: source.notes,
       // The copy is for the same department as the task it copies (Departments Plan 5).
       departmentId: source.departmentId,
+      // And the deliverable it counts towards, with its quantity (retainer health plan).
+      deliverableId: source.deliverableId,
+      deliverableQty: source.deliverableQty,
     });
   } catch (err) {
     // Another run made this date already — the unique index said so.

@@ -66,6 +66,8 @@ import type { RetainerBilling, RetainerProject } from '@/lib/api-v2';
 import { moneyDate, paymentModeLabel } from '@/lib/money';
 import { RecordPaymentModal } from '@/components/work/RecordPaymentModal';
 import { RetainerBillingStrip, type BillingSubject } from '@/components/work/RetainerBilling';
+import { ContractLine, DeliverablesEditor, HealthDots, MonthHealthPanel } from '@/components/work/RetainerHealth';
+import type { ClientHealth, DeliverableSummary, RetainerDeliverable } from '@/lib/api-v2';
 import { billingStepFor } from '@/lib/retainerBilling';
 import { invoicedAndDue } from '@/lib/invoiceDates';
 import { useZenForm } from '@/lib/zenForms';
@@ -141,9 +143,13 @@ type Retainer = {
   stopReason: string | null;
   owner: { id: string; name: string; email: string; dept: string } | null;
   template: { id: string; name: string } | null;
-  monthCards: { id: string; month: string; status: string }[];
+  monthCards: { id: string; month: string; status: string; health?: ClientHealth | null; healthNote?: string | null }[];
   /** The named pieces of work inside it. No money on any of them. */
   projects: RetainerProject[];
+  /** The signed contract, as a link (retainer health plan). */
+  contractUrl?: string | null;
+  /** What the client is promised each month — the live ones. */
+  deliverables?: RetainerDeliverable[];
 };
 
 /**
@@ -221,6 +227,12 @@ type MonthCard = {
   costs: Cost[];
   allocations: Allocation[];
   invoice: Invoice | null;
+  /** How the client is this month, and who said so (retainer health plan). */
+  health?: ClientHealth | null;
+  healthNote?: string | null;
+  healthSetBy?: { id: string; name: string } | null;
+  /** Promised vs delivered this month. */
+  deliverables?: DeliverableSummary[];
   /** Raised for this month, newest first, cancelled ones included. */
   proformas?: {
     id: string;
@@ -281,6 +293,9 @@ export default function RetainerMonthCardPage() {
   const { user: me } = useAuthStore();
   const confirm = useConfirmStore((st) => st.confirm);
   const [resuming, setResuming] = useState(false);
+  // The retainer's promise, being edited (retainer health plan).
+  const [editingDeliverables, setEditingDeliverables] = useState(false);
+  const [openDeliverable, setOpenDeliverable] = useState<string | null>(null);
 
   /*
    * The retainer, its month card and the org settings, through React Query
@@ -943,8 +958,18 @@ export default function RetainerMonthCardPage() {
             </span>
             <span>
               Month card, created automatically on the 1st · owner {retainer.owner?.name ?? 'nobody'} ·{' '}
+              <ContractLine
+                retainerId={retainer.id}
+                contractUrl={retainer.contractUrl}
+                canEdit={canWriteCompany}
+                onSaved={() => void reloadRetainer()}
+              />{' · '}
               {retainer.termMonths ? `${retainer.termMonths}-month term` : 'no fixed term'}
-              {retainer.renewalDate && ` · renews ${date(retainer.renewalDate)}`}
+              {retainer.renewalDate && ` · renews ${date(retainer.renewalDate)}`}{' · '}
+              <span className="inline-flex items-center gap-1.5 align-middle">
+                health
+                <HealthDots months={retainer.monthCards} onPick={goToMonth} />
+              </span>
               {retainer.status === 'STOPPED' && retainer.stoppedAt && (
                 <>
                   {' · '}
@@ -1187,6 +1212,36 @@ export default function RetainerMonthCardPage() {
             spent before any work appears. Onboarding text earns a permanent
             slot only while it is still telling you something.
           */}
+          {/* How the client is, and what they got against what they were promised (retainer health plan). */}
+          {monthCard && (
+            <MonthHealthPanel
+              key={`${monthCard.id}:${monthCard.health ?? ''}:${monthCard.healthNote ?? ''}`}
+              retainerId={retainer.id}
+              month={month}
+              closed={monthClosed}
+              health={monthCard.health ?? null}
+              healthNote={monthCard.healthNote ?? null}
+              healthSetBy={monthCard.healthSetBy ?? null}
+              deliverables={monthCard.deliverables ?? []}
+              promiseCount={retainer.deliverables?.length ?? 0}
+              onChanged={() => void Promise.all([reloadMonthCard(), reloadRetainer()])}
+              onEditDeliverables={() => setEditingDeliverables(true)}
+              open={openDeliverable}
+              onOpen={setOpenDeliverable}
+            />
+          )}
+          {editingDeliverables && (
+            <DeliverablesEditor
+              retainerId={retainer.id}
+              initial={retainer.deliverables ?? []}
+              onClose={() => setEditingDeliverables(false)}
+              onSaved={() => {
+                setEditingDeliverables(false);
+                void Promise.all([reloadRetainer(), reloadMonthCard()]);
+              }}
+            />
+          )}
+
           {billingSubject && (
             <RetainerBillingStrip
               subject={billingSubject}

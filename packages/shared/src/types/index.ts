@@ -25,7 +25,11 @@ export type PermissionKey =
   // "Sign in with Flowzen" (API Plan 2). In no preset: Management decides per
   // person from the team screen who may let an app act as them. Management
   // itself always may, through the master bypass.
-  | 'api.connect';
+  | 'api.connect'
+  // The Founder page (founder page plan): business trends with income and
+  // profit across all clients. In no preset, and only ever for Management —
+  // ticked per person; the Management bypass does NOT stand in for it.
+  | 'founder.view';
 
 export const ROLE_PRESET_PERMISSIONS: Record<RolePreset, PermissionKey[]> = {
   EMPLOYEE: ['work.own'],

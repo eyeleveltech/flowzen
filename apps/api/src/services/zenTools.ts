@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { deliverablesForCards } from './deliverables.js';
 import type { AiTool } from './ai/types.js';
 import { ZEN_LOOKUPS, isZenLookup, runZenLookup } from './zenLookups.js';
 import { repeatLabel } from './taskRepeat.js';
@@ -274,7 +275,16 @@ export async function runZenTool(
           owner: { select: { name: true } },
           people: { select: { name: true, role: true, email: true, phone: true } },
           retainers: {
-            select: { id: true, monthlyValue: true, startDate: true, termMonths: true, status: true },
+            select: {
+              id: true,
+              monthlyValue: true,
+              startDate: true,
+              termMonths: true,
+              status: true,
+              contractUrl: true,
+              // The last six months' health and this month's deliverables (retainer health plan).
+              monthCards: { orderBy: { month: 'desc' }, take: 6, select: { id: true, month: true, health: true, healthNote: true } },
+            },
           },
           projects: { where: { deletedAt: null }, select: { id: true, name: true, quotedValue: true, status: true, endDate: true } },
           proposals: {
@@ -284,6 +294,8 @@ export async function runZenTool(
         },
       });
       if (!full) return { error: 'That company went away.' };
+      const latestCards = full.retainers.map((r) => r.monthCards[0]?.id).filter((x): x is string => Boolean(x));
+      const promised = await deliverablesForCards(latestCards);
       return {
         client: full.name,
         status: full.status,
@@ -304,6 +316,16 @@ export async function runZenTool(
           startedOn: day(r.startDate),
           termMonths: r.termMonths,
           status: r.status,
+          contract: r.contractUrl ? 'on file (linked)' : 'missing',
+          // Newest first: Green / Amber / Red, or not set, with the note.
+          health: r.monthCards.map((m) => ({ month: m.month, health: m.health ?? 'not set', note: m.healthNote })),
+          // "Is Acme getting what they pay for?" — the latest month, promised vs delivered.
+          deliverables: r.monthCards[0]
+            ? {
+                month: r.monthCards[0].month,
+                list: (promised.get(r.monthCards[0].id) ?? []).map((d) => ({ name: d.name, promised: d.promised, delivered: d.delivered, short: d.short })),
+              }
+            : null,
           link: rawLinkFor('Retainer', r.id),
         })),
         projects: full.projects.map((p) => ({

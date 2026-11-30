@@ -37,6 +37,63 @@ export interface EvaluatedRuleAlert {
  * Covers all 12 rules named in the design spec, several split into a HIGH/MED pair
  * the way INVOICE_OVERDUE already was — 18 distinct alert keys in total.
  */
+/** "2026-11" → "November 2026". */
+const monthWords = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+
+/**
+ * Client health alerts, evaluated inside the scanner so its resolve pass owns
+ * them (retainer health plan, decision 6). `today` is the studio's day.
+ */
+export async function clientHealthAlerts(organizationId: string, today: string): Promise<EvaluatedRuleAlert[]> {
+  const out: EvaluatedRuleAlert[] = [];
+  // CLIENT HEALTH (retainer health plan, decision 6). Evaluated here, so this
+  // scan's resolve pass owns both: setting a Red month Green — or setting the
+  // month at all — closes them on the next scan (the health route runs one
+  // straight away).
+  //
+  //   · CLIENT_HEALTH_RED — a running retainer whose latest judged month is Red.
+  //   · CLIENT_HEALTH_NOT_SET — from the 25th, this month not judged yet: a
+  //     nudge to the retainer's owner alone (notifications.ts, OWNER_RULES).
+  const studioMonth = today.slice(0, 7);
+  const judged = await prisma.monthCard.findMany({
+    where: { health: { not: null }, retainer: { organizationId, status: 'ACTIVE' } },
+    orderBy: { month: 'desc' },
+    select: { retainerId: true, month: true, health: true, healthNote: true, retainer: { select: { company: { select: { name: true } } } } },
+  });
+  const latestJudged = new Map<string, (typeof judged)[number]>();
+  for (const c of judged) if (!latestJudged.has(c.retainerId)) latestJudged.set(c.retainerId, c);
+  for (const c of latestJudged.values()) {
+    if (c.health !== 'RED') continue;
+    out.push({
+      rule: 'CLIENT_HEALTH_RED',
+      severity: AlertSeverity.HIGH,
+      entityType: 'Retainer',
+      entityId: c.retainerId,
+      message: `${c.retainer.company.name}: client health is Red for ${monthWords(c.month)}${c.healthNote ? ` — ${c.healthNote}` : '.'}`,
+    });
+  }
+  if (Number(today.slice(8, 10)) >= 25) {
+    const unjudged = await prisma.monthCard.findMany({
+      where: { month: studioMonth, health: null, retainer: { organizationId, status: 'ACTIVE' } },
+      select: { retainerId: true, retainer: { select: { company: { select: { name: true } } } } },
+    });
+    for (const c of unjudged) {
+      out.push({
+        rule: 'CLIENT_HEALTH_NOT_SET',
+        severity: AlertSeverity.LOW,
+        entityType: 'Retainer',
+        entityId: c.retainerId,
+        message: `How is ${c.retainer.company.name} this month? Set ${monthWords(studioMonth)}'s client health on the retainer.`,
+      });
+    }
+  }
+
+  return out;
+}
+
 export async function evaluateAgencyHealthRules(organizationId: string): Promise<EvaluatedRuleAlert[]> {
   const alerts: EvaluatedRuleAlert[] = [];
   const now = new Date();
@@ -766,6 +823,9 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       message: `${ip.name} passed its target date (${target}) with ${open} task${open === 1 ? '' : 's'} still open.`,
     });
   }
+
+  // CLIENT HEALTH (retainer health plan, decision 6) — see clientHealthAlerts.
+  alerts.push(...(await clientHealthAlerts(organizationId, stalledToday)));
 
   // Subscriptions (Subscriptions plan, decision 8): a renewal in the next
   // week, a price that went up, an invoice that should have arrived by now.

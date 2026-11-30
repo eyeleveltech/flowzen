@@ -44,4 +44,12 @@ beforeEach(() => {
    * past their date — tables most bell and scanner tests are not about.
    */
   (prisma.internalProject.findMany as any).mockResolvedValue([]);
+  /*
+   * No owned retainers and no deliverables unless a test says so (retainer
+   * health plan): the bell asks which retainers a person owns (the 25th
+   * health nudge), and every new month copies the retainer's promise.
+   */
+  (prisma.retainer.findMany as any).mockResolvedValue([]);
+  (prisma.retainerDeliverable.findMany as any).mockResolvedValue([]);
+  (prisma.monthCardDeliverable.createMany as any).mockResolvedValue({ count: 0 });
 });

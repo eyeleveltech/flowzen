@@ -62,6 +62,8 @@ export const RULE_PERMISSION: Record<string, PermissionKey | readonly Permission
   PROJECT_BEHIND_SCHEDULE: 'work.all',
   RETAINER_EXPIRING: 'work.all',
   RETAINER_NO_CONTRACT: 'work.all',
+  // A retainer client whose latest month is Red (retainer health plan).
+  CLIENT_HEALTH_RED: 'work.all',
 
   // Names a cost estimate in the message, so it is a figure.
   PROJECT_OVER_ESTIMATE: 'money.figures',
@@ -170,14 +172,24 @@ export async function eventAlertClauses(orgId: string, userId: string, now = new
  */
 export const OWNER_RULES = ['INTERNAL_PROJECT_OVERDUE'] as const;
 
-/** The owner rules about the internal projects this person owns. */
+/**
+ * And the retainer's owner: from the 25th, "how is this client this month?"
+ * when nobody has set the month's health (retainer health plan, decision 6).
+ */
+export const RETAINER_OWNER_RULES = ['CLIENT_HEALTH_NOT_SET'] as const;
+
+/** The owner rules about the internal projects and retainers this person owns. */
 export async function ownerAlertClauses(orgId: string, userId: string): Promise<Prisma.AlertWhereInput[]> {
-  const owned = await prisma.internalProject.findMany({
-    where: { organizationId: orgId, ownerId: userId },
-    select: { id: true },
-  });
-  if (owned.length === 0) return [];
-  return [{ rule: { in: [...OWNER_RULES] }, entityType: 'InternalProject', entityId: { in: owned.map((p) => p.id) } }];
+  const [owned, retainers] = await Promise.all([
+    prisma.internalProject.findMany({ where: { organizationId: orgId, ownerId: userId }, select: { id: true } }),
+    prisma.retainer.findMany({ where: { organizationId: orgId, ownerId: userId }, select: { id: true } }),
+  ]);
+  return [
+    ...(owned.length ? [{ rule: { in: [...OWNER_RULES] }, entityType: 'InternalProject', entityId: { in: owned.map((p) => p.id) } }] : []),
+    ...(retainers.length
+      ? [{ rule: { in: [...RETAINER_OWNER_RULES] }, entityType: 'Retainer', entityId: { in: retainers.map((r) => r.id) } }]
+      : []),
+  ];
 }
 
 /** Everything reaching a person by who they are rather than what they may see. */

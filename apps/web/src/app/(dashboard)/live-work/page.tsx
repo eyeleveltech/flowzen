@@ -8,6 +8,8 @@ import { plural } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, apiGet, formatMoney } from '@/lib/api-v2';
+import type { ClientHealth } from '@/lib/api-v2';
+import { HEALTH } from '@/components/work/RetainerHealth';
 import { usePageHeader } from '@/hooks/usePageHeader';
 import { useCreateFlag } from '@/hooks/useCreateFlag';
 import { NewInternalProjectModal } from '@/components/work/NewInternalProjectModal';
@@ -62,6 +64,8 @@ interface LiveRetainer {
   renewalDaysLeft: number | null;
   isExpiringSoon: boolean;
   noFixedTermRisk: boolean;
+  /** The latest month somebody judged the client's health (retainer health plan). */
+  latestHealth?: { month: string; health: ClientHealth; note: string | null } | null;
   monthTasksDone: number;
   monthTasksTotal: number;
   /** Past due and neither done nor cancelled — what makes a row worth opening. */
@@ -163,6 +167,7 @@ export default function LiveWorkPage() {
         renewalDaysLeft: r.renewalDaysLeft,
         isExpiringSoon: r.isExpiringSoon,
         noFixedTermRisk: r.noFixedTermRisk,
+        latestHealth: r.latestHealth ?? null,
         monthTasksDone: r.monthTasksDone ?? 0,
         monthTasksTotal: r.monthTasksTotal ?? 0,
         monthTasksLate: r.monthTasksLate ?? 0,
@@ -474,6 +479,15 @@ export default function LiveWorkPage() {
                         >
                           {r.companyName}
                         </Link>
+                        {/* The client's latest health, as a dot with its month and note. */}
+                        {r.latestHealth && (
+                          <span
+                            data-latest-health={r.latestHealth.health}
+                            title={`Client health: ${HEALTH[r.latestHealth.health].label} (${r.latestHealth.month})${r.latestHealth.note ? ` — ${r.latestHealth.note}` : ''}`}
+                            aria-label={`Client health ${HEALTH[r.latestHealth.health].label}`}
+                            className={`ml-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${HEALTH[r.latestHealth.health].dot}`}
+                          />
+                        )}
                       </td>
                       <td className="text-secondary">{r.owner?.name ?? '—'}</td>
                       {/* The fee is the revenue; the rate is what the client

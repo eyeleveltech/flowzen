@@ -152,10 +152,11 @@ export default function AllWorkPage() {
    * makes somebody run the screen twice and add up in their head.
    */
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
-  const [depts, setDepts] = useState<string[]>([]);
+  const searchParams = useSearchParams();
+  // `?department=<id>` — the Founder page's team rows — opens on that department.
+  const [depts, setDepts] = useState<string[]>(() => (searchParams.get('department') ? [searchParams.get('department')!] : []));
   const [statuses, setStatuses] = useState<string[]>(STILL_OWED);
   // `?noProject=1` — Live work's "General — no project" card — opens on it.
-  const searchParams = useSearchParams();
   const [clients, setClients] = useState<string[]>(() => (searchParams.get('noProject') === '1' ? [NO_PROJECT] : []));
   const [groupBy, setGroupBy] = useRemembered<GroupBy>('flowzen.allWork.groupBy', 'none', GROUP_BY_KEYS);
   /** Folded groups, by group-by and key, so each grouping folds on its own. */

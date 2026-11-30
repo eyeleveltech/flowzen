@@ -238,6 +238,10 @@ export async function composeTeamBoard(orgId: string, people: BoardPerson[], now
     reviewer: t.reviewer,
     // Which department it is for (Departments Plan 5).
     department: t.department,
+    // The retainer deliverable it counts towards, and how many (retainer health plan).
+    deliverableId: t.deliverableId,
+    deliverableQty: t.deliverableQty,
+    monthCardId: t.monthCardId,
     clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
     projectName: t.project?.name ?? t.retainerProject?.name ?? t.internalProject?.name ?? null,
     monthCardMonth: t.monthCard?.month ?? null,
