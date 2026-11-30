@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { authenticate, requirePermission, type AuthRequest } from '../middleware/auth.js';
 import { CompanyStatus, OutreachStatus, Prisma, TaskStatus, TaskWorkType } from '@prisma/client';
 import { DEFAULT_LEAD_SOURCE } from '@flowzen/shared';
@@ -989,6 +990,8 @@ outreachRouter.post('/:id/promote', requirePermission('company.write'), async (r
             status: TaskStatus.TODO,
             notes: `The next step agreed while ${entry.name} was a lead.`,
             assignees: { create: { userId: useOwner } },
+            // The owner's main department (Departments Plan 5).
+            departmentId: await resolveTaskDepartment(tx, orgId, [useOwner]),
           },
         });
         followUpTaskId = followUp.id;

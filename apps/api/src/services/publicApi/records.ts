@@ -136,6 +136,7 @@ const TASK_SELECT = {
   assignees: { orderBy: { assignedAt: 'asc' }, select: { user: { select: { id: true, name: true } } } },
   assignedBy: { select: { id: true, name: true } },
   creator: { select: { id: true, name: true } },
+  department: { select: { id: true, name: true } },
 } satisfies Prisma.TaskSelect;
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof TASK_SELECT }>;
@@ -162,6 +163,7 @@ function taskOut(t: TaskRow): TaskOut {
     client: person(client),
     project,
     assignees: t.assignees.map((a) => ({ id: a.user.id, name: a.user.name })),
+    department: person(t.department),
     assignedBy: person(t.assignedBy),
     createdBy: person(t.creator)!,
     waitingOn: waitingOnShown(t),
@@ -1059,13 +1061,20 @@ export async function listPeople(ctx: ApiContext, q: { q?: string }): Promise<Pe
   const rows = await prisma.user.findMany({
     where: { organizationId: ctx.user.organizationId, active: true, ...(q.q ? { name: like(q.q) } : {}) },
     orderBy: { name: 'asc' },
-    select: { id: true, name: true, designation: true, department: { select: { id: true, name: true } } },
+    select: {
+      id: true,
+      name: true,
+      designation: true,
+      department: { select: { id: true, name: true } },
+      extraDepartments: { select: { department: { select: { id: true, name: true } } } },
+    },
   });
   return rows.map((u) => ({
     id: u.id,
     name: u.name,
     designation: u.designation,
     department: team ? person(u.department) : null,
+    alsoIn: team ? u.extraDepartments.map((e) => ({ id: e.department.id, name: e.department.name })) : [],
     isKeyOwner: u.id === ctx.user.userId,
   }));
 }

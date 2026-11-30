@@ -242,10 +242,14 @@ model User {
   name                 String
   email                String     @unique
   passwordHash         String
-  /// Which department this person is in — exactly one. Null only for somebody
-  /// not yet placed, who shows under "No department" in Settings → Departments.
+  /// Their MAIN department. Null only for somebody not yet placed, who shows
+  /// under "No department" in Settings → Departments. Other departments they
+  /// also work in are `extraDepartments` (Departments Plan 5); a person is "in"
+  /// a department if it is either — ask `inDepartments` (services/departmentMembership.ts).
   departmentId         String?
   department           Department?  @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  /// "Also works in" (Departments Plan 5): extra departments only, never the main one.
+  extraDepartments     UserDepartment[]
   /// The departments this person heads. Being a head is the department's
   /// `headId`; what they may DO is still their preset.
   headOf               Department[] @relation("DepartmentHead")
@@ -1612,6 +1616,12 @@ model Task {
   repeat          TaskRepeat?      @relation(fields: [repeatId], references: [id], onDelete: SetNull)
   /// Whoever said this is what they are working on now.
   focusedBy       User[]           @relation("UserFocusTask")
+  /// Which department this work is for (Departments Plan 5). Chosen when the
+  /// task is made — automatic when its people share one department, asked when
+  /// they span several — and what the department filters read. Not the type
+  /// of work, which stays its own field. Null: nobody on it had a department.
+  departmentId    String?
+  department      Department?      @relation("DepartmentTasks", fields: [departmentId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, assigneeId, status])
   @@index([dueDate, status])
@@ -1623,6 +1633,7 @@ model Task {
   @@index([retainerProjectId])
   @@index([internalProjectId])
   @@index([companyId, status])
+  @@index([organizationId, departmentId])
   /// One copy per date: a second run of the job cannot make two.
   @@unique([repeatId, dueDate])
   @@map("tasks")
@@ -2626,11 +2637,30 @@ model Department {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   head         User?        @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
   members      User[]       @relation("DepartmentMembers")
+  /// People who also work here, with another department as their main one.
+  extraMembers UserDepartment[]
+  tasks        Task[]       @relation("DepartmentTasks")
   internalProjects InternalProject[] @relation("DepartmentInternalProjects")
 
   @@unique([organizationId, name])
   @@index([organizationId, archivedAt])
   @@map("departments")
+}
+
+/// "Also works in" (Departments Plan 5): a department a person works in besides
+/// their main one (`User.departmentId`). Never the main one as well.
+model UserDepartment {
+  id           String     @id @default(cuid())
+  userId       String
+  departmentId String
+  createdAt    DateTime   @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([departmentId])
+  @@map("user_departments")
 }
 
 // ── Phone notifications (Web Push) ───────────────────────────────────────────

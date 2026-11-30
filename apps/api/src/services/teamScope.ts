@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { hasPermission, type UserSession } from '../middleware/auth.js';
+import { DEPARTMENT_IDS_SELECT, departmentIdsOf, inDepartments } from './departmentMembership.js';
 
 /**
  * Which people, and so which work, a person manages (Departments Plan 3).
@@ -28,7 +29,7 @@ export type TeamScope =
       /** The departments they lead, in the organisation's own order. */
       departments: { id: string; name: string; peopleCount: number }[];
       departmentIds: string[];
-      /** The active people in those departments. */
+      /** The people in those departments — main or "also works in" (Departments Plan 5). */
       peopleIds: string[];
     };
 
@@ -78,8 +79,8 @@ async function compute(user: ScopeUser): Promise<TeamScope> {
     // Switched off too: their open tasks are still the department's to hand
     // over, and dropping them made those tasks vanish from the Head's lists
     // and answer "not found" when the Head tried to reassign them.
-    where: { organizationId: user.organizationId, departmentId: { in: departmentIds } },
-    select: { id: true, departmentId: true },
+    where: { organizationId: user.organizationId, ...inDepartments(departmentIds) },
+    select: { id: true, ...DEPARTMENT_IDS_SELECT },
   });
 
   return {
@@ -87,7 +88,7 @@ async function compute(user: ScopeUser): Promise<TeamScope> {
     departments: led.map((d) => ({
       id: d.id,
       name: d.name,
-      peopleCount: people.filter((p) => p.departmentId === d.id).length,
+      peopleCount: people.filter((p) => departmentIdsOf(p).includes(d.id)).length,
     })),
     departmentIds,
     peopleIds: people.map((p) => p.id),
@@ -97,11 +98,15 @@ async function compute(user: ScopeUser): Promise<TeamScope> {
 /**
  * Narrows a task query to the work a person manages.
  *
- * Tasks carry no department, so "my department's work" is a task that ANY of
- * its people is one of mine on, or one I created or asked for. The second half
- * is what keeps assigning across departments working: a Head can hand a task to
- * a designer, and it is then theirs to follow up. Their own tasks are always
- * theirs, whichever department they sit in.
+ * A Head's work (Departments Plan 5, decision 6) is:
+ *   - every task of anybody in a department they lead — as that person's main
+ *     department or an extra — including that person's tasks for other
+ *     departments;
+ *   - any task FOR a department they lead (`Task.departmentId`), whoever is
+ *     on it;
+ *   - and one they created or asked for, which is what keeps assigning across
+ *     departments working: a Head can hand a task to a designer, and it is
+ *     then theirs to follow up. Their own tasks are always theirs.
  */
 export async function taskInScope(user: ScopeUser, where: Prisma.TaskWhereInput): Promise<Prisma.TaskWhereInput> {
   const scope = await teamScope(user);
@@ -112,6 +117,7 @@ export async function taskInScope(user: ScopeUser, where: Prisma.TaskWhereInput)
       {
         OR: [
           { assignees: { some: { userId: { in: [...scope.peopleIds, user.userId] } } } },
+          { departmentId: { in: scope.departmentIds } },
           { createdById: user.userId },
           { assignedById: user.userId },
         ],
@@ -142,7 +148,7 @@ export async function peopleInScope(
 ): Promise<Prisma.UserWhereInput> {
   const scope = await teamScope(user);
   if (scope.all) return where;
-  const mine: Prisma.UserWhereInput = { departmentId: { in: scope.departmentIds } };
+  const mine: Prisma.UserWhereInput = inDepartments(scope.departmentIds);
   return { AND: [where, includeSelf ? { OR: [mine, { id: user.userId }] } : mine] };
 }
 

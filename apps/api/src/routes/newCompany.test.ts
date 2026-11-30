@@ -104,6 +104,12 @@ beforeEach(() => {
           return { id: 'task-new', ...data };
         }),
       },
+      // The follow-up's department is its owner's main one (Departments Plan 5).
+      user: {
+        findMany: vi.fn(async ({ where }: any) =>
+          (where.id.in as string[]).map((id) => ({ id, departmentId: 'd-bd', department: { archivedAt: null }, extraDepartments: [] })),
+        ),
+      },
     }),
   );
 });
@@ -173,6 +179,8 @@ describe('the fields the form actually asks for', () => {
     expect(new Date(written.task.dueDate).toISOString().slice(0, 10)).toBe('2026-10-01');
     // Without the join row the task belongs to nobody and never reaches My Work.
     expect(written.task.assignees).toEqual({ create: { userId: BD.id } });
+    // For the owner's main department.
+    expect(written.task.departmentId).toBe('d-bd');
     expect(res.body.data.followUpTaskId).toBe('task-new');
   });
 

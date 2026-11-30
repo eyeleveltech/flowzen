@@ -453,8 +453,9 @@ A read-only list of who is here. Inviting and access happen on Team.
 - **Departments:** add, rename and reorder them.
 - **Heads:** set a head. Only people with Department head or Management access can be one. The head gets "My department" in their sidebar.
 - **Open department page** (Management): opens that department's My department page (/my-department?department={id}).
-- **People:** move people between departments.
-- **Merge and archive:** merge one department into another. A department can be archived only when it is empty; archived ones can be restored.
+- **People:** move people between departments (their main department).
+- **Someone in more than one department:** each person has one **main** department, and can also work in others — Team → a person's "…" → Edit details → **Also works in**. They are listed under each department they are in ("main: Design" where it is an extra) and counted in each ("2 people · 1 also here"); each of those departments' heads sees them and all their tasks.
+- **Merge and archive:** merge one department into another — its people, its "also works in" people and its tasks move across. A department can be archived only when nobody is in it, as main or as an extra; archived ones can be restored. Tasks keep an archived department and show it as "Video (archived)".
 - **Notes on the tab:**
   - anyone with no department;
   - departments with no head;
@@ -596,6 +597,7 @@ For a Prospect, use "Add sample" instead. Sample work has no billing, but its co
   - **Internal (the studio's own work):** an internal project (e.g. "Hiring", "Website revamp"), or **No project** for a one-off studio job (e.g. "Renew domain", "Fix office Wi-Fi").
   - A no-project task is a task like any other: on the person's My Work, All tasks, My department and the calendar, seen by them, their Head and Management.
 - **Create:** "Task for myself" on My Work, "+ Task" on a project or retainer, "New task" on an internal project, "Create → Task" on the Calendar, or "Assign a task" on Team.
+- **Which department a task is for:** every task records it, and the Department filters (All tasks, the Calendar's team layer, the Monday brief's team rows) go by it — not by the person's department. It fills itself in when the people on it are in one department between them. When they are in more than one (someone who works in Design and Video), the form shows a **Department** box starting on the first person's main department. It can be changed in the task's Edit; reassigning to people outside it moves it to theirs. A department's head sees every task for their department, whoever it is assigned to.
 - **The form:**
   - Fill in "What needs doing?" and "Belongs to": internal, or a client's work.
   - Internal asks "Which internal project?" — the first choice is "No project (general internal task)", and one has to be picked. It works even when no internal projects exist.

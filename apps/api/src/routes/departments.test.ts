@@ -62,12 +62,22 @@ beforeEach(() => {
 describe('reading the list', () => {
   it('is open to anybody signed in, archived ones to an admin only', async () => {
     (prisma.department.findMany as any).mockResolvedValue([
-      { id: 'd-design', name: 'Design', headId: 'usr-head', sortOrder: 0, archivedAt: null, head: { name: 'Janani' }, members: [{ id: 'a' }, { id: 'b' }] },
+      {
+        id: 'd-design',
+        name: 'Design',
+        headId: 'usr-head',
+        sortOrder: 0,
+        archivedAt: null,
+        head: { name: 'Janani' },
+        members: [{ id: 'a' }, { id: 'b' }],
+        // Somebody who also works here (Departments Plan 5), and one already counted as a member.
+        extraMembers: [{ user: { id: 'c', department: { name: 'Video' } } }, { user: { id: 'a', department: { name: 'Design' } } }],
+      },
     ]);
     const res = await request(app).get('/api/departments').set(...as('emp'));
     expect(res.status).toBe(200);
     expect(res.body.departments).toEqual([
-      { id: 'd-design', name: 'Design', headId: 'usr-head', headName: 'Janani', sortOrder: 0, archived: false, peopleCount: 2 },
+      { id: 'd-design', name: 'Design', headId: 'usr-head', headName: 'Janani', sortOrder: 0, archived: false, peopleCount: 3, alsoCount: 1 },
     ]);
     // Active only, in their order.
     expect((prisma.department.findMany as any).mock.calls[0][0]).toMatchObject({
@@ -167,9 +177,11 @@ describe('merge and archive', () => {
           : null,
     );
     (prisma.user.updateMany as any).mockResolvedValue({ count: 3 });
+    (prisma.userDepartment.updateMany as any).mockResolvedValue({ count: 1 });
+    (prisma.task.updateMany as any).mockResolvedValue({ count: 7 });
     const res = await request(app).post('/api/departments/d-vp/merge').set(...as('boss')).send({ intoId: 'd-video' });
     expect(res.status).toBe(200);
-    expect(res.body.moved).toBe(3);
+    expect(res.body).toMatchObject({ moved: 3, alsoMoved: 1, tasksMoved: 7 });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect((prisma.user.updateMany as any).mock.calls[0][0]).toEqual({
       where: { organizationId: 'org-1', departmentId: 'd-vp' },
@@ -177,6 +189,34 @@ describe('merge and archive', () => {
     });
     expect((prisma.department.update as any).mock.calls[0][0].where).toEqual({ id: 'd-vp' });
     expect((prisma.department.update as any).mock.calls[0][0].data.archivedAt).toBeInstanceOf(Date);
+  });
+
+  it('merges "also works in" and tasks too (Departments Plan 5)', async () => {
+    (prisma.department.findFirst as any).mockImplementation(async ({ where }: any) =>
+      where.id === 'd-vp' ? DEPT({ id: 'd-vp', name: 'Video' }) : where.id === 'd-video' ? DEPT({ name: 'Design' }) : null,
+    );
+    (prisma.user.updateMany as any).mockResolvedValue({ count: 0 });
+    (prisma.userDepartment.updateMany as any).mockResolvedValue({ count: 0 });
+    (prisma.task.updateMany as any).mockResolvedValue({ count: 2 });
+    const res = await request(app).post('/api/departments/d-vp/merge').set(...as('boss')).send({ intoId: 'd-video' });
+    expect(res.status).toBe(200);
+    const deletes = (prisma.userDepartment.deleteMany as any).mock.calls.map((c: any) => c[0].where);
+    // A main member moved in loses the new department as an extra — it is their main one now.
+    expect(deletes).toContainEqual({ departmentId: 'd-video', user: { organizationId: 'org-1', departmentId: 'd-video' } });
+    // An extra in the old department goes when the new one is already theirs (main or extra)…
+    expect(deletes).toContainEqual({
+      departmentId: 'd-vp',
+      user: { organizationId: 'org-1', OR: [{ departmentId: 'd-video' }, { extraDepartments: { some: { departmentId: 'd-video' } } }] },
+    });
+    // …and every other one moves across.
+    expect((prisma.userDepartment.updateMany as any).mock.calls[0][0]).toEqual({ where: { departmentId: 'd-vp' }, data: { departmentId: 'd-video' } });
+    // The old department's tasks are the new one's.
+    expect((prisma.task.updateMany as any).mock.calls[0][0]).toEqual({
+      where: { organizationId: 'org-1', departmentId: 'd-vp' },
+      data: { departmentId: 'd-video' },
+    });
+    // The moves happen before the old one is archived, in one transaction.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
   it('will not merge into itself or into an archived department', async () => {
@@ -196,7 +236,11 @@ describe('merge and archive', () => {
     (prisma.user.count as any).mockResolvedValueOnce(2);
     const busy = await request(app).post('/api/departments/d-video/archive').set(...as('boss'));
     expect(busy.status).toBe(409);
-    expect(busy.body.error).toBe('Move its 2 people first, or merge it.');
+    expect(busy.body.error).toBe('Move its 2 people first (or take it off their "Also works in"), or merge it.');
+    // Counted as main members and as "also works in" (Departments Plan 5).
+    expect((prisma.user.count as any).mock.calls[0][0].where).toMatchObject({
+      OR: [{ departmentId: { in: ['d-video'] } }, { extraDepartments: { some: { departmentId: { in: ['d-video'] } } } }],
+    });
     expect(prisma.department.update).not.toHaveBeenCalled();
 
     (prisma.user.count as any).mockResolvedValueOnce(0);
@@ -232,6 +276,44 @@ describe('putting people in a department', () => {
     });
   });
 
+  it('"Also works in" (Departments Plan 5): set on a person, never their main department too', async () => {
+    const existing = {
+      id: 'u1',
+      organizationId: 'org-1',
+      name: 'Priya',
+      email: 'priya@x.in',
+      preset: 'EMPLOYEE',
+      active: true,
+      departmentId: 'd-design',
+      department: { name: 'Design' },
+      extraDepartments: [{ departmentId: 'd-video', department: { name: 'Video' } }],
+    };
+    (prisma.user.findFirst as any).mockImplementation(async ({ where }: any) => (where.id === 'u1' ? existing : null));
+    (prisma.user.update as any).mockResolvedValue({ ...existing, department: { name: 'Video' } });
+    (prisma.userDepartment.findMany as any).mockResolvedValue([]);
+    (prisma.$transaction as any).mockImplementation(async (arg: any) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg)));
+
+    // Main moves to Video, which was an extra: it leaves the extras.
+    (prisma.department.findFirst as any).mockResolvedValueOnce(DEPT());
+    const moved = await request(app).patch('/api/users/u1').set(...as('boss')).send({ departmentId: 'd-video' });
+    expect(moved.status).toBe(200);
+    expect((prisma.userDepartment.deleteMany as any).mock.calls.at(-1)[0]).toEqual({ where: { userId: 'u1', departmentId: { notIn: [] } } });
+
+    // The whole set, with the main one listed by mistake: ignored.
+    (prisma.department.findMany as any).mockResolvedValueOnce([{ id: 'd-content' }]);
+    const set = await request(app).patch('/api/users/u1').set(...as('boss')).send({ alsoIn: ['d-content', 'd-design'] });
+    expect(set.status).toBe(200);
+    expect((prisma.userDepartment.deleteMany as any).mock.calls.at(-1)[0]).toEqual({ where: { userId: 'u1', departmentId: { notIn: ['d-content'] } } });
+    expect((prisma.userDepartment.createMany as any).mock.calls.at(-1)[0]).toEqual({
+      data: [{ userId: 'u1', departmentId: 'd-content' }],
+      skipDuplicates: true,
+    });
+
+    // Another organisation's, or an archived one: refused.
+    (prisma.department.findMany as any).mockResolvedValueOnce([]);
+    expect((await request(app).patch('/api/users/u1').set(...as('boss')).send({ alsoIn: ['d-other'] })).status).toBe(400);
+  });
+
   it('invite needs a department, and only this organisation’s active ones', async () => {
     const send = (body: Record<string, unknown>) =>
       request(app).post('/api/users/invite').set(...as('boss')).send({ name: 'Neha', email: 'neha@x.in', preset: 'EMPLOYEE', ...body });
@@ -259,14 +341,14 @@ describe('putting people in a department', () => {
 describe('the department name, without the old text column', () => {
   it('is read off the record and handed out as `dept`, blank for nobody placed', async () => {
     (prisma.user.findMany as any).mockResolvedValue([
-      { id: 'u1', name: 'Janani', designation: 'Head, Design', departmentId: 'd-design', department: { name: 'Design' } },
-      { id: 'u2', name: 'New', designation: null, departmentId: null, department: null },
+      { id: 'u1', name: 'Janani', designation: 'Head, Design', departmentId: 'd-design', department: { name: 'Design' }, extraDepartments: [{ departmentId: 'd-video' }] },
+      { id: 'u2', name: 'New', designation: null, departmentId: null, department: null, extraDepartments: [] },
     ]);
     const res = await request(app).get('/api/team/members').set(...as('boss'));
     expect(res.status).toBe(200);
     expect(res.body.members).toEqual([
-      { id: 'u1', name: 'Janani', designation: 'Head, Design', departmentId: 'd-design', dept: 'Design' },
-      { id: 'u2', name: 'New', designation: null, departmentId: null, dept: '' },
+      { id: 'u1', name: 'Janani', designation: 'Head, Design', departmentId: 'd-design', dept: 'Design', alsoIn: ['d-video'] },
+      { id: 'u2', name: 'New', designation: null, departmentId: null, dept: '', alsoIn: [] },
     ]);
     // Asked of the record, never of a column that no longer exists.
     const select = (prisma.user.findMany as any).mock.calls[0][0].select;

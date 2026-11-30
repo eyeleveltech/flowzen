@@ -18,6 +18,11 @@
  * Both stay editable, and an answer that arrives after the form opened fills a
  * field only while nobody has touched it — see `startFromLastChoices`.
  *
+ * Departments Plan 5 adds one question, only when it has to be asked: which
+ * department the task is for, when its people work in more than one between
+ * them (lib/taskDepartment.ts). One department fills itself in; none is "No
+ * department".
+ *
  * Same rules as before, none added or removed: a type of work is required,
  * client work needs a retainer or project, internal work may be "No project",
  * a due date is required — and the same `api.tasks.create` body each form sent.
@@ -27,7 +32,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api-v2';
-import { qk, useLastChoices } from '@/hooks/queries';
+import { qk, useDepartments, useLastChoices, useTeamMembers } from '@/hooks/queries';
+import { useAuthStore } from '@/stores';
+import { taskDepartmentChoices } from '@/lib/taskDepartment';
 import { Button } from '@/components/ui/button';
 import { ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Field, FieldSelect } from '@/components/ui/field';
@@ -159,6 +166,8 @@ export function TaskForm({
   // The project and retainer pages' form: null follows what the page passed.
   const [chosenWorkKey, setChosenWorkKey] = useState<string | null>(null);
   const [chosenRetainerProjectId, setChosenRetainerProjectId] = useState<string | null>(null);
+  // Null follows the lead's main department; see `departmentChoices` below.
+  const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -222,6 +231,19 @@ export function TaskForm({
           : null
         : pickWhere(pick, offered);
 
+  /*
+   * Which department it is for (Departments Plan 5): asked only when the
+   * people on it work in more than one between them, starting on the lead's
+   * main one. Nobody picked means the person typing, as the server reads it.
+   */
+  const me = useAuthStore((s) => s.user?.id ?? '');
+  const members = useTeamMembers();
+  const { departments } = useDepartments();
+  const peopleIds = assignee.kind === 'fixed' ? [assignee.person.id] : assigneeIds.length > 0 ? assigneeIds : [me];
+  const departmentChoices = taskDepartmentChoices(peopleIds, members, departments);
+  const departmentId =
+    chosenDepartment && departmentChoices.some((d) => d.id === chosenDepartment) ? chosenDepartment : (departmentChoices[0]?.id ?? '');
+
   const canSave = Boolean(title.trim()) && Boolean(dueDate) && Boolean(taskType) && Boolean(where) && !saving;
 
   const submit = async (e: React.FormEvent) => {
@@ -230,8 +252,8 @@ export function TaskForm({
     setSaving(true);
     setError(null);
     try {
-      await api.tasks.create(
-        createTaskBody(
+      await api.tasks.create({
+        ...createTaskBody(
           {
             title,
             dueDate,
@@ -246,7 +268,9 @@ export function TaskForm({
           },
           where,
         ),
-      );
+        // Sent only when it was a question; otherwise the server fills it in.
+        ...(departmentChoices.length > 1 ? { departmentId } : {}),
+      });
       // What the next new task starts from has just changed.
       void queryClient.invalidateQueries({ queryKey: qk.lastChoices });
       // "Add your first task" (Ease Plan 2).
@@ -271,6 +295,18 @@ export function TaskForm({
         <AssigneeField value={assigneeIds} onChange={setAssigneeIds} disabled={saving} />
       )}
       <AssignedByField value={assignedById} onChange={setAssignedById} disabled={saving} />
+
+      {departmentChoices.length > 1 && (
+        <FieldSelect
+          label="Department"
+          value={departmentId}
+          onChange={setChosenDepartment}
+          required
+          options={departmentChoices.map((d) => ({ value: d.id, label: d.name }))}
+          hint="Which department this work is for. Its filters and its head go by this."
+          disabled={saving}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Due date" type="date" value={dueDate} onChange={setDueDate} required disabled={saving} />

@@ -47,6 +47,7 @@ export function PeopleTab({
         <PersonCard
           key={p.id}
           person={p}
+          here={overview.department.id}
           tasks={overview.tasks}
           onOpen={() => onOpenPerson(p.id)}
           onOpenTask={onOpenTask}
@@ -59,12 +60,15 @@ export function PeopleTab({
 
 function PersonCard({
   person: p,
+  here,
   tasks,
   onOpen,
   onOpenTask,
   onAssign,
 }: {
   person: Person;
+  /** This page's department: somebody whose main one is another is here as an extra. */
+  here: string;
   tasks: DepartmentOverview['tasks'];
   onOpen: () => void;
   onOpenTask: (id: string) => void;
@@ -118,7 +122,11 @@ function PersonCard({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-base font-semibold text-primary">{p.name}</h3>
-          <p className="truncate text-xs text-secondary">{p.designation || 'No designation yet'}</p>
+          <p className="truncate text-xs text-secondary">
+            {p.designation || 'No designation yet'}
+            {/* Also works here, with another main department (Departments Plan 5). */}
+            {p.departmentId !== here && p.department ? ` · main: ${p.department}` : ''}
+          </p>
         </div>
         <div className="flex shrink-0 gap-1.5">
           {p.phone && (

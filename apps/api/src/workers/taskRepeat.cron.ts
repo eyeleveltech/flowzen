@@ -203,6 +203,8 @@ async function repeatOne(
       dueTime: source.dueTime,
       priority: source.priority,
       notes: source.notes,
+      // The copy is for the same department as the task it copies (Departments Plan 5).
+      departmentId: source.departmentId,
     });
   } catch (err) {
     // Another run made this date already — the unique index said so.

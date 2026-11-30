@@ -63,7 +63,15 @@ export function useConfig() {
 }
 
 /** One person, as the owner and assignee pickers need them. */
-export type TeamMemberOption = { id: string; name: string; designation: string | null; dept: string; departmentId: string | null };
+export type TeamMemberOption = {
+  id: string;
+  name: string;
+  designation: string | null;
+  dept: string;
+  departmentId: string | null;
+  /** Other departments they also work in (Departments Plan 5), by id. */
+  alsoIn?: string[];
+};
 
 /**
  * The roster behind every owner / assignee picker.

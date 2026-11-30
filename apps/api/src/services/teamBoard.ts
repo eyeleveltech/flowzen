@@ -236,6 +236,8 @@ export async function composeTeamBoard(orgId: string, people: BoardPerson[], now
     assignedBy: t.assignedBy,
     creator: t.creator,
     reviewer: t.reviewer,
+    // Which department it is for (Departments Plan 5).
+    department: t.department,
     clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
     projectName: t.project?.name ?? t.retainerProject?.name ?? t.internalProject?.name ?? null,
     monthCardMonth: t.monthCard?.month ?? null,

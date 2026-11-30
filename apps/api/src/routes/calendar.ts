@@ -2,6 +2,7 @@ import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { AssetStatus, EventKind, InvoiceStatus, OutreachStatus, ProformaStatus, ProjectStatus, RetainerProjectStatus, RetainerStatus, TaskStatus, type Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { inDepartments } from '../services/departmentMembership.js';
 import { authenticate, hasPermission, requirePermission, type AuthRequest } from '../middleware/auth.js';
 import { linkForUser, taskLink } from '../utils/recordLink.js';
 import { addDays, todayIn } from '../utils/workCalendar.js';
@@ -246,7 +247,8 @@ calendarRouter.get('/', requirePermission('work.own'), async (req: AuthRequest, 
             ...taskBase,
             AND: [
               ...(person ? [{ assignees: { some: { userId: person } } }] : []),
-              ...(departmentId ? [{ assignees: { some: { user: { departmentId } } } }] : []),
+              // The task's own department (Departments Plan 5), not its people's.
+              ...(departmentId ? [{ departmentId }] : []),
               // Shown once: with My tasks on, your own are already there.
               ...(layers.has('mine') ? [{ NOT: { assignees: { some: { userId: me } } } }] : []),
             ],
@@ -267,7 +269,7 @@ calendarRouter.get('/', requirePermission('work.own'), async (req: AuthRequest, 
               ...(person
                 ? { attendees: { some: { userId: person } } }
                 : onlyDepartment
-                  ? { attendees: { some: { user: { departmentId: onlyDepartment, active: true } } } }
+                  ? { attendees: { some: { user: { ...inDepartments([onlyDepartment]), active: true } } } }
                   : {}),
             },
             select: {
@@ -292,7 +294,7 @@ calendarRouter.get('/', requirePermission('work.own'), async (req: AuthRequest, 
               organizationId: orgId,
               startsAt: { lt: momentsTo },
               endsAt: { gt: momentsFrom },
-              ...(person ? { userId: person } : onlyDepartment ? { user: { departmentId: onlyDepartment, active: true } } : {}),
+              ...(person ? { userId: person } : onlyDepartment ? { user: { ...inDepartments([onlyDepartment]), active: true } } : {}),
             },
             select: { id: true, userId: true, title: true, startsAt: true, endsAt: true, allDay: true, user: { select: { name: true } } },
           })

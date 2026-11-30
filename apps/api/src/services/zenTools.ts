@@ -584,7 +584,8 @@ export async function runZenTool(
           select: {
             status: true,
             dueDate: true,
-            assignees: { select: { user: { select: { departmentId: true } } } },
+            // The department the task is for (Departments Plan 5), not its people's.
+            departmentId: true,
           },
         }),
         prisma.department.findMany({
@@ -593,13 +594,12 @@ export async function runZenTool(
           select: { id: true, name: true },
         }),
       ]);
-      // By department, as the description says — counted once per department
-      // however many of its people are on a task.
+      // By department, as the description says — the department each task is for.
       const by = new Map<string, { open: number; late: number; done: number }>();
       for (const t of rows) {
         // The app's "late": past due and not finished.
         const late = !['DONE', 'CANCELLED'].includes(t.status) && day(t.dueDate)! < today;
-        for (const id of new Set(t.assignees.map((a) => a.user.departmentId ?? ''))) {
+        for (const id of [t.departmentId ?? '']) {
           const d = by.get(id) ?? { open: 0, late: 0, done: 0 };
           if (t.status === 'DONE') d.done += 1;
           else if (t.status !== 'CANCELLED') d.open += 1;
@@ -661,6 +661,8 @@ export async function runZenTool(
         people: overview.people.map((p) => ({
           name: p.name,
           designation: p.designation,
+          // Somebody who also works here, with another department as their main one.
+          ...(p.departmentId !== found.id ? { mainDepartment: p.department ?? 'No department' } : {}),
           now: titleOf(p.nowTaskId),
           nextUp: titleOf(p.nextUpTaskId),
           open: p.lists.open.length,

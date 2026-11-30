@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { personOut } from '../services/taskPeople.js';
 import { maskInvoiceFigures, maskPaymentFigures } from '../utils/invoiceFigures.js';
 import { moneyClock, orgToday } from '../utils/moneyDates.js';
@@ -1211,6 +1212,8 @@ companiesRouter.post('/', requirePermission('company.write'), async (req: AuthRe
             // A task with no join row belongs to nobody — My Work and a
             // person's load both read this, not `assigneeId`.
             assignees: { create: { userId: ownerUserId } },
+            // The owner's main department (Departments Plan 5).
+            departmentId: await resolveTaskDepartment(tx, orgId, [ownerUserId]),
           },
         });
         followUpTaskId = followUp.id;

@@ -1,6 +1,7 @@
 import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { inDepartments } from '../services/departmentMembership.js';
 import { authenticate, type AuthRequest, hasPermission, requirePermission } from '../middleware/auth.js';
 import { MonthCardStatus, TaskWorkType } from '@prisma/client';
 import { canSeePerson, peopleInScope } from '../services/teamScope.js';
@@ -35,7 +36,8 @@ allocationsRouter.get('/', requirePermission('cost.enter'), async (req: AuthRequ
 
     const base = { organizationId: orgId, active: true };
     const team = await prisma.user.findMany({
-      where: departmentId ? await peopleInScope(req.user!, { ...base, departmentId }) : base,
+      // The department's people, main or "also works in" (Departments Plan 5); time stays per person.
+      where: departmentId ? await peopleInScope(req.user!, { ...base, ...inDepartments([departmentId]) }) : base,
       select: {
         id: true,
         name: true,

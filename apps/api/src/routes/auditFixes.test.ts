@@ -37,7 +37,9 @@ beforeEach(() => {
 // ── 1 ──
 describe('1. a monthly cost can be entered', () => {
   it("an admin's edit saves it", async () => {
-    p.user.findFirst.mockResolvedValue({ id: 'usr-ramya', name: 'Ramya', organizationId: 'org-1', active: true, monthlyCost: 0 });
+    p.user.findFirst.mockResolvedValue({ id: 'usr-ramya', name: 'Ramya', organizationId: 'org-1', active: true, monthlyCost: 0, extraDepartments: [] });
+    // "Also works in" (Departments Plan 5): none.
+    p.userDepartment.findMany.mockResolvedValue([]);
     p.user.update.mockResolvedValue({ id: 'usr-ramya', name: 'Ramya', dept: 'Design', preset: 'EMPLOYEE', permissions: [], monthlyCost: 45000 });
     const res = await request(app).patch('/api/users/usr-ramya').set(auth).send({ monthlyCost: 45000 });
     expect(res.status).toBe(200);

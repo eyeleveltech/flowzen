@@ -43,7 +43,8 @@ import { Badge } from '@/components/ui/badge';
 import { getPriorityBadge, getPriorityLabel } from '@/lib/priority';
 import { plural } from '@/lib/utils';
 import { personLine } from '@/lib/people';
-import { useTeamMembers } from '@/hooks/queries';
+import { useDepartments, useTeamMembers } from '@/hooks/queries';
+import { departmentAfterReassign, taskDepartmentChoices, taskDepartmentLabel } from '@/lib/taskDepartment';
 import { withDueTime } from '@/lib/due-time';
 import { DueTimeField } from '@/components/work/DueTimeField';
 import { Repeat as RepeatIcon } from 'lucide-react';
@@ -94,6 +95,11 @@ export type DrawerTask = {
   /** Who checks it before it counts as done. */
   reviewer?: { id: string; name: string; designation?: string | null } | null;
   taskType?: string | null;
+  /**
+   * Which department it is for (Departments Plan 5). Absent when the screen
+   * did not send it — then the drawer neither shows nor changes it.
+   */
+  department?: { id: string; name: string; archivedAt?: string | null } | null;
   /** Everything below is context the caller knows and the task row does not carry. */
   clientName?: string | null;
   clientHref?: string | null;
@@ -152,6 +158,7 @@ export function TaskDrawer({
    */
   const roster = useTeamMembers();
   const people = teamProp ?? roster;
+  const { departments } = useDepartments();
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -164,6 +171,8 @@ export function TaskDrawer({
   const [repeat, setRepeat] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
   const [notes, setNotes] = useState('');
+  // The department picked here; null follows the rule (kept, moved, or the lead's main).
+  const [chosenDepartment, setChosenDepartment] = useState<string | null>(null);
   /*
    * Where an internal task is filed.
    *
@@ -218,6 +227,7 @@ export function TaskDrawer({
     setInternalProjectId(taskProp?.internalProjectId ?? '');
     setRetainerProjectId(taskProp?.retainerProjectId ?? '');
     setClientId(taskProp?.companyId ?? '');
+    setChosenDepartment(null);
   }, [taskProp]);
 
   const retainerOf = taskProp?.retainerId ?? taskProp?.monthCard?.retainerId ?? null;
@@ -260,6 +270,33 @@ export function TaskDrawer({
 
   const finished = task.status === 'DONE' || task.status === 'CANCELLED';
 
+  /*
+   * Which department it is for (Departments Plan 5). Offered from the people
+   * on it: kept while they are still in it, moved when they have one
+   * department between them, and asked — starting on the lead's main one —
+   * when they have several. Only on a screen that sent the department.
+   */
+  const knowsDepartment = task.department !== undefined;
+  const currentDepartment = task.department?.id ?? null;
+  const editPeople = assigneeIds.length > 0 ? assigneeIds : task.assignee ? [task.assignee.id] : [];
+  const departmentChoices = taskDepartmentChoices(editPeople, roster, departments);
+  const afterReassign = departmentAfterReassign(currentDepartment, departmentChoices);
+  const departmentValue =
+    chosenDepartment && departmentChoices.some((d) => d.id === chosenDepartment)
+      ? chosenDepartment
+      : afterReassign.kind === 'keep'
+        ? currentDepartment!
+        : afterReassign.kind === 'ask'
+          ? afterReassign.start
+          : (afterReassign.to ?? '');
+  const departmentAsked = knowsDepartment && departmentChoices.length > 1;
+  const departmentNote =
+    knowsDepartment && !departmentAsked && afterReassign.kind === 'move' && afterReassign.to !== currentDepartment
+      ? afterReassign.to
+        ? `Moves to ${departments.find((d) => d.id === afterReassign.to)?.name ?? 'their department'} with the people on it.`
+        : 'Nobody on it has a department, so it will have none.'
+      : null;
+
   const save = async () => {
     if (!title.trim()) {
       toast.error('A task needs a title');
@@ -298,6 +335,9 @@ export function TaskDrawer({
           ? { retainerProjectId: retainerProjectId || null }
           : {}),
         ...(knowsClient && clientId !== (task.companyId ?? '') ? { companyId: clientId || null } : {}),
+        // Only when it was asked and answered differently; otherwise the
+        // server keeps it or moves it with the people, by the same rule.
+        ...(departmentAsked && departmentValue && departmentValue !== currentDepartment ? { departmentId: departmentValue } : {}),
         // Sent whenever there is a set. The server refuses a reassignment from
         // somebody who may not make one, which is the check that counts.
         // Only when the people changed, and only people still on the team. A
@@ -335,6 +375,13 @@ export function TaskDrawer({
           : {}),
         ...(team.length > 0 ? { assignees: team, assignee: team[0] } : {}),
         ...(assignedById && person(assignedById) ? { assignedBy: person(assignedById) } : {}),
+        ...(knowsDepartment && row && 'departmentId' in row
+          ? (() => {
+              const id = (row as { departmentId?: string | null }).departmentId ?? null;
+              const d = departments.find((x) => x.id === id);
+              return { department: id ? (d ? { id, name: d.name } : task.department) : null };
+            })()
+          : {}),
       });
       toast.success('Task updated');
       setEditing(false);
@@ -450,6 +497,17 @@ export function TaskDrawer({
                 and "whose task is this" all resolve to.
               */}
               <AssigneeField value={assigneeIds} onChange={setAssigneeIds} />
+              {departmentAsked && (
+                <FieldSelect
+                  label="Department"
+                  value={departmentValue}
+                  onChange={setChosenDepartment}
+                  required
+                  options={departmentChoices.map((d) => ({ value: d.id, label: d.name }))}
+                  hint="Which department this work is for. Its filters and its head go by this."
+                />
+              )}
+              {departmentNote && <p className="-mt-2 text-micro text-secondary">{departmentNote}</p>}
               <AssignedByField value={assignedById} onChange={setAssignedById} />
               {/* Required, as on every create form — an older task with no
                   type is asked for one the first time it is edited. */}
@@ -585,6 +643,7 @@ export function TaskDrawer({
                     <Row label="Added by" value={personLine(task.creator)} />
                   )}
                   {task.reviewer && <Row label="Reviewed by" value={personLine(task.reviewer)} />}
+                  {knowsDepartment && <Row label="Department" value={taskDepartmentLabel(task.department)} />}
                   {taskTypeLabel(task.taskType) && <Row label="Type of work" value={taskTypeLabel(task.taskType)} />}
                   {task.assignedAt && <Row label="Assigned on" value={formatDate(task.assignedAt)} />}
                   <Row label="Due" value={withDueTime(formatDate(task.dueDate), task.dueTime)} />

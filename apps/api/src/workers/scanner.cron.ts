@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { emitToOrganization } from '../sse.js';
 import { forgetAlertClauses } from '../services/alertClauseCache.js';
 import { EXTERNAL_RULES } from '../services/alertRules.js';
@@ -107,6 +108,8 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
           assigneeId: p.ownerId,
           createdById: p.ownerId,
           assignees: { create: { userId: p.ownerId } },
+          // The owner's main department (Departments Plan 5).
+          departmentId: await resolveTaskDepartment(prisma, organizationId, [p.ownerId]),
           // Today in the studio's calendar. `now` in a date column is the UTC
           // day, which is yesterday until 05:30 IST — the deal goes stale at
           // midnight, so the task was born overdue.

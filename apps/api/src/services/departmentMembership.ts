@@ -1,0 +1,114 @@
+import type { Prisma } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+
+/**
+ * Who is in which department, and which department a task is for
+ * (Departments Plan 5).
+ *
+ * A person has one MAIN department (`User.departmentId`, which everything that
+ * read it before still reads) and may also work in others ("Also works in",
+ * the `UserDepartment` rows). A person is IN a department when it is either.
+ *
+ * Two kinds of question, never mixed:
+ *   - a person question ("who is in Video?") asks `inDepartments` here;
+ *   - a task question ("Video's work") reads `Task.departmentId`.
+ *
+ * This file is the one place the person rule is written, so no route hand-
+ * writes the OR.
+ */
+
+/** A department choice the task's people can't have. `status` is what the error handler answers with. */
+export class TaskDepartmentError extends Error {
+  status = 400;
+}
+
+/** People in any of these departments, as their main one or an extra. */
+export const inDepartments = (ids: string[]): Prisma.UserWhereInput => ({
+  OR: [{ departmentId: { in: ids } }, { extraDepartments: { some: { departmentId: { in: ids } } } }],
+});
+
+/** Select this on a user to call `departmentIdsOf` on it. */
+export const DEPARTMENT_IDS_SELECT = {
+  departmentId: true,
+  extraDepartments: { select: { departmentId: true } },
+} satisfies Prisma.UserSelect;
+
+type WithDepartments = { departmentId: string | null; extraDepartments?: { departmentId: string }[] | null };
+
+/** Every department a person is in, the main one first. */
+export function departmentIdsOf(user: WithDepartments): string[] {
+  const out: string[] = [];
+  if (user.departmentId) out.push(user.departmentId);
+  for (const e of user.extraDepartments ?? []) if (!out.includes(e.departmentId)) out.push(e.departmentId);
+  return out;
+}
+
+/** Whether a person is in this department, as main or extra. */
+export const isInDepartment = (user: WithDepartments, departmentId: string): boolean =>
+  departmentIdsOf(user).includes(departmentId);
+
+/** The client or a transaction inside it. */
+type Db = Pick<typeof prisma, 'user'>;
+
+/**
+ * The departments a task's people are in between them, for its Department
+ * choice: the lead's main department first, then the rest in the order the
+ * people come. Archived departments are not offered.
+ */
+export async function departmentChoicesFor(db: Db, organizationId: string, peopleIds: string[]): Promise<string[]> {
+  if (peopleIds.length === 0) return [];
+  const users = await db.user.findMany({
+    where: { organizationId, id: { in: peopleIds } },
+    select: {
+      id: true,
+      departmentId: true,
+      department: { select: { archivedAt: true } },
+      extraDepartments: { select: { departmentId: true, department: { select: { archivedAt: true } } } },
+    },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
+  const out: string[] = [];
+  for (const id of peopleIds) {
+    const u = byId.get(id);
+    if (!u) continue;
+    if (u.departmentId && !u.department?.archivedAt && !out.includes(u.departmentId)) out.push(u.departmentId);
+  }
+  for (const id of peopleIds) {
+    for (const e of byId.get(id)?.extraDepartments ?? []) {
+      if (!e.department.archivedAt && !out.includes(e.departmentId)) out.push(e.departmentId);
+    }
+  }
+  return out;
+}
+
+/**
+ * Which department a task is for (decision 3).
+ *
+ *   - `chosen` given: it must be one of the people's departments (or the one
+ *     the task already has), else 400. Null is only allowed when the people
+ *     have no department.
+ *   - Not given, `keep` given (a reassign): the task keeps its department when
+ *     the new people are still in it.
+ *   - Otherwise: the people's one department; with several, the lead's main
+ *     one (the form starts there too, and everything that makes tasks without
+ *     a form — repeat copies aside, which copy theirs — lands there); with
+ *     none, no department.
+ */
+export async function resolveTaskDepartment(
+  db: Db,
+  organizationId: string,
+  peopleIds: string[],
+  { chosen, keep }: { chosen?: string | null; keep?: string | null } = {},
+): Promise<string | null> {
+  const choices = await departmentChoicesFor(db, organizationId, peopleIds);
+  if (chosen !== undefined) {
+    if (chosen === null) {
+      if (choices.length === 0) return null;
+      throw new TaskDepartmentError('Choose which department this task is for.');
+    }
+    if (choices.includes(chosen) || chosen === keep) return chosen;
+    throw new TaskDepartmentError("That department isn't one the people on this task work in.");
+  }
+  if (keep && choices.includes(keep)) return keep;
+  return choices[0] ?? null;
+}

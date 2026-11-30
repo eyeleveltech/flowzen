@@ -2,6 +2,7 @@ import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { RolePreset } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { inDepartments } from '../services/departmentMembership.js';
 import { authenticate, hasPermission, requirePermission, resolvePermissions, type AuthRequest } from '../middleware/auth.js';
 import { emitToOrganization } from '../sse.js';
 import { isDepartmentScoped } from '../services/teamScope.js';
@@ -93,18 +94,37 @@ export async function listDepartments(orgId: string, opts: { includeArchived?: b
         orderBy: { name: 'asc' },
         select: { id: true, name: true, designation: true, preset: true },
       },
+      // People who also work here, with another department as their main one (Departments Plan 5).
+      extraMembers: {
+        where: { user: { active: true } },
+        orderBy: { user: { name: 'asc' } },
+        select: {
+          user: { select: { id: true, name: true, designation: true, preset: true, department: { select: { name: true } } } },
+        },
+      },
     },
   });
-  return rows.map((d) => ({
-    id: d.id,
-    name: d.name,
-    headId: d.headId,
-    headName: d.head?.name ?? null,
-    sortOrder: d.sortOrder,
-    archived: Boolean(d.archivedAt),
-    peopleCount: d.members.length,
-    ...(opts.withPeople ? { people: d.members } : {}),
-  }));
+  return rows.map((d) => {
+    // Everybody in it: main members, then the people who also work here, each
+    // saying which department is their main one ("main: Design").
+    const also = d.extraMembers
+      .map((e) => e.user)
+      .filter((u) => !d.members.some((m) => m.id === u.id))
+      .map(({ department, ...u }) => ({ ...u, main: false as const, mainDepartment: department?.name ?? null }));
+    const people = [...d.members.map((m) => ({ ...m, main: true as const, mainDepartment: d.name })), ...also];
+    return {
+      id: d.id,
+      name: d.name,
+      headId: d.headId,
+      headName: d.head?.name ?? null,
+      sortOrder: d.sortOrder,
+      archived: Boolean(d.archivedAt),
+      peopleCount: people.length,
+      /** Of `peopleCount`, how many work here as an extra. */
+      alsoCount: also.length,
+      ...(opts.withPeople ? { people } : {}),
+    };
+  });
 }
 
 /** Another department already called this, ignoring case — archived ones included. */
@@ -124,12 +144,18 @@ const takenMessage = (t: { name: string; archivedAt: Date | null }) =>
 const findDepartment = (orgId: string, id: string) =>
   prisma.department.findFirst({ where: { id, organizationId: orgId } });
 
-/** Move people into a department. Their department's name is read from its record. */
+/**
+ * Move people's MAIN department. Their department's name is read from its
+ * record. Somebody who had the new one as an extra loses that extra — the main
+ * department is never one of the extras too (Departments Plan 5).
+ */
 async function moveInto(tx: Tx, orgId: string, where: { id?: { in: string[] }; departmentId?: string }, to: { id: string; name: string }) {
-  return tx.user.updateMany({
+  const r = await tx.user.updateMany({
     where: { organizationId: orgId, ...where },
     data: { departmentId: to.id },
   });
+  await tx.userDepartment.deleteMany({ where: { departmentId: to.id, user: { organizationId: orgId, departmentId: to.id } } });
+  return r;
 }
 
 const log = (orgId: string, actorId: string, departmentId: string, verb: string, payload: Record<string, unknown>) =>
@@ -388,14 +414,35 @@ departmentsRouter.post('/:id/merge', requirePermission('setup.admin'), async (re
       return;
     }
     // Everybody, active or not: an old account still belongs somewhere real.
-    const moved = await prisma.$transaction(async (tx) => {
+    const { moved, alsoMoved, tasksMoved } = await prisma.$transaction(async (tx) => {
       const r = await moveInto(tx, orgId, { departmentId: from.id }, into);
+      /*
+       * "Also works in" (Departments Plan 5): an extra in the old department
+       * becomes an extra in the new one — unless the new one is already that
+       * person's main department or one of their extras, when it simply goes.
+       */
+      await tx.userDepartment.deleteMany({
+        where: {
+          departmentId: from.id,
+          user: { organizationId: orgId, OR: [{ departmentId: into.id }, { extraDepartments: { some: { departmentId: into.id } } }] },
+        },
+      });
+      const extras = await tx.userDepartment.updateMany({ where: { departmentId: from.id }, data: { departmentId: into.id } });
+      // And its tasks are for the new department now.
+      const tasks = await tx.task.updateMany({ where: { organizationId: orgId, departmentId: from.id }, data: { departmentId: into.id } });
       await tx.department.update({ where: { id: from.id }, data: { archivedAt: from.archivedAt ?? new Date(), headId: null } });
-      return r.count;
+      return { moved: r.count, alsoMoved: extras.count, tasksMoved: tasks.count };
     });
-    await log(orgId, req.user!.userId, from.id, 'department_merged', { name: from.name, into: into.name, intoId: into.id, moved });
+    await log(orgId, req.user!.userId, from.id, 'department_merged', {
+      name: from.name,
+      into: into.name,
+      intoId: into.id,
+      moved,
+      alsoMoved,
+      tasksMoved,
+    });
     changed(orgId);
-    res.json({ success: true, moved });
+    res.json({ success: true, moved, alsoMoved, tasksMoved });
   } catch (e) {
     next(e);
   }
@@ -410,11 +457,13 @@ departmentsRouter.post('/:id/archive', requirePermission('setup.admin'), async (
       res.status(404).json({ success: false, error: 'No such department.' });
       return;
     }
-    const people = await prisma.user.count({ where: { organizationId: orgId, departmentId: dept.id, active: true } });
+    // Main members and the people who also work here (Departments Plan 5). Its
+    // tasks keep it, and show it as "(archived)".
+    const people = await prisma.user.count({ where: { organizationId: orgId, active: true, ...inDepartments([dept.id]) } });
     if (people > 0) {
       res.status(409).json({
         success: false,
-        error: `Move its ${people} ${people === 1 ? 'person' : 'people'} first, or merge it.`,
+        error: `Move its ${people} ${people === 1 ? 'person' : 'people'} first (or take it off their "Also works in"), or merge it.`,
         code: 'HAS_PEOPLE',
       });
       return;

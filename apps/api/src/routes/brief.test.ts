@@ -94,7 +94,8 @@ const DONE = [
   { completedAt: ist('2026-10-04T23:30'), dueDate: day('2026-10-04'), assignees: [person('Design', 'Janani')], assignee: placed('Design') },
   // Late: 00:30 IST on the 30th for a task due the 29th — still the 29th in UTC.
   { completedAt: ist('2026-09-30T00:30'), dueDate: day('2026-09-29'), assignees: [person('Video', 'Ravi')], assignee: placed('Video') },
-];
+  // Departments Plan 5: each task carries the department it is FOR — here its lead's, as the migration filled it in.
+].map((t) => ({ ...t, departmentId: t.assignee.departmentId }));
 const OPEN = [
   // Overdue, two Video people on it — counted once for Video.
   { status: 'TODO', dueDate: day('2026-10-01'), waitingOn: null, assignees: [person('Video', 'Ravi'), person('Video', 'Shyam')], assignee: placed('Video') },
@@ -102,7 +103,7 @@ const OPEN = [
   { status: 'IN_PROGRESS', dueDate: day('2026-10-09'), waitingOn: null, assignees: [person('Design', 'Janani')], assignee: placed('Design') },
   // No assignee rows: falls back to the task's own assignee.
   { status: 'TODO', dueDate: day('2026-10-10'), waitingOn: null, assignees: [], assignee: placed('Development') },
-];
+].map((t) => ({ ...t, departmentId: t.assignee.departmentId }));
 
 const ALERTS = [
   { id: 'a1', rule: 'INVOICE_OVERDUE', severity: 'MED', entityType: 'Invoice', entityId: 'inv-10', message: 'Invoice INV-10 for Acme is overdue (due date passed).', raisedAt: hoursAgo(4 * 24 + 2) },

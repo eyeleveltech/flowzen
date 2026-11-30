@@ -56,9 +56,12 @@ function PersonRow({
   onToggle?: () => void;
   onMove: (departmentId: string) => void;
 }) {
+  // Somebody who also works here (Departments Plan 5): moving is of a main
+  // department, so it is done from where they mainly sit, or by editing them.
+  const extra = person.main === false;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
-      {canEdit && onToggle && (
+      {canEdit && onToggle && !extra && (
         <input
           type="checkbox"
           checked={Boolean(selected)}
@@ -73,9 +76,10 @@ function PersonRow({
       <span className="min-w-0 flex-1">
         <span className="text-sm text-primary">{person.name}</span>
         {person.designation && <span className="ml-2 text-xs text-secondary">{person.designation}</span>}
+        {extra && <span className="ml-2 text-xs text-secondary">main: {person.mainDepartment ?? 'none'}</span>}
       </span>
       <Badge tone="neutral">{presetLabel(person.preset)}</Badge>
-      {canEdit && (
+      {canEdit && !extra && (
         <select
           aria-label={`Move ${person.name} to another department`}
           value=""
@@ -198,6 +202,7 @@ function DepartmentCard({
         )}
         <span className="rounded-full bg-subtle px-1.5 py-px text-micro tabular-nums text-secondary">
           {dept.peopleCount} {dept.peopleCount === 1 ? 'person' : 'people'}
+          {dept.alsoCount ? ` · ${dept.alsoCount} also here` : ''}
         </span>
         {canOpenPage && (
           <Link
@@ -352,6 +357,8 @@ export function DepartmentsTab({ canEdit }: { canEdit: boolean }) {
     () =>
       [...active.flatMap((d) => d.people ?? []), ...unplaced]
         .filter((p) => HEAD_PRESETS.includes(p.preset))
+        // Once each: somebody in two departments is listed under both.
+        .filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i)
         .sort((a, b) => a.name.localeCompare(b.name)),
     [active, unplaced],
   );
@@ -505,7 +512,7 @@ export function DepartmentsTab({ canEdit }: { canEdit: boolean }) {
               const into = active.find((o) => o.id === intoId)!;
               const ok = await confirm({
                 title: `Merge ${d.name} into ${into.name}?`,
-                message: `${d.peopleCount ? `Its ${d.peopleCount} ${d.peopleCount === 1 ? 'person moves' : 'people move'} to ${into.name}, and ` : ''}${d.name} is archived. Its name stays in history.`,
+                message: `${d.peopleCount ? `Its ${d.peopleCount} ${d.peopleCount === 1 ? 'person moves' : 'people move'} to ${into.name} (those who only also worked here keep ${into.name} as an extra), ` : ''}its tasks become ${into.name}'s, and ${d.name} is archived. Its name stays in history.`,
                 confirmText: 'Merge',
                 variant: 'warning',
               });

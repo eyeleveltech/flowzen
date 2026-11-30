@@ -1,6 +1,7 @@
 import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { personOut } from '../services/taskPeople.js';
 import { authenticate, hasPermission, type AuthRequest } from '../middleware/auth.js';
 import { parsePagination } from '../utils/query.js';
@@ -274,6 +275,8 @@ activitiesRouter.post('/', async (req: AuthRequest, res: Response, next: NextFun
             // The join is what My Work and a person's load read now, so a task
             // created without a row here belongs to nobody.
             assignees: { create: { userId: company.ownerId ?? userId } },
+            // The owner's main department (Departments Plan 5).
+            departmentId: await resolveTaskDepartment(prisma, orgId, [company.ownerId ?? userId]),
           },
         });
       }

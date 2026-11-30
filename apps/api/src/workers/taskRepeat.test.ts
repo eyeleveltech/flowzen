@@ -136,10 +136,13 @@ const stoppedWith = () => (prisma.taskRepeat.updateMany as any).mock.calls[0]?.[
 
 describe('the repeat job', () => {
   it('weekly: makes the next copy three days ahead, even while the last is open — from the latest copy', async () => {
-    latest = source({ title: 'Weekly ad account check (renamed)' });
+    // For Video, though its person's main department is Design (Departments Plan 5).
+    latest = source({ title: 'Weekly ad account check (renamed)', departmentId: 'dept-video' });
     const out = await runTaskRepeats(MONDAY);
     expect(out.created).toBe(1);
     expect(made()[0]).toMatchObject({
+      // The copy is for the same department as the task it copies.
+      departmentId: 'dept-video',
       title: 'Weekly ad account check (renamed)',
       dueDate: new Date('2026-10-08T00:00:00Z'),
       dueTime: '17:00',

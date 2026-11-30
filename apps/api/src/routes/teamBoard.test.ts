@@ -132,6 +132,11 @@ function matches(row: any, where: any): boolean {
     } else if (key === 'assignees') {
       const who = (want as any).some?.userId;
       if (who?.in && !row.assigneeIds.some((id: string) => who.in.includes(id))) return false;
+    } else if (key === 'extraDepartments') {
+      // "Also works in" (Departments Plan 5).
+      const ids: string[] = (row.extraDepartments ?? []).map((e: any) => e.departmentId);
+      const wanted = (want as any).some?.departmentId?.in;
+      if (wanted && !ids.some((id) => wanted.includes(id))) return false;
     } else if (want === null) {
       if (row[key] != null) return false;
     } else if (typeof want === 'object' && !(want instanceof Date)) {

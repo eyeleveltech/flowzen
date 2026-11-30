@@ -666,19 +666,27 @@ describe('running the pipeline through a key', () => {
   it('lists the team for assigning: working people only, departments for those who may see the team', async () => {
     useKey({ scopes: [], creator: 'employee' });
     (prisma.user.findMany as any).mockResolvedValue([
-      { id: 'usr-emp', name: 'Sneha', designation: 'Designer', department: { id: 'dep-1', name: 'Design' } },
-      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: { id: 'dep-1', name: 'Design' } },
+      {
+        id: 'usr-emp',
+        name: 'Sneha',
+        designation: 'Designer',
+        department: { id: 'dep-1', name: 'Design' },
+        extraDepartments: [{ department: { id: 'dep-2', name: 'Video' } }],
+      },
+      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: { id: 'dep-1', name: 'Design' }, extraDepartments: [] },
     ]);
     const res = await request(app).get(v1('/people')).set(...bearer).expect(200);
     expect(res.body.data).toEqual([
-      { id: 'usr-emp', name: 'Sneha', designation: 'Designer', department: null, isKeyOwner: true },
-      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: null, isKeyOwner: false },
+      { id: 'usr-emp', name: 'Sneha', designation: 'Designer', department: null, alsoIn: [], isKeyOwner: true },
+      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: null, alsoIn: [], isKeyOwner: false },
     ]);
     expect((prisma.user.findMany as any).mock.calls[0][0].where).toMatchObject({ organizationId: 'org-1', active: true });
 
     useKey({ scopes: [], creator: 'head' });
     const head = await request(app).get(v1('/people')).set(...bearer).expect(200);
     expect(head.body.data[0].department).toEqual({ id: 'dep-1', name: 'Design' });
+    // Departments Plan 5: the other departments they also work in — added, nothing renamed.
+    expect(head.body.data[0].alsoIn).toEqual([{ id: 'dep-2', name: 'Video' }]);
   });
 });
 

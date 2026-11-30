@@ -59,11 +59,16 @@ const DEPARTMENTS = [
 const p = prisma as any;
 const day = (d: string) => new Date(`${d}T00:00:00Z`);
 
-/** Enough of Prisma's where to answer the people queries: id, department, active, AND. */
+/** Enough of Prisma's where to answer the people queries: id, department, "also works in", active, AND, OR. */
 function matches(u: (typeof PEOPLE)[number], where: any): boolean {
   if (!where) return true;
-  if (where.AND) return where.AND.every((w: any) => matches(u, w));
-  if (where.OR) return where.OR.some((w: any) => matches(u, w));
+  if (where.AND && !where.AND.every((w: any) => matches(u, w))) return false;
+  if (where.OR && !where.OR.some((w: any) => matches(u, w))) return false;
+  if (where.extraDepartments) {
+    const wanted = where.extraDepartments.some?.departmentId?.in;
+    const ids: string[] = ((u as any).extraDepartments ?? []).map((e: any) => e.departmentId);
+    if (wanted && !ids.some((id) => wanted.includes(id))) return false;
+  }
   if (where.id !== undefined && (typeof where.id === 'string' ? u.id !== where.id : !where.id.in.includes(u.id))) return false;
   if (where.active !== undefined && u.active !== where.active) return false;
   if (where.departmentId !== undefined) {
@@ -326,6 +331,17 @@ describe('the reused routes, narrowed to the department', () => {
       .set(...as('usr-ravi'));
     expect(res.status).toBe(200);
     const events = p.calendarEvent.findMany.mock.calls[0][0].where;
-    expect(events.attendees).toEqual({ some: { user: { departmentId: 'd-dev', active: true } } });
+    // Its people, main or "also works in" (Departments Plan 5).
+    expect(events.attendees).toEqual({
+      some: {
+        user: {
+          OR: [{ departmentId: { in: ['d-dev'] } }, { extraDepartments: { some: { departmentId: { in: ['d-dev'] } } } }],
+          active: true,
+        },
+      },
+    });
+    // And the team layer is the tasks FOR this department.
+    const team = p.task.findMany.mock.calls.map((c: any) => c[0].where).find((w: any) => JSON.stringify(w).includes('"departmentId":"d-dev"'));
+    expect(team).toBeTruthy();
   });
 });

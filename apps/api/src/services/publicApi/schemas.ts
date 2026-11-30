@@ -55,6 +55,7 @@ export const taskSchema = z.object({
     .object({ id: z.string(), name: z.string(), kind: z.enum(['project', 'retainerProject', 'internalProject']) })
     .nullable(),
   assignees: z.array(ref).describe('Everybody on it; the first is the lead.'),
+  department: ref.nullable().describe('The department the task is for — its lead’s main department unless chosen otherwise. Null when nobody on it has one.'),
   assignedBy: ref.nullable(),
   createdBy: ref,
   waitingOn: z.string().nullable(),
@@ -135,7 +136,8 @@ export const personSchema = z.object({
   id,
   name: z.string(),
   designation: z.string().nullable(),
-  department: ref.nullable().describe('Shown when the key’s creator may see the team.'),
+  department: ref.nullable().describe('Their main department. Shown when the key’s creator may see the team.'),
+  alsoIn: z.array(ref).describe('Other departments they also work in. Empty unless the key’s creator may see the team.'),
   isKeyOwner: z.boolean().describe('The person this key acts as.'),
 });
 

@@ -808,6 +808,8 @@ export interface Member {
   designation: string | null;
   status: UserStatus;
   department?: { id: string; name: string } | null;
+  /** The other departments they also work in (Departments Plan 5). */
+  alsoIn?: { id: string; name: string }[];
 
   // ── Manager and above only ────────────────────────────────────────────────
   email?: string;
@@ -2236,7 +2238,7 @@ export const api = {
     members: (opts: { scoped?: boolean } = {}) =>
       get<{
         success: boolean;
-        members: { id: string; name: string; designation: string | null; dept: string; departmentId: string | null }[];
+        members: { id: string; name: string; designation: string | null; dept: string; departmentId: string | null; alsoIn: string[] }[];
       }>(`/team/members${opts.scoped ? '?scoped=1' : ''}`),
     /** Whose people the caller manages: everybody, or the departments they lead. */
     scope: () => get<{ success: boolean; scope: TeamScope }>('/team/scope'),
@@ -2306,12 +2308,22 @@ export const api = {
         permissions?: string[];
         monthlyCost?: number;
         departmentId?: string;
+        /** "Also works in" (Departments Plan 5): every other department, by id. */
+        alsoIn?: string[];
         active?: boolean;
         force?: boolean;
       },
     ) =>
       patchFull<{
-        data: { id: string; name: string; dept: string; preset: string; permissions: string[]; monthlyCost: unknown };
+        data: {
+          id: string;
+          name: string;
+          dept: string;
+          preset: string;
+          permissions: string[];
+          monthlyCost: unknown;
+          alsoIn?: { id: string; name: string }[];
+        };
       }>(`/users/${id}`, body),
   },
 
@@ -2541,7 +2553,8 @@ export const api = {
     create: (name: string) => post<{ success: boolean; department: { id: string; name: string } }>('/departments', { name }),
     update: (id: string, body: { name?: string; headId?: string | null; sortOrder?: number }) =>
       patch(`/departments/${id}`, body),
-    merge: (id: string, intoId: string) => post<{ success: boolean; moved: number }>(`/departments/${id}/merge`, { intoId }),
+    merge: (id: string, intoId: string) =>
+      post<{ success: boolean; moved: number; alsoMoved: number; tasksMoved: number }>(`/departments/${id}/merge`, { intoId }),
     archive: (id: string) => post<{ success: boolean }>(`/departments/${id}/archive`),
     restore: (id: string) => post<{ success: boolean }>(`/departments/${id}/restore`),
     movePeople: (userIds: string[], departmentId: string) =>
@@ -2860,12 +2873,26 @@ export type Department = {
   headName: string | null;
   sortOrder: number;
   archived: boolean;
-  /** Active people in it. */
+  /** Active people in it — main members and those who also work here (Departments Plan 5). */
   peopleCount: number;
+  /** Of `peopleCount`, how many work here as an extra. */
+  alsoCount?: number;
   /** With `withPeople`: who is in it. */
   people?: DepartmentPerson[];
 };
-export type DepartmentPerson = { id: string; name: string; designation: string | null; preset: string };
+export type DepartmentPerson = {
+  id: string;
+  name: string;
+  designation: string | null;
+  preset: string;
+  /** False for somebody who also works here, with another department as their main one. */
+  main?: boolean;
+  /** Their main department's name — for "main: Design". */
+  mainDepartment?: string | null;
+};
+
+/** A task's department (Departments Plan 5), kept when archived — "Video (archived)". */
+export type TaskDepartment = { id: string; name: string; archivedAt?: string | null };
 
 /**
  * Whose people the caller manages (Departments Plan 3). `all` for Management,
@@ -2931,6 +2958,8 @@ export type TeamBoard = {
       waitingOn?: 'CLIENT' | 'ANOTHER_PERSON' | null;
       waitingSince?: string | null;
       completedAt?: string | null;
+      /** Which department it is for (Departments Plan 5). */
+      department?: { id: string; name: string; archivedAt?: string | null } | null;
       clientName: string;
       projectName: string | null;
       monthCardMonth: string | null;

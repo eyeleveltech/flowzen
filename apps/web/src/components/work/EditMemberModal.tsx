@@ -25,6 +25,7 @@ import { useDepartments } from '@/hooks/queries';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Field, FieldSelect } from '@/components/ui/field';
+import { MultiSelect } from '@/components/ui/multi-select';
 import { ErrorNote } from '@/components/ui/empty-state';
 import { useIsAdmin } from '@/components/work/PaidInvoiceLock';
 
@@ -33,6 +34,8 @@ type Member = {
   name: string;
   email?: string | null;
   departmentId?: string | null;
+  /** The other departments they also work in (Departments Plan 5). Absent: not known here. */
+  alsoIn?: { id: string }[] | string[];
   /** Sent to admins only; absent for everybody else. */
   monthlyCost?: number | string | null;
 };
@@ -49,6 +52,14 @@ export function EditMemberModal({
   const [name, setName] = useState(member.name ?? '');
   const [email, setEmail] = useState(member.email ?? '');
   const [departmentId, setDepartmentId] = useState(member.departmentId ?? '');
+  /*
+   * "Also works in" (Departments Plan 5): other departments besides the main
+   * one. Somebody in Design who also edits video is in both — their Video work
+   * shows under Video, and the Video head sees them.
+   */
+  const startAlso = (member.alsoIn ?? []).map((d) => (typeof d === 'string' ? d : d.id));
+  const [alsoIn, setAlsoIn] = useState<string[]>(startAlso);
+  const knowsAlso = member.alsoIn !== undefined;
   /*
    * What this person costs the company a month. There was nowhere to enter it:
    * everybody was invited at ₹0, so payroll, the Forecast and profit all
@@ -81,6 +92,8 @@ export function EditMemberModal({
         name: name.trim(),
         email: email.trim(),
         departmentId,
+        // The main one is never an extra too: picking it as main takes it out.
+        ...(knowsAlso ? { alsoIn: alsoIn.filter((d) => d !== departmentId) } : {}),
         // Only when an admin changed it — never a 0 written over a figure they cannot see.
         ...(admin && costValue !== startCost ? { monthlyCost: costValue } : {}),
       } as never);
@@ -122,6 +135,23 @@ export function EditMemberModal({
             disabled={busy}
             required
           />
+          {knowsAlso && (
+            <div>
+              <span className="eyebrow mb-1.25 block">Also works in</span>
+              <MultiSelect
+                options={options.filter((o) => o.value !== departmentId)}
+                value={alsoIn.filter((d) => d !== departmentId)}
+                onChange={setAlsoIn}
+                placeholder="No other department"
+                showSelectAll={false}
+                ariaLabel="Also works in"
+              />
+              <p className="mt-1 text-micro text-secondary">
+                Other departments they work in besides their main one. Their work for those shows there, and those heads
+                see them.
+              </p>
+            </div>
+          )}
           {admin && (
             <Field
               label="Monthly cost to the company (₹)"

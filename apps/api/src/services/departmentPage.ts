@@ -2,6 +2,7 @@ import { RolePreset, TaskStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import type { UserSession } from '../middleware/auth.js';
 import { peopleInScope } from './teamScope.js';
+import { inDepartments } from './departmentMembership.js';
 import { BOARD_PERSON_SELECT, composeTeamBoard, type AttentionReason } from './teamBoard.js';
 import { findClashes, type Clash } from './calendarEvents.js';
 import { isLate, projectProgress } from './internalWork.js';
@@ -60,10 +61,14 @@ export async function departmentsHeadedBy(organizationId: string, userId: string
   });
 }
 
-/** The department's active people, narrowed by the caller's team scope. */
+/**
+ * The department's active people — main members and those who also work here
+ * (Departments Plan 5) — narrowed by the caller's team scope. A person whose
+ * `departmentId` is another one is here as an extra ("main: Design").
+ */
 export async function departmentPeople(user: Session, departmentId: string) {
   return prisma.user.findMany({
-    where: await peopleInScope(user, { organizationId: user.organizationId, active: true, departmentId }),
+    where: await peopleInScope(user, { organizationId: user.organizationId, active: true, ...inDepartments([departmentId]) }),
     orderBy: { name: 'asc' },
     select: { ...BOARD_PERSON_SELECT, phone: true, email: true },
   });
@@ -77,7 +82,7 @@ export type DepartmentPerson = Awaited<ReturnType<typeof departmentPeople>>[numb
  */
 export function allDepartmentPeople(organizationId: string, departmentId: string) {
   return prisma.user.findMany({
-    where: { organizationId, active: true, departmentId },
+    where: { organizationId, active: true, ...inDepartments([departmentId]) },
     orderBy: { name: 'asc' },
     select: { ...BOARD_PERSON_SELECT, phone: true, email: true },
   });
@@ -303,8 +308,11 @@ export async function composeDepartmentWork(orgId: string, department: PageDepar
             organizationId: orgId,
             deletedAt: null,
             status: { in: OPEN_STATUSES },
-            assignees: { some: { userId: { in: ids } } },
-            OR: [{ monthCardId: { not: null } }, { projectId: { not: null } }],
+            AND: [
+              // The people's work, and any task for this department whoever is on it (Departments Plan 5).
+              { OR: [{ assignees: { some: { userId: { in: ids } } } }, { departmentId: department.id }] },
+              { OR: [{ monthCardId: { not: null } }, { projectId: { not: null } }] },
+            ],
           },
           select: {
             id: true,

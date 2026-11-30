@@ -36,8 +36,10 @@ interface TeamMember {
   designation?: string | null;
   email: string;
   dept?: string | null;
-  /** Their department's id — what the filter and the grouping use. Null until placed. */
+  /** Their MAIN department's id — what the grouping uses. Null until placed. */
   departmentId?: string | null;
+  /** Other departments they also work in (Departments Plan 5): listed under those too. */
+  alsoIn?: { id: string; name: string }[];
   /** What the app lets them do. Not a job title, and not theirs to change. */
   preset?: string | null;
   permissions?: string[];
@@ -121,10 +123,14 @@ export default function MembersPage() {
   /*
    * Grouped: one block per department in Settings' order, headed by its head,
    * then anybody not yet placed. Only departments with people in view.
+   * Somebody who also works in another department is listed under each one
+   * they are in, saying which is their main one (Departments Plan 5).
    */
+  const inGroup = (m: TeamMember, id: string) => m.departmentId === id || Boolean(m.alsoIn?.some((a) => a.id === id));
   const groups = [
     ...departments
-      .map((d) => ({ id: d.id, name: d.name, headName: d.headName, rows: members.filter((m) => m.departmentId === d.id) }))
+      .filter((d) => deptFilter === 'ALL' || d.id === deptFilter)
+      .map((d) => ({ id: d.id, name: d.name, headName: d.headName, rows: members.filter((m) => inGroup(m, d.id)) }))
       .filter((g) => g.rows.length > 0),
     ...(members.some((m) => !m.departmentId || !departments.some((d) => d.id === m.departmentId))
       ? [
@@ -326,7 +332,8 @@ export default function MembersPage() {
                 : []),
               ...g.rows.map(m => (
               <tr
-                key={m.id}
+                // By group too: somebody in two departments is listed twice.
+                key={`${g.id}:${m.id}`}
                 onClick={() => setOpenMemberId(m.id)}
                 className="cursor-pointer transition-colors hover:bg-subtle"
               >
@@ -377,7 +384,17 @@ export default function MembersPage() {
                         and a column in the export; it does not need saying
                         fourteen times.
                       */}
-                      <p className="truncate text-micro text-secondary">{m.designation || m.dept || '—'}</p>
+                      <p className="truncate text-micro text-secondary">
+                        {m.designation || m.dept || '—'}
+                        {(() => {
+                          // The department this row is listed under: its group, or the filter.
+                          const here = g.id === 'all' ? (deptFilter !== 'ALL' && deptFilter !== 'NONE' ? deptFilter : null) : g.id === 'none' ? null : g.id;
+                          // Listed here as an extra: say where they mainly sit.
+                          if (here && m.departmentId !== here && m.dept) return ` · main: ${m.dept}`;
+                          if (m.alsoIn && m.alsoIn.length > 0) return ` · also ${m.alsoIn.map((x) => x.name).join(', ')}`;
+                          return '';
+                        })()}
+                      </p>
                     </div>
                   </div>
                 </td>

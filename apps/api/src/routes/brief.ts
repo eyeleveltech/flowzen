@@ -31,7 +31,8 @@ briefRouter.use(authenticate);
  *     shows, grouped. Not a second calculation: the old brief had its own
  *     "stalled" test and its own idea of overdue (30 days or more), so it
  *     disagreed with the bell and hid every invoice 1–29 days late.
- *   · The team is counted straight from tasks, by department, never by name.
+ *   · The team is counted straight from tasks, by the department each task is
+ *     for (Departments Plan 5), never by name.
  *     The scanner caps its task alerts (30 overdue, 20 on hold), so counting
  *     alerts would undercount.
  *   · The one block that names people is "Not using Flowzen", for Management
@@ -119,18 +120,17 @@ export function weeksFor(timezone: string, now: Date) {
 const momentsIn = (w: Week, tz: string) => ({ gte: dayStartUtc(w.from, tz), lt: dayStartUtc(addDays(w.to, 1), tz) });
 const daysIn = (w: Week) => ({ gte: asDate(w.from), lt: asDate(addDays(w.to, 1)) });
 
-type DeptRef = { departmentId: string | null };
-type HasPeople = { assignees: { user: DeptRef }[]; assignee: DeptRef | null };
-/** Who is on a task, as the department each belongs to. */
-const DEPT_OF_PEOPLE = {
-  assignees: { select: { user: { select: { departmentId: true } } } },
-  assignee: { select: { departmentId: true } },
-} as const;
+/**
+ * Which department a task is for (Departments Plan 5): the task's own, not its
+ * people's — somebody in Design and Video has their Video work counted under
+ * Video. Selected through the name it always had, so every count below reads
+ * the same.
+ */
+const DEPT_OF_PEOPLE = { departmentId: true } as const;
 
-/** The departments a task belongs to, by id — once each, however many of one department are on it. '' is none. */
-function deptsOf(t: HasPeople): string[] {
-  const ids = t.assignees.length ? t.assignees.map((a) => a.user.departmentId) : t.assignee ? [t.assignee.departmentId] : [];
-  return [...new Set(ids.map((id) => id ?? ''))];
+/** The department a task is for, by id, as a one-item list. '' is none. */
+function deptsOf(t: { departmentId: string | null }): string[] {
+  return [t.departmentId ?? ''];
 }
 
 /**
@@ -568,7 +568,7 @@ async function teamByDepartment(
   orgId: string,
   weeks: ReturnType<typeof weeksFor>,
   book: DepartmentBook,
-  doneLastWeek: HasPeople[],
+  doneLastWeek: { departmentId: string | null }[],
 ): Promise<TeamRow[]> {
   const month = weeks.today.slice(0, 7);
   const [open, allocations] = await Promise.all([

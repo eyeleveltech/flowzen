@@ -53,4 +53,9 @@ export const TASK_PEOPLE = {
   repeat: {
     select: { id: true, frequency: true, weekday: true, dayOfMonth: true, stoppedAt: true, stoppedReason: true },
   },
+  /*
+   * Which department the task is for (Departments Plan 5) — kept when the
+   * department is archived, and shown as "Video (archived)".
+   */
+  department: { select: { id: true, name: true, archivedAt: true } },
 } as const;

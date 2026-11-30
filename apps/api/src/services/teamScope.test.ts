@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { RolePreset } from '@prisma/client';
 import { ROLE_PRESET_PERMISSIONS } from '@flowzen/shared';
@@ -52,6 +52,8 @@ const PEOPLE = [
   monthlyCost: null,
   sessionsValidFrom: null,
   taskAssignments: [],
+  // "Also works in" (Departments Plan 5): nobody here, until a test says so.
+  extraDepartments: [] as { departmentId: string; department?: { id: string; name: string } }[],
 }));
 for (const p of PEOPLE) (p as any).department = { id: p.departmentId, name: p.departmentId.slice(2) };
 type Who = 'usr-boss' | 'usr-ravi' | 'usr-janani' | 'usr-two' | 'usr-idle' | 'usr-acc' | 'usr-emp';
@@ -69,6 +71,17 @@ const DEPARTMENTS = [
   head: { name: PEOPLE.find((p) => p.id === d.headId)!.name },
   members: PEOPLE.filter((p) => p.departmentId === d.id),
 }));
+// Who also works here (Departments Plan 5), read when asked, so a test that adds somebody is seen.
+for (const d of DEPARTMENTS) {
+  Object.defineProperty(d, 'members', { enumerable: true, get: () => PEOPLE.filter((p) => p.departmentId === d.id) });
+  Object.defineProperty(d, 'extraMembers', {
+    enumerable: true,
+    get: () =>
+      PEOPLE.filter((p) => p.extraDepartments.some((e) => e.departmentId === d.id)).map((p) => ({
+        user: { ...p, department: (p as any).department },
+      })),
+  });
+}
 
 const TASKS = [
   // A Video editor's task, set by Management.
@@ -143,6 +156,11 @@ function matches(row: any, where: any): boolean {
       const who = some?.userId;
       if (typeof who === 'string' && !ids.includes(who)) return false;
       if (who?.in && !ids.some((id) => who.in.includes(id))) return false;
+    } else if (key === 'extraDepartments') {
+      // "Also works in": some extra department in the list.
+      const ids: string[] = (row.extraDepartments ?? []).map((e: any) => e.departmentId);
+      const wanted = (want as any).some?.departmentId?.in;
+      if (wanted && !ids.some((id) => wanted.includes(id))) return false;
     } else if (want === null) {
       if (row[key] != null) return false;
     } else if (typeof want === 'object' && !(want instanceof Date)) {
@@ -448,5 +466,93 @@ describe('Settings → Departments', () => {
   it('names the people with Department head access who lead nothing', async () => {
     const res = await request(app).get('/api/departments?withPeople=1').set(...as('usr-boss'));
     expect(res.body.headsLeadingNothing).toEqual([{ id: 'usr-idle', name: 'Charles' }]);
+  });
+});
+
+// ── Departments Plan 5: people in more than one department ─────────────────
+//
+// Priya-like: main Design, also Video. The Video head sees her and ALL her
+// tasks (her Design ones too), and a Video task whoever is on it. The Design
+// head does not see a Video task of somebody who is not theirs.
+
+describe('people in more than one department (Departments Plan 5)', () => {
+  const both = {
+    ...PEOPLE.find((p) => p.id === 'usr-des1')!,
+    id: 'usr-both',
+    name: 'Both',
+    email: 'usr-both@studio.test',
+    departmentId: 'd-design',
+    extraDepartments: [{ departmentId: 'd-video', department: { id: 'd-video', name: 'Video' } }],
+  };
+  (both as any).department = { id: 'd-design', name: 'Design' };
+  const extraTasks = [
+    // Her Design task.
+    { id: 't-both-design', assigneeIds: ['usr-both'], departmentId: 'd-design' },
+    // A Video task on somebody in Content, who is nobody's in Video or Design.
+    { id: 't-video-other', assigneeIds: ['usr-con1'], departmentId: 'd-video' },
+  ].map((t) => ({
+    ...t,
+    organizationId: 'org-1',
+    deletedAt: null,
+    status: 'TODO',
+    taskType: 'VIDEO',
+    createdById: 'usr-boss',
+    assignedById: 'usr-boss',
+    assignees: t.assigneeIds.map((id) => ({ user: { id, name: id } })),
+    reviews: [],
+  }));
+
+  beforeEach(() => {
+    PEOPLE.push(both as any);
+    TASKS.push(...(extraTasks as any));
+  });
+  afterEach(() => {
+    PEOPLE.splice(PEOPLE.findIndex((p) => p.id === 'usr-both'), 1);
+    for (const t of extraTasks) TASKS.splice(TASKS.findIndex((x) => x.id === t.id), 1);
+  });
+
+  it('a Head counts somebody who also works in their department as theirs', async () => {
+    const scope = await teamScope(session('usr-ravi'));
+    if (scope.all) throw new Error('scoped');
+    expect(scope.peopleIds).toContain('usr-both');
+    expect(scope.departments).toEqual([{ id: 'd-video', name: 'Video', peopleCount: 3 }]);
+    // And the Design head still has her, as her main department.
+    const design = await teamScope(session('usr-janani'));
+    if (design.all) throw new Error('scoped');
+    expect(design.peopleIds).toContain('usr-both');
+  });
+
+  it('the Video head sees all her tasks — her Design one too — and any Video task', async () => {
+    const where = await taskInScope(session('usr-ravi'), { organizationId: 'org-1', deletedAt: null });
+    expect(tasksFor(where)).toEqual(expect.arrayContaining(['t-both-design', 't-video-other']));
+  });
+
+  it("the Design head does not see a Video task of somebody who is not theirs", async () => {
+    const where = await taskInScope(session('usr-janani'), { organizationId: 'org-1', deletedAt: null });
+    const seen = tasksFor(where);
+    expect(seen).toContain('t-both-design');
+    expect(seen).not.toContain('t-video-other');
+    expect(await canSeeTask(session('usr-janani'), 't-video-other')).toBe(false);
+    expect(await canSeeTask(session('usr-ravi'), 't-video-other')).toBe(true);
+  });
+
+  it("the Video head's people list and the Team screen include her, saying she also works there", async () => {
+    const mine = await request(app).get('/api/team/members?scoped=1').set(...as('usr-ravi'));
+    expect(mine.body.members.map((m: any) => m.id)).toContain('usr-both');
+    expect(mine.body.members.find((m: any) => m.id === 'usr-both').alsoIn).toEqual(['d-video']);
+
+    const team = await request(app).get('/api/team/capacity?departmentId=d-video').set(...as('usr-boss'));
+    expect(team.status).toBe(200);
+    const her = team.body.members.find((m: any) => m.id === 'usr-both');
+    expect(her).toMatchObject({ departmentId: 'd-design', alsoIn: [{ id: 'd-video', name: 'Video' }] });
+  });
+
+  it('Settings → Departments counts her in both, as an extra in Video', async () => {
+    const res = await request(app).get('/api/departments?withPeople=1').set(...as('usr-boss'));
+    const video = res.body.departments.find((d: any) => d.id === 'd-video');
+    const design = res.body.departments.find((d: any) => d.id === 'd-design');
+    expect(video.people.find((p: any) => p.id === 'usr-both')).toMatchObject({ main: false, mainDepartment: 'Design' });
+    expect(video.alsoCount).toBe(1);
+    expect(design.people.find((p: any) => p.id === 'usr-both')).toMatchObject({ main: true });
   });
 });

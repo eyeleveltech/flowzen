@@ -84,6 +84,8 @@ interface TaskItem {
   typeMedianText: string | null;
   /** The repeat, if it is a copy in one — the small mark beside the title. */
   repeat?: TaskRepeatInfo | null;
+  /** Which department it is for (Departments Plan 5). */
+  department?: { id: string; name: string; archivedAt?: string | null } | null;
 }
 
 /** "2026-09" is a key. This is the label. */

@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { inDepartments } from '../services/departmentMembership.js';
 import { personOut } from '../services/taskPeople.js';
 import { authenticate, requirePermission, type AuthRequest, hasPermission } from '../middleware/auth.js';
 import { listDepartments } from './departments.js';
@@ -48,10 +49,22 @@ teamRouter.get('/members', async (req: AuthRequest, res: Response, next) => {
     const members = await prisma.user.findMany({
       where: req.query.scoped === '1' ? await peopleInScope(req.user!, base) : base,
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, designation: true, departmentId: true, department: { select: { name: true } } },
+      select: {
+        id: true,
+        name: true,
+        designation: true,
+        departmentId: true,
+        department: { select: { name: true } },
+        extraDepartments: { select: { departmentId: true } },
+      },
     });
-    // `dept` is the department's name, from its record (Departments Plan 4).
-    res.json({ success: true, members: members.map((m) => personOut(m)) });
+    // `dept` is the main department's name, from its record (Departments Plan 4);
+    // `alsoIn` the ids of the others they work in (Plan 5), for the task form's
+    // Department choice.
+    res.json({
+      success: true,
+      members: members.map(({ extraDepartments, ...m }) => ({ ...personOut(m), alsoIn: extraDepartments.map((e) => e.departmentId) })),
+    });
   } catch (error) {
     next(error);
   }
@@ -67,7 +80,8 @@ teamRouter.get('/capacity', requirePermission('work.team'), async (req: AuthRequ
     // NONE is the people nobody has placed yet.
     const where: any = { organizationId: orgId, active: true };
     if (typeof departmentId === 'string' && departmentId && departmentId !== 'ALL') {
-      where.departmentId = departmentId === 'NONE' ? null : departmentId;
+      // In it as their main department or as an extra (Departments Plan 5).
+      Object.assign(where, departmentId === 'NONE' ? { departmentId: null } : inDepartments([departmentId]));
     }
 
     const members = await prisma.user.findMany({
@@ -86,6 +100,7 @@ teamRouter.get('/capacity', requirePermission('work.team'), async (req: AuthRequ
         email: true,
         departmentId: true,
         department: { select: { name: true } },
+        extraDepartments: { select: { department: { select: { id: true, name: true } } } },
         preset: true,
         monthlyCost: true,
         permissions: true,
@@ -170,6 +185,8 @@ teamRouter.get('/capacity', requirePermission('work.team'), async (req: AuthRequ
         email: m.email,
         dept: m.department?.name ?? '',
         departmentId: m.departmentId,
+        // The other departments they also work in, for "also Video" / "main: Design".
+        alsoIn: m.extraDepartments.map((e) => e.department),
         preset: m.preset,
         monthlyCost: canSeeSalaries ? m.monthlyCost : undefined,
         permissions: canSeeSalaries ? m.permissions : undefined,
@@ -247,7 +264,8 @@ teamRouter.get('/board', requirePermission('work.team'), async (req: AuthRequest
     // By id, as on the Team tab; NONE is the people nobody has placed yet.
     const where: Record<string, unknown> = { organizationId: orgId, active: true };
     if (typeof departmentId === 'string' && departmentId && departmentId !== 'ALL') {
-      where.departmentId = departmentId === 'NONE' ? null : departmentId;
+      // In it as their main department or as an extra (Departments Plan 5).
+      Object.assign(where, departmentId === 'NONE' ? { departmentId: null } : inDepartments([departmentId]));
     }
     const people = await prisma.user.findMany({
       where: await peopleInScope(req.user!, where),
@@ -277,6 +295,7 @@ teamRouter.get('/:id', requirePermission('work.team'), async (req: AuthRequest, 
         designation: true,
         email: true,
         department: { select: { name: true } },
+        extraDepartments: { select: { department: { select: { id: true, name: true } } } },
         preset: true,
         active: true,
         monthlyCost: true,
@@ -365,6 +384,7 @@ teamRouter.get('/:id', requirePermission('work.team'), async (req: AuthRequest, 
         designation: member.designation,
         email: member.email,
         dept: member.department?.name ?? '',
+        alsoIn: member.extraDepartments.map((e) => e.department),
         preset: member.preset,
         active: member.active,
         monthlyCost: canSeeSalaries ? member.monthlyCost : null,

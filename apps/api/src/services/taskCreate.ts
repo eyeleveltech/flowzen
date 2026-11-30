@@ -39,6 +39,11 @@ export type NewTask = {
   notes?: string | null;
   /** The repeat this task is a copy in. */
   repeatId?: string | null;
+  /**
+   * Which department it is for (Departments Plan 5). Decided by the caller —
+   * `resolveTaskDepartment` for a new task, the source task's for a copy.
+   */
+  departmentId: string | null;
   /** `task_created` for a person, `task_repeated` for the job. */
   verb?: 'task_created' | 'task_repeated';
 };
@@ -68,6 +73,7 @@ export async function createTaskRecord(db: Db, t: NewTask) {
       priority: t.priority ?? Priority.MEDIUM,
       notes: t.notes || null,
       repeatId: t.repeatId ?? null,
+      departmentId: t.departmentId,
       assignees: { create: t.people.map((userId) => ({ userId })) },
     },
     include: TASK_PEOPLE,

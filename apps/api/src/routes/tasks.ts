@@ -1,6 +1,7 @@
 import { TASK_PEOPLE, personOut } from '../services/taskPeople.js';
 import { taskHasClient, waitingOnShown } from '../services/taskWaiting.js';
 import { createTaskRecord } from '../services/taskCreate.js';
+import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { dayOf, ruleFromDueDate, withRepeatNext } from '../services/taskRepeat.js';
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -191,6 +192,8 @@ function formatMyTask(t: MyTaskRow, clock: MyWorkClock) {
     assignedBy: t.assignedBy,
     creator: t.creator,
     reviewer: t.reviewer,
+    // Which department it is for (Departments Plan 5).
+    department: t.department,
     clientName,
     // Which job it hangs off. A month card's task never has a project and
     // a project's task never has a month card, so exactly one of these is
@@ -886,11 +889,10 @@ tasksRouter.get('/all', requirePermission('work.all'), async (req: AuthRequest, 
     const sortDir: 'asc' | 'desc' = req.query.dir === 'desc' ? 'desc' : 'asc';
 
     /*
-     * Filters that stack rather than overwrite each other.
-     *
-     * Person and department both narrow by who is ON the task, so writing both
-     * onto `where.assignees` would silently drop the first — an AND array is
-     * the only shape that means "both".
+     * Filters that stack rather than overwrite each other — an AND array is
+     * the only shape that means "both". Person narrows by who is ON the task;
+     * department by which department the task is FOR (Departments Plan 5), so
+     * somebody in Design and Video has their Video work under Video.
      */
     /*
      * Each filter takes a list, comma separated.
@@ -911,7 +913,7 @@ tasksRouter.get('/all', requirePermission('work.all'), async (req: AuthRequest, 
     // split into two filters that matched nothing.
     const departments = list(departmentId);
     if (people.length > 0) and.push({ assignees: { some: { userId: { in: people } } } });
-    if (departments.length > 0) and.push({ assignees: { some: { user: { departmentId: { in: departments } } } } });
+    if (departments.length > 0) and.push({ departmentId: { in: departments } });
     if (typeof q === 'string' && q.trim()) and.push({ title: { contains: q.trim(), mode: 'insensitive' } });
     // Type of work, with NONE for tasks nobody gave a type — "what has no type
     // yet" is as much a question as "what is Video".
@@ -1095,6 +1097,8 @@ tasksRouter.get('/all', requirePermission('work.all'), async (req: AuthRequest, 
         assignedBy: t.assignedBy,
         creator: t.creator,
         reviewer: t.reviewer,
+        // Which department it is for (Departments Plan 5).
+        department: t.department,
         // What it is for, in the words the rest of the app uses.
         clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
         companyId: t.monthCard?.retainer.companyId || t.project?.companyId || t.companyId || null,
@@ -1351,6 +1355,12 @@ const taskCreateSchema = z.object({
    * second chat does not put the task up twice. The forms do not send it.
    */
   duplicateCheck: z.boolean().optional(),
+  /**
+   * Which department it is for (Departments Plan 5). Only needed when its
+   * people work in more than one between them; otherwise it is worked out —
+   * see `resolveTaskDepartment`.
+   */
+  departmentId: z.string().min(1).nullable().optional(),
 });
 
 /**
@@ -1437,7 +1447,7 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
     }
 
     const orgId = req.user!.organizationId;
-    const { title, workType, workId, monthCardId, projectId, retainerProjectId, internalProjectId, companyId, assigneeId, assigneeIds, assignedById, reviewerId, taskType, dueDate, dueTime, priority, notes, repeat, duplicateCheck } =
+    const { title, workType, workId, monthCardId, projectId, retainerProjectId, internalProjectId, companyId, assigneeId, assigneeIds, assignedById, reviewerId, taskType, dueDate, dueTime, priority, notes, repeat, duplicateCheck, departmentId: chosenDepartmentId } =
       parsed.data;
 
     // `assigneeIds` wins when both arrive; `assigneeId` alone still means a
@@ -1468,6 +1478,10 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
         return;
       }
     }
+
+    // Which department it is for: the people's one, the one chosen among
+    // theirs, or the lead's main one (Departments Plan 5, decision 3).
+    const departmentId = await resolveTaskDepartment(prisma, orgId, people, { chosen: chosenDepartmentId });
 
     const resolvedMonthCardId = monthCardId || (workType === 'MONTH_CARD' ? workId : null);
 
@@ -1638,6 +1652,7 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
         priority,
         notes,
         repeatId: series?.id ?? null,
+        departmentId,
       });
     });
     await pushTaskAssigned(req.user!, task, people);
@@ -1694,6 +1709,12 @@ const taskEditSchema = z
      * says its client through its project or month.
      */
     companyId: z.string().min(1).nullable().optional(),
+    /**
+     * Which department it is for (Departments Plan 5): one of its people's.
+     * Reassigning without it keeps the department when the new people are in
+     * it, and otherwise moves it to theirs (the lead's main one if several).
+     */
+    departmentId: z.string().min(1).nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' });
 
@@ -1828,6 +1849,23 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
     }
 
     const nextPeople = people ? [...new Set(people)] : null;
+
+    // The department: chosen, or following the people when they change.
+    let nextDepartmentId: string | null | undefined;
+    if (nextPeople || parsed.data.departmentId !== undefined) {
+      const peopleNow =
+        nextPeople ??
+        (await prisma.taskAssignee.findMany({ where: { taskId: id }, orderBy: { assignedAt: 'asc' }, select: { userId: true } })).map(
+          (a) => a.userId,
+        );
+      // The lead first, as the rule wants.
+      const ordered = nextPeople ?? [existing.assigneeId, ...peopleNow.filter((u) => u !== existing.assigneeId)];
+      nextDepartmentId = await resolveTaskDepartment(prisma, orgId, ordered, {
+        chosen: parsed.data.departmentId,
+        keep: existing.departmentId,
+      });
+    }
+
     // Somebody taken off the task is no longer working on it now.
     if (nextPeople) await clearFocusOff(id, nextPeople);
 
@@ -1852,6 +1890,7 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
           ? { internalProjectId: parsed.data.internalProjectId }
           : {}),
         ...(parsed.data.companyId !== undefined ? { companyId: parsed.data.companyId } : {}),
+        ...(nextDepartmentId !== undefined ? { departmentId: nextDepartmentId } : {}),
         ...(nextPeople
           ? {
               // Replace rather than merge: the form sends the whole set, and a
@@ -1878,6 +1917,17 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
     }
     if (nextPeople && task.assigneeId !== existing.assigneeId) {
       changed.assignee = { from: existing.assigneeId, to: task.assigneeId };
+    }
+    if (task.departmentId !== existing.departmentId) {
+      // By name, so the history reads "Department: Design → Video".
+      const ids = [existing.departmentId, task.departmentId].filter((d): d is string => Boolean(d));
+      const names = new Map(
+        (await prisma.department.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((d) => [d.id, d.name]),
+      );
+      changed.department = {
+        from: existing.departmentId ? (names.get(existing.departmentId) ?? null) : null,
+        to: task.departmentId ? (names.get(task.departmentId) ?? null) : null,
+      };
     }
     if (reviewerId !== undefined && task.reviewerId !== existing.reviewerId) {
       changed.reviewer = { from: existing.reviewerId, to: task.reviewerId };
@@ -2456,6 +2506,8 @@ tasksRouter.get('/:id', requirePermission('work.own'), async (req: AuthRequest, 
         assignedBy: t.assignedBy,
         creator: t.creator,
         reviewer: t.reviewer,
+        // Which department it is for (Departments Plan 5).
+        department: t.department,
         clientName: t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal',
         monthCardMonth: t.monthCard?.month ?? null,
         projectName: t.project?.name ?? t.internalProject?.name ?? null,

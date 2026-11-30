@@ -66,13 +66,24 @@ usersRouter.get('/', async (req: AuthRequest, res: Response, next) => {
         inviteToken: true,
         inviteTokenExpiresAt: true,
         ...(detailed
-          ? { email: true, phone: true, preset: true, createdAt: true, department: { select: { id: true, name: true } } }
+          ? {
+              email: true,
+              phone: true,
+              preset: true,
+              createdAt: true,
+              department: { select: { id: true, name: true } },
+              extraDepartments: { select: { department: { select: { id: true, name: true } } } },
+            }
           : {}),
       },
     });
 
+    // A Head's people: in a department they lead, as main or "also works in" (Departments Plan 5).
     const mine = (u: any) =>
-      scope.all || u.id === req.user!.userId || (u.department && scope.departmentIds.includes(u.department.id));
+      scope.all ||
+      u.id === req.user!.userId ||
+      (u.department && scope.departmentIds.includes(u.department.id)) ||
+      (u.extraDepartments ?? []).some((e: any) => scope.departmentIds.includes(e.department.id));
 
     res.json(
       users.map((u: any) => ({
@@ -91,6 +102,8 @@ usersRouter.get('/', async (req: AuthRequest, res: Response, next) => {
               role: roleForPreset(u.preset),
               // The record, not the text — its id is what filters and pickers use.
               department: u.department ? { id: u.department.id, name: u.department.name } : null,
+              // The other departments they also work in (Departments Plan 5).
+              alsoIn: (u.extraDepartments ?? []).map((e: any) => ({ id: e.department.id, name: e.department.name })),
               joiningDate: u.createdAt.toISOString(),
               // A pending invitation whose link has lapsed: it needs resending,
               // not chasing — the person cannot accept it however often asked.
@@ -436,6 +449,13 @@ const updateSchema = z.object({
    */
   departmentId: z.string().min(1, 'Choose a department.').optional(),
   /**
+   * "Also works in" (Departments Plan 5): the whole set of their OTHER
+   * departments. Their main department is never one of them — listing it here
+   * is ignored, and moving somebody's main department onto one of their
+   * extras takes it out of the extras.
+   */
+  alsoIn: z.array(z.string().min(1)).max(30).optional(),
+  /**
    * Turning somebody off. Refused with a 409 while they are still holding
    * company equipment, unless `force` says to record it anyway — see the note
    * on the handler below.
@@ -522,13 +542,19 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
     const orgId = req.user!.organizationId;
     const id = String(req.params.id);
 
-    const existing = await prisma.user.findFirst({ where: { id, organizationId: orgId }, include: { department: { select: { name: true } } } });
+    const existing = await prisma.user.findFirst({
+      where: { id, organizationId: orgId },
+      include: {
+        department: { select: { name: true } },
+        extraDepartments: { select: { departmentId: true, department: { select: { name: true } } } },
+      },
+    });
     if (!existing) {
       res.status(404).json({ success: false, error: 'Person not found' });
       return;
     }
 
-    const { name, email, preset, permissions, monthlyCost, departmentId, active, force } = parsed.data;
+    const { name, email, preset, permissions, monthlyCost, departmentId, alsoIn, active, force } = parsed.data;
 
     /*
      * Your own account: you cannot switch yourself off or change your own
@@ -559,6 +585,30 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         return;
       }
       placed = found.department;
+    }
+
+    /*
+     * "Also works in": what the extras become. Each must be one of this
+     * organisation's departments and not archived; the main one is never an
+     * extra too — so a new main department that was an extra leaves the
+     * extras (decision 7).
+     */
+    const mainAfter = placed?.id ?? existing.departmentId;
+    const extrasBefore = existing.extraDepartments.map((e) => e.departmentId);
+    let extrasAfter: string[] | null = null;
+    if (alsoIn !== undefined) {
+      const wanted = [...new Set(alsoIn)].filter((d) => d !== mainAfter);
+      const found = await prisma.department.findMany({
+        where: { organizationId: orgId, id: { in: wanted }, archivedAt: null },
+        select: { id: true },
+      });
+      if (found.length !== wanted.length) {
+        res.status(400).json({ success: false, error: 'One of those departments is not one of yours, or it is archived.' });
+        return;
+      }
+      extrasAfter = wanted;
+    } else if (placed && extrasBefore.includes(placed.id)) {
+      extrasAfter = extrasBefore.filter((d) => d !== placed!.id);
     }
 
     // ── The offboarding gate ────────────────────────────────────────────────
@@ -656,6 +706,20 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
       include: { department: { select: { name: true } } },
     });
 
+    if (extrasAfter) {
+      const keep = extrasAfter;
+      await prisma.$transaction([
+        prisma.userDepartment.deleteMany({ where: { userId: id, departmentId: { notIn: keep } } }),
+        prisma.userDepartment.createMany({ data: keep.map((departmentId) => ({ userId: id, departmentId })), skipDuplicates: true }),
+      ]);
+    }
+    const extrasNow = await prisma.userDepartment.findMany({
+      where: { userId: id },
+      orderBy: { department: { sortOrder: 'asc' } },
+      select: { department: { select: { id: true, name: true } } },
+    });
+    const namesOf = (names: string[]) => [...names].sort().join(', ');
+
     // No longer HEAD or Management: no longer a department's head, so its
     // page (which checks the head, not the preset) is closed to them too.
     if (preset !== undefined && preset !== RolePreset.HEAD && preset !== RolePreset.MANAGEMENT) {
@@ -672,15 +736,11 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         payload: {
           name: updated.name,
           // `dept` by name, so a move still reads "Department: Design → Video" in history.
-          changed: changesBetween(personOut(existing), personOut(updated), [
-            'name',
-            'email',
-            'preset',
-            'permissions',
-            'monthlyCost',
-            'dept',
-            'active',
-          ]),
+          changed: changesBetween(
+            { ...personOut(existing), alsoIn: namesOf(existing.extraDepartments.map((e) => e.department.name)) },
+            { ...personOut(updated), alsoIn: namesOf(extrasNow.map((e) => e.department.name)) },
+            ['name', 'email', 'preset', 'permissions', 'monthlyCost', 'dept', 'alsoIn', 'active'],
+          ),
         } as Prisma.InputJsonValue,
       },
     });
@@ -701,6 +761,7 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         name: updated.name,
         dept: updated.department?.name ?? '',
         departmentId: updated.departmentId,
+        alsoIn: extrasNow.map((e) => e.department),
         preset: updated.preset,
         permissions: updated.permissions,
         monthlyCost: updated.monthlyCost,
