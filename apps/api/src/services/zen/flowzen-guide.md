@@ -532,9 +532,14 @@ Two parts. **The app**, always shown: an **Install app** button where the browse
 - **Android:** works in Chrome.
 - **iPhone (iOS 16.4 or later):** works only when Flowzen is on the Home Screen. Tap Share → Add to Home Screen, open Flowzen from there, then turn this on. In a Safari tab the card shows these steps instead of the button.
 - **Blocked:** if the browser's permission was refused, allow notifications for Flowzen in the browser's site settings, then turn it on again.
-- **What is sent**, each its own switch: Calendar (on), My tasks (on), Everything in my bell (off — it can be a lot).
-  - Calendar: you were booked, moved, removed or cancelled, and the morning of a meeting or shoot.
-  - My tasks: a task someone else gave you, or whose due date they changed.
+- **What is sent**, each its own switch:
+  - **Your day (morning)** (on): at the start of each working day, one push — "4 due today · 2 overdue · 3:00 pm Acme shoot". Nothing when there is nothing to say. Opens My Work.
+  - **Assigned to me, and date changes** (on): a task someone else gave you, or whose due date they changed.
+  - **Due soon & overdue** (on): a task with a time gets one push two hours before it (only when that is in working hours), and one more if it passes still open ("Overdue: Banner sizes — was due 3:00 pm"). Moving the due date allows a fresh reminder. Tasks with only a date are counted in "Your day" instead.
+  - **Tasks I gave that are finished** (on): "Priya finished Banner sizes", to whoever handed the task over (or typed it in). Not for the scanner's follow-ups or a repeat's later copies.
+  - **Calendar** (on): you were booked, moved, removed or cancelled, and the morning of a meeting or shoot.
+  - **Important alerts** (on, Management only): a new high-priority alert from the bell.
+  - **Everything in my bell** (off — it can be a lot).
 - **Never** about something you did yourself. One event is one notification.
 - **Working hours only.** Anything outside them, or on a holiday, waits for the next working morning. More than 3 waiting become one "You have N updates in Flowzen" that opens the bell. At most 20 an hour.
 - **Lock screen:** a title and one line, never a money figure. Tapping opens the page it is about.

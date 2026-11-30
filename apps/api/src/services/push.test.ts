@@ -225,8 +225,8 @@ describe('pushTaskEdited', () => {
 describe('pushNewAlerts — "Everything in my bell"', () => {
   beforeEach(() => {
     (prisma.user.findMany as any).mockImplementation(async ({ where }: any) =>
-      where.notificationPreference
-        ? [{ id: RAVI, email: 'r@x', name: 'Ravi', preset: RolePreset.MANAGEMENT, permissions: [] }]
+      where.OR
+        ? [{ id: RAVI, email: 'r@x', name: 'Ravi', preset: RolePreset.MANAGEMENT, permissions: [], notificationPreference: { pushBell: true } }]
         : where.id.in.map((id: string) => person(id, { pushCalendar: true, pushTasks: true, pushBell: true })),
     );
   });
@@ -239,7 +239,8 @@ describe('pushNewAlerts — "Everything in my bell"', () => {
     await pushNewAlerts(ORG, ['a1', 'a2', 'a3']);
 
     const peopleAsk = (prisma.user.findMany as any).mock.calls[0][0].where;
-    expect(peopleAsk.notificationPreference).toEqual({ is: { pushBell: true } });
+    // "Everything in my bell", or Management (for important alerts — Notifications Plan 1).
+    expect(peopleAsk.OR).toEqual([{ notificationPreference: { is: { pushBell: true } } }, { preset: 'MANAGEMENT' }]);
     const alertAsk = (prisma.alert.findMany as any).mock.calls[0][0].where;
     expect(alertAsk.id).toEqual({ in: ['a1', 'a2', 'a3'] });
     expect(alertAsk.rule).toEqual({ notIn: EXTERNAL_RULES });
@@ -253,7 +254,9 @@ describe('pushNewAlerts — "Everything in my bell"', () => {
 
   it('somebody whose bell shows nothing is not asked about alerts at all', async () => {
     (prisma.user.findMany as any).mockImplementation(async ({ where }: any) =>
-      where.notificationPreference ? [{ id: 'usr-nothing', email: 'n@x', name: 'N', preset: RolePreset.EMPLOYEE, permissions: [] }] : [],
+      where.OR
+        ? [{ id: 'usr-nothing', email: 'n@x', name: 'N', preset: RolePreset.EMPLOYEE, permissions: [], notificationPreference: { pushBell: true } }]
+        : [],
     );
     await pushNewAlerts(ORG, ['a1']);
     expect(prisma.alert.findMany).not.toHaveBeenCalled();

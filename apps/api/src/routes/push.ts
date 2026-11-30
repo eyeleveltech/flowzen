@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticate, requireManagement, type AuthRequest } from '../middleware/auth.js';
 import { pushHealth } from '../services/pushHealth.js';
 import { logger } from '../utils/logger.js';
-import { currentKeyTag, DEFAULT_PREFERENCES, pushConfigured, queuePush, vapidPublicKey } from '../services/push.js';
+import { currentKeyTag, preferencesOf, pushConfigured, queuePush, vapidPublicKey } from '../services/push.js';
 import { closeTurnOnAgain } from '../services/pushDevices.js';
 import { runPushWorker } from '../workers/push.cron.js';
 
@@ -195,8 +195,7 @@ pushRouter.delete('/subscriptions/:id', async (req: AuthRequest, res: Response, 
 pushRouter.get('/preferences', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const row = await prisma.notificationPreference.findUnique({ where: { userId: req.user!.userId } });
-    const { pushCalendar, pushTasks, pushBell } = row ?? DEFAULT_PREFERENCES;
-    res.json({ success: true, preferences: { pushCalendar, pushTasks, pushBell } });
+    res.json({ success: true, preferences: preferencesOf(row) });
   } catch (error) {
     next(error);
   }
@@ -207,11 +206,16 @@ const preferencesSchema = z
     pushCalendar: z.boolean().optional(),
     pushTasks: z.boolean().optional(),
     pushBell: z.boolean().optional(),
+    // Notifications Plan 1, Part C.
+    pushYourDay: z.boolean().optional(),
+    pushDueSoon: z.boolean().optional(),
+    pushFinished: z.boolean().optional(),
+    pushImportant: z.boolean().optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' });
 
-/** PUT /api/push/preferences — any of the three. */
+/** PUT /api/push/preferences — any of the switches. */
 pushRouter.put('/preferences', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const parsed = preferencesSchema.safeParse(req.body);
@@ -225,8 +229,7 @@ pushRouter.put('/preferences', async (req: AuthRequest, res: Response, next: Nex
       create: { userId, ...parsed.data },
       update: parsed.data,
     });
-    const { pushCalendar, pushTasks, pushBell } = row;
-    res.json({ success: true, preferences: { pushCalendar, pushTasks, pushBell } });
+    res.json({ success: true, preferences: preferencesOf(row) });
   } catch (error) {
     next(error);
   }

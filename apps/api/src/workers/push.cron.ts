@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { BELL_URL, currentKeyTag, logPushKeysProblemOnce, pushConfigured, vapidPrivateKey, vapidPublicKey, vapidSubject } from '../services/push.js';
 import { removeDevicesWithOldKey, removeRefusedDevice } from '../services/pushDevices.js';
+import { queueTimedPushes } from '../services/pushScheduled.js';
 
 /**
  * Sends the phone notifications that are due (services/push.ts queues them).
@@ -272,6 +273,10 @@ export function startPushWorker(intervalMs = 60_000) {
   if (!pushConfigured()) return;
   removeDevicesWithOldKey().catch((e) => logger.error(`Push device clean-up failed: ${e}`));
   setInterval(() => {
-    runPushWorker().catch((e) => logger.error(`Push worker error: ${e}`));
+    // The clock's own pushes first ("Your day", due soon, overdue), then whatever is due.
+    queueTimedPushes()
+      .catch((e) => logger.error(`Timed pushes failed: ${e}`))
+      .then(() => runPushWorker())
+      .catch((e) => logger.error(`Push worker error: ${e}`));
   }, intervalMs);
 }

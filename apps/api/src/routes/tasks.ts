@@ -27,7 +27,7 @@ import { taskInScope } from '../services/teamScope.js';
  */
 import { changeableTaskIds, taskChangeableWhere, taskReadableWhere } from '../services/taskAccess.js';
 import { findOpenTwin, twinDay, twinStatus } from '../services/taskDuplicates.js';
-import { pushTaskAssigned, pushTaskEdited } from '../services/push.js';
+import { pushTaskAssigned, pushTaskEdited, pushTaskFinished } from '../services/push.js';
 import { clearFocusOff, clearFocusOn, ENDS_FOCUS, focusRefusal } from '../services/taskFocus.js';
 import { NO_PROJECT_WHERE } from '../services/internalWork.js';
 import { recordFollowUpDone } from '../services/followUpTask.js';
@@ -2292,6 +2292,9 @@ tasksRouter.patch('/:id/status', requirePermission('work.own'), async (req: Auth
     // A follow-up done is the client contacted: their open deals record the
     // touch, so the stalled-deal rule does not chase them again tomorrow.
     if (status === TaskStatus.DONE && !wasFinished) await recordFollowUpDone(task, req.user!.userId);
+    // Finished: the person who gave it hears (Notifications Plan 1). Every
+    // finish comes through here — the drawer, My Work, Zen and the public API.
+    if (status === TaskStatus.DONE && !wasFinished && completedAt) await pushTaskFinished(req.user!, task, completedAt);
 
     const verb = isFinished && !wasFinished ? (status === 'DONE' ? 'task_completed' : 'task_cancelled') : !isFinished && wasFinished ? 'task_reopened' : 'task_status_changed';
     await prisma.activity.create({

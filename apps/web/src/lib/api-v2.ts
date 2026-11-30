@@ -3443,6 +3443,14 @@ export interface PushPreferences {
   pushCalendar: boolean;
   pushTasks: boolean;
   pushBell: boolean;
+  /** Notifications Plan 1: the morning "Your day". */
+  pushYourDay: boolean;
+  /** Due soon (two hours before a task's time) and overdue. */
+  pushDueSoon: boolean;
+  /** Tasks I gave that are finished. */
+  pushFinished: boolean;
+  /** Important (HIGH) alerts — offered to Management only. */
+  pushImportant: boolean;
 }
 
 // ── Proposal documents (AI Proposal Builder, phase 1) ───────────────────────

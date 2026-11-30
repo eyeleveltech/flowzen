@@ -30,14 +30,33 @@ import { ErrorNote, Note } from '@/components/ui/empty-state';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 import { currentSubscription, isInstalled, isIos, pushSupport, subscribeThisBrowser, type PushSupport } from '@/lib/pushDevice';
 import { useInstallPrompt } from '@/lib/installPrompt';
+import { useAuthStore } from '@/stores';
 
-const KINDS: { key: keyof PushPreferences; label: string; hint: string }[] = [
+/** One switch per kind (Notifications Plan 1, Part C), in this order. */
+const KINDS: { key: keyof PushPreferences; label: string; hint: string; managementOnly?: true }[] = [
+  {
+    key: 'pushYourDay',
+    label: 'Your day (morning)',
+    hint: 'At the start of each working day: what is due today, what is overdue, and your first meeting or shoot. Nothing when there is nothing to say.',
+  },
+  { key: 'pushTasks', label: 'Assigned to me, and date changes', hint: 'A task somebody else gives you, or whose due date they change.' },
+  {
+    key: 'pushDueSoon',
+    label: 'Due soon & overdue',
+    hint: 'For a task with a time: two hours before it, in working hours — and once if it passes still open.',
+  },
+  { key: 'pushFinished', label: 'Tasks I gave that are finished', hint: 'When somebody finishes a task you handed them.' },
   {
     key: 'pushCalendar',
     label: 'Calendar',
     hint: 'When somebody books, moves, removes or cancels you — and the morning of.',
   },
-  { key: 'pushTasks', label: 'My tasks', hint: 'A task somebody else gives you, or whose due date they change.' },
+  {
+    key: 'pushImportant',
+    label: 'Important alerts',
+    hint: 'A new high-priority alert: an invoice long overdue, a retainer about to lapse, and the like.',
+    managementOnly: true,
+  },
   { key: 'pushBell', label: 'Everything in my bell', hint: 'Every new alert your bell shows. It can be a lot.' },
 ];
 
@@ -52,6 +71,8 @@ export function PhoneNotificationsCard() {
   const devicesQuery = useQuery({ queryKey: ['push-devices'], queryFn: () => api.push.devices(), enabled });
   const prefsQuery = useQuery({ queryKey: ['push-preferences'], queryFn: () => api.push.preferences(), enabled });
   const { canInstall, justInstalled, install } = useInstallPrompt();
+  // "Important alerts" go to Management only, so only Management is offered the switch.
+  const isManagement = useAuthStore((s) => s.user?.preset === 'MANAGEMENT');
 
   const [device, setDevice] = useState<ThisDevice | null>(null);
   const [support, setSupport] = useState<PushSupport | null>(null);
@@ -320,8 +341,8 @@ export function PhoneNotificationsCard() {
               {devices.length > 0 && prefs && (
                 <div className="space-y-2">
                   <p className="eyebrow">Send me</p>
-                  <ul className="space-y-3">
-                    {KINDS.map((k) => (
+                  <ul className="space-y-3" data-part="kinds">
+                    {KINDS.filter((k) => !k.managementOnly || isManagement).map((k) => (
                       <li key={k.key} className="flex items-start justify-between gap-4">
                         <div>
                           <p className="text-sm font-medium text-primary">{k.label}</p>

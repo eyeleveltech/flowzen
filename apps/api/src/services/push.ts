@@ -30,23 +30,65 @@ import { localDayAndTime, zonedToUtc } from '../utils/zonedTime.js';
  *     times, or by however many paths, it is queued.
  */
 
-export type PushKind = 'CALENDAR' | 'TASKS' | 'BELL' | 'SUMMARY' | 'TEST';
+export type PushKind =
+  | 'CALENDAR'
+  | 'TASKS'
+  | 'BELL'
+  | 'SUMMARY'
+  | 'TEST'
+  // Notifications Plan 1, Part B.
+  | 'YOUR_DAY'
+  | 'DUE_SOON'
+  | 'FINISHED'
+  | 'IMPORTANT';
 
 /** Which preference switch each kind answers to. A summary or a test answers to none. */
-const PREF_FIELD = {
+export const PREF_FIELD = {
   CALENDAR: 'pushCalendar',
   TASKS: 'pushTasks',
   BELL: 'pushBell',
+  YOUR_DAY: 'pushYourDay',
+  DUE_SOON: 'pushDueSoon',
+  FINISHED: 'pushFinished',
+  IMPORTANT: 'pushImportant',
 } as const;
 
-export type PushPreferences = { pushCalendar: boolean; pushTasks: boolean; pushBell: boolean };
+export type PushPreferences = {
+  pushCalendar: boolean;
+  pushTasks: boolean;
+  pushBell: boolean;
+  pushYourDay: boolean;
+  pushDueSoon: boolean;
+  pushFinished: boolean;
+  pushImportant: boolean;
+};
+
+/** The switches, in the order Profile lists them. */
+export const PREFERENCE_KEYS = [
+  'pushYourDay',
+  'pushTasks',
+  'pushDueSoon',
+  'pushFinished',
+  'pushCalendar',
+  'pushImportant',
+  'pushBell',
+] as const satisfies readonly (keyof PushPreferences)[];
 
 /** The schema's own defaults, for a person who has never changed them (no row). */
 export const DEFAULT_PREFERENCES: PushPreferences = {
   pushCalendar: true,
   pushTasks: true,
   pushBell: false,
+  pushYourDay: true,
+  pushDueSoon: true,
+  pushFinished: true,
+  // Only ever sent to Management, for whom it is on until switched off.
+  pushImportant: true,
 };
+
+/** Just the switches, from a stored row or the defaults. */
+export const preferencesOf = (row: Partial<PushPreferences> | null | undefined): PushPreferences =>
+  Object.fromEntries(PREFERENCE_KEYS.map((k) => [k, row?.[k] ?? DEFAULT_PREFERENCES[k]])) as PushPreferences;
 
 // ── The keys (Notifications Plan 1, Part A) ──────────────────────────────────
 
@@ -257,7 +299,7 @@ export async function queuePushFor(
       select: { id: true, notificationPreference: true },
     });
     const field = kind in PREF_FIELD ? PREF_FIELD[kind as keyof typeof PREF_FIELD] : null;
-    const wanted = people.filter((p) => !field || (p.notificationPreference ?? DEFAULT_PREFERENCES)[field]);
+    const wanted = people.filter((p) => !field || preferencesOf(p.notificationPreference)[field]);
     if (wanted.length === 0) return 0;
 
     const now = opts.now ?? new Date();
@@ -421,6 +463,50 @@ export async function pushTaskEdited(
   }
 }
 
+/**
+ * A task finished: the person who gave it hears (Notifications Plan 1, Part B)
+ * — whoever handed it over, or else whoever typed it in. Never the person who
+ * finished it (that is `actorId`), and not for work the system made: the
+ * scanner's proposal follow-ups, or a repeat's later copies.
+ */
+export async function pushTaskFinished(
+  actor: Actor,
+  task: {
+    id: string;
+    title: string;
+    assignedById: string | null;
+    createdById: string;
+    workId: string | null;
+    notes: string | null;
+    repeatId: string | null;
+    createdAt: Date;
+  },
+  completedAt: Date,
+): Promise<number> {
+  try {
+    if (task.workId?.startsWith('proposal_followup:') || task.notes?.startsWith('proposal_followup:')) return 0;
+    if (task.repeatId) {
+      // A copy is any task in the series made after the first one.
+      const earlier = await prisma.task.count({ where: { repeatId: task.repeatId, createdAt: { lt: task.createdAt } } });
+      if (earlier > 0) return 0;
+    }
+    const giver = task.assignedById ?? task.createdById;
+    return await queuePushFor(
+      actor.organizationId,
+      [giver],
+      actor.userId,
+      'FINISHED',
+      `task:${task.id}:done:${completedAt.toISOString()}`,
+      'Task finished',
+      `${actor.name} finished ${task.title}`,
+      taskLink(task.id),
+    );
+  } catch (e) {
+    logger.warn(`Finished push not queued for ${task.id}: ${e instanceof Error ? e.message : e}`);
+    return 0;
+  }
+}
+
 // ── Everything in my bell ────────────────────────────────────────────────────
 
 /** A lock-screen title per rule — what kind of thing, never a figure. */
@@ -458,6 +544,11 @@ export const RULE_TITLE: Record<string, string> = {
  * New bell alerts, for each person with "Everything in my bell" on — exactly
  * the alerts their bell would show them (`alertClausesFor`), less the
  * calendar ones, which have a kind of their own.
+ *
+ * And the important ones for Management (Notifications Plan 1, Part B): a new
+ * HIGH alert goes to each Management member with "Important alerts" on — on
+ * until they switch it off — whether or not they want everything. One alert
+ * is one push either way: both use the alert's own source key.
  */
 export async function pushNewAlerts(organizationId: string, alertIds: string[]): Promise<void> {
   try {
@@ -470,9 +561,9 @@ export async function pushNewAlerts(organizationId: string, alertIds: string[]):
         organizationId,
         active: true,
         pushSubscriptions: { some: {} },
-        notificationPreference: { is: { pushBell: true } },
+        OR: [{ notificationPreference: { is: { pushBell: true } } }, { preset: 'MANAGEMENT' }],
       },
-      select: { id: true, email: true, name: true, preset: true, permissions: true },
+      select: { id: true, email: true, name: true, preset: true, permissions: true, notificationPreference: true },
     });
 
     for (const p of people) {
@@ -485,6 +576,10 @@ export async function pushNewAlerts(organizationId: string, alertIds: string[]):
         permissions: resolvePermissions(p.preset, p.permissions),
         active: true,
       };
+      const prefs = preferencesOf(p.notificationPreference);
+      const wantsAll = prefs.pushBell;
+      const wantsImportant = p.preset === 'MANAGEMENT' && prefs.pushImportant;
+      if (!wantsAll && !wantsImportant) continue;
       const clauses = await alertClausesFor(session);
       if (clauses.length === 0) continue;
       const alerts = await prisma.alert.findMany({
@@ -493,10 +588,26 @@ export async function pushNewAlerts(organizationId: string, alertIds: string[]):
           organizationId,
           rule: { notIn: EXTERNAL_RULES },
           OR: clauses,
+          ...(wantsAll ? {} : { severity: 'HIGH' }),
         },
-        select: { id: true, rule: true, message: true, entityType: true, entityId: true },
+        select: { id: true, rule: true, message: true, entityType: true, entityId: true, severity: true },
       });
       for (const a of alerts) {
+        // Important first: with both on, the push answers to the important switch.
+        if (wantsImportant && a.severity === 'HIGH') {
+          await queuePushFor(
+            organizationId,
+            [p.id],
+            null,
+            'IMPORTANT',
+            `alert:${a.id}`,
+            RULE_TITLE[a.rule] ?? 'Important',
+            a.message,
+            linkForUser(a.entityType, a.entityId, session) ?? BELL_URL,
+          );
+          continue;
+        }
+        if (!wantsAll) continue;
         await queuePushFor(
           organizationId,
           [p.id],
