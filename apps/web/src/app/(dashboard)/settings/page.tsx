@@ -49,6 +49,7 @@ import { DepartmentsTab } from './components/DepartmentsTab';
 import { UsageTab } from './components/UsageTab';
 import { UsageScreensView } from './components/UsageScreensView';
 import { FeedbackTab } from './components/FeedbackTab';
+import { NotificationsTab } from './components/NotificationsTab';
 import { IntegrationsTab } from './components/IntegrationsTab';
 import { AssetsTab } from './components/AssetsTab';
 import { ApiTab } from './components/ApiTab';
@@ -379,6 +380,8 @@ export default function SettingsPage() {
     (t.key !== 'integrations' || config.organization.googleCalendarConfigured || config.organization.pushConfigured) &&
     (t.key !== 'usage' || config.me.preset === 'MANAGEMENT') &&
     (t.key !== 'feedback' || config.me.preset === 'MANAGEMENT') &&
+    // Management's, and shown even when the keys are wrong — that is when it is needed.
+    (t.key !== 'notifications' || config.me.preset === 'MANAGEMENT') &&
     (t.key !== 'pricing' || config.me.preset === 'MANAGEMENT');
   const groups = GROUPS.map((g) => ({ label: g.label, tabs: g.tabs.filter(visible) })).filter((g) => g.tabs.length);
   const current = ALL_TABS.find((t) => t.key === tab) ?? ALL_TABS[0];
@@ -1038,6 +1041,7 @@ export default function SettingsPage() {
         )}
 
         {tab === 'feedback' && config.me.preset === 'MANAGEMENT' && <FeedbackTab tz={tz} locale={locale} />}
+        {tab === 'notifications' && config.me.preset === 'MANAGEMENT' && <NotificationsTab />}
             </div>
           </div>
         </div>

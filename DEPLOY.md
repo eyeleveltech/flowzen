@@ -109,17 +109,24 @@ Approvals, bookings and task changes can reach people's phones as notifications
 (standard Web Push — free, no third-party account). Android works in Chrome; an iPhone
 works only once Flowzen is added to the Home Screen (iOS 16.4+) and opened from there.
 
-1. Generate the keys **once**, on any machine:
+1. Generate the keys **once**, on the server:
    ```
-   npx web-push generate-vapid-keys
+   docker exec flowzen-api npx web-push generate-vapid-keys
    ```
-2. **Server env** — add to `/var/www/flowzen/.env`, then Scenario A (rebuild and restart):
+   It prints the **Public Key** first, then the **Private Key**.
+2. **Server env** — set in `/var/www/flowzen/.env`, in this order, then recreate the api
+   container (`docker compose up -d --force-recreate api`):
    ```
-   VAPID_PUBLIC_KEY=<the public key>
-   VAPID_PRIVATE_KEY=<the private key>
-   VAPID_SUBJECT=mailto:<an admin email>
+   VAPID_PUBLIC_KEY=<the PUBLIC key: 87 characters, starts with B>
+   VAPID_PRIVATE_KEY=<the PRIVATE key: 43 characters>
+   VAPID_SUBJECT=mailto:admin@yourcompany.com
    ```
-   **Never commit the keys.** `.env.example` lists the names with no values.
+   The subject is `mailto:` straight followed by the address — **no space, no `< >`**
+   (Apple refuses `mailto: <a@b.com>`). The API checks all three at start-up: a wrong one
+   is logged once ("VAPID_SUBJECT must look like mailto:…", never the value) and shown in
+   **Settings → Notifications**, and phone notifications stay off until it is fixed.
+   **Never commit the keys, and never paste them into a chat.** `.env.example` lists
+   the names with no values.
 3. **Keep the same keys.** Generating new ones later silently invalidates every phone that
    has already turned notifications on; each person would have to turn them on again.
    Use the same keys locally and in production only if you accept that a local test

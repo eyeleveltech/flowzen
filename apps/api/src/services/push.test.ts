@@ -53,8 +53,9 @@ const org = (over: Record<string, unknown> = {}) => ({
 const person = (id: string, prefs: Record<string, boolean> | null = null) => ({ id, notificationPreference: prefs });
 
 beforeAll(() => {
-  process.env.VAPID_PUBLIC_KEY = 'test-public';
-  process.env.VAPID_PRIVATE_KEY = 'test-private';
+  // The shapes `web-push generate-vapid-keys` prints (checked by pushKeysProblem).
+  process.env.VAPID_PUBLIC_KEY = `B${'p'.repeat(86)}`;
+  process.env.VAPID_PRIVATE_KEY = 'q'.repeat(43);
   process.env.VAPID_SUBJECT = 'mailto:admin@example.com';
 });
 afterAll(() => {

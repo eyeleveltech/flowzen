@@ -14,6 +14,7 @@ import { WaitingOnDialog } from '@/components/work/WaitingOnDialog';
 import { GlobalEvents } from '@/components/global-events';
 import { NumberWheelGuard } from '@/components/number-wheel-guard';
 import { catchInstallPrompt } from '@/lib/installPrompt';
+import { refreshPushSubscription } from '@/lib/pushRefresh';
 
 // The browser offers "Install app" once, as the page loads — caught here so
 // Profile's Install button still has it later (lib/installPrompt.ts).
@@ -128,6 +129,16 @@ function SocketProvider({ children }: { children: ReactNode }) {
     return () => {
       disconnectSSE();
     };
+  }, [isAuthenticated]);
+
+  /*
+   * The server's phone-notification key changed: a browser that already
+   * allowed notifications signs up again with the new one, quietly, once per
+   * opening (lib/pushRefresh.ts). Best effort — the bell asks if it cannot.
+   */
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    refreshPushSubscription().catch(() => undefined);
   }, [isAuthenticated]);
 
   return <>{children}</>;

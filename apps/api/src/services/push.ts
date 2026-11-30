@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { resolvePermissions, type UserSession } from '../middleware/auth.js';
@@ -47,11 +48,90 @@ export const DEFAULT_PREFERENCES: PushPreferences = {
   pushBell: false,
 };
 
-/** All three keys are in the server's environment. Without them, nothing here runs. */
-export const pushConfigured = (): boolean =>
-  Boolean(process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim() && process.env.VAPID_SUBJECT?.trim());
+// ── The keys (Notifications Plan 1, Part A) ──────────────────────────────────
 
-export const vapidPublicKey = (): string | null => process.env.VAPID_PUBLIC_KEY?.trim() || null;
+const env = (name: string) => (process.env[name] ?? '').trim().replace(/^["']|["']$/g, '').trim();
+const PUBLIC_KEY = /^B[A-Za-z0-9_-]{86}$/;
+const PRIVATE_KEY = /^[A-Za-z0-9_-]{43}$/;
+const SUBJECT = /^(mailto:[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+|https:\/\/[^\s<>]+)$/;
+
+/**
+ * What is wrong with the three VAPID values, in words an admin can act on —
+ * naming the variable, never printing a value. Null when all three are right.
+ *
+ * The shapes are what `web-push generate-vapid-keys` prints: a public key of
+ * 87 base64url characters starting with B, a private key of 43. The subject
+ * is `mailto:` and an address with no space or < > (Apple refuses
+ * "mailto: <a@b.com>" with BadJwtToken), or an https:// address. Values pasted
+ * into the wrong lines are said so, because that is the likeliest mistake.
+ */
+export function pushKeysProblem(): string | null {
+  const pub = env('VAPID_PUBLIC_KEY');
+  const priv = env('VAPID_PRIVATE_KEY');
+  const subject = env('VAPID_SUBJECT');
+  if (!pub && !priv && !subject) {
+    return 'Phone notifications are not set up: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are empty.';
+  }
+  const problems: string[] = [];
+  if (!PUBLIC_KEY.test(pub)) {
+    problems.push(
+      !pub
+        ? 'VAPID_PUBLIC_KEY is empty.'
+        : 'VAPID_PUBLIC_KEY must be the public key: 87 characters starting with B.',
+    );
+  }
+  if (!PRIVATE_KEY.test(priv)) {
+    problems.push(
+      !priv
+        ? 'VAPID_PRIVATE_KEY is empty.'
+        : PUBLIC_KEY.test(priv)
+          ? 'VAPID_PRIVATE_KEY holds a public key — the values look like they are in the wrong lines.'
+          : 'VAPID_PRIVATE_KEY must be the private key: 43 characters.',
+    );
+  }
+  if (!SUBJECT.test(subject)) {
+    problems.push(
+      !subject
+        ? 'VAPID_SUBJECT is empty — it must look like mailto:you@company.com.'
+        : 'VAPID_SUBJECT must look like mailto:you@company.com (no space after "mailto:", no < >) or an https:// address.',
+    );
+  }
+  return problems.length ? problems.join(' ') : null;
+}
+
+/** Whether the keys were never set at all, rather than set wrongly. */
+export const pushKeysMissing = (): boolean =>
+  !env('VAPID_PUBLIC_KEY') && !env('VAPID_PRIVATE_KEY') && !env('VAPID_SUBJECT');
+
+/** All three keys are set, and each has the right shape. Without them, nothing here runs. */
+export const pushConfigured = (): boolean => pushKeysProblem() === null;
+
+export const vapidPublicKey = (): string | null => (pushConfigured() ? env('VAPID_PUBLIC_KEY') : null);
+export const vapidPrivateKey = (): string => env('VAPID_PRIVATE_KEY');
+export const vapidSubject = (): string => env('VAPID_SUBJECT');
+
+/**
+ * Which key a device was made with: the first 12 hex characters of a SHA-256
+ * of the public key. Kept on each device, so one made with an older key can be
+ * found and removed when the keys change.
+ */
+export const keyTagOf = (publicKey: string): string => createHash('sha256').update(publicKey).digest('hex').slice(0, 12);
+
+/** The current key's tag, or null without working keys. */
+export const currentKeyTag = (): string | null => {
+  const key = vapidPublicKey();
+  return key ? keyTagOf(key) : null;
+};
+
+let keysLogged = false;
+/** Once per process: the boot log says which value is wrong, never the value. */
+export function logPushKeysProblemOnce(): void {
+  if (keysLogged) return;
+  keysLogged = true;
+  const problem = pushKeysProblem();
+  // Never set at all is a choice (phone notifications are optional), not a fault.
+  if (problem && !pushKeysMissing()) logger.error(`Phone notifications are off: ${problem}`);
+}
 
 /** Where a summary, or a push with nowhere better to go, opens: the bell, on My Work. */
 export const BELL_URL = '/my-work?bell=1';
@@ -370,6 +450,7 @@ export const RULE_TITLE: Record<string, string> = {
   INTERNAL_PROJECT_OVERDUE: 'Internal project past its date',
   FEEDBACK_NEW: 'New feedback',
   FEEDBACK_LOOKED_AT: 'Your note was looked at',
+  PUSH_TURN_ON_AGAIN: 'Turn phone notifications on again',
   USAGE_REVIEW: 'Usage review ready',
 };
 

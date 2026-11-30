@@ -2,9 +2,11 @@ import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '../lib/prisma.js';
-import { authenticate, type AuthRequest } from '../middleware/auth.js';
+import { authenticate, requireManagement, type AuthRequest } from '../middleware/auth.js';
+import { pushHealth } from '../services/pushHealth.js';
 import { logger } from '../utils/logger.js';
-import { DEFAULT_PREFERENCES, pushConfigured, queuePush, vapidPublicKey } from '../services/push.js';
+import { currentKeyTag, DEFAULT_PREFERENCES, pushConfigured, queuePush, vapidPublicKey } from '../services/push.js';
+import { closeTurnOnAgain } from '../services/pushDevices.js';
 import { runPushWorker } from '../workers/push.cron.js';
 
 /**
@@ -85,6 +87,19 @@ const subscribeSchema = z.object({
   }),
 });
 
+/**
+ * GET /api/push/health — Setup → Notifications (Notifications Plan 1): the
+ * keys, who has a device, and the last seven days of pushes. Management only.
+ * Never a key, an endpoint or a push's text.
+ */
+pushRouter.get('/health', requireManagement('Phone notification health is for management only.'), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, health: await pushHealth(req.user!.organizationId) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 /** POST /api/push/subscribe — this browser, for the caller. */
 pushRouter.post('/subscribe', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -103,10 +118,12 @@ pushRouter.post('/subscribe', async (req: AuthRequest, res: Response, next: Next
 
     // Upsert by endpoint: a shared browser that a second person turns on now
     // belongs to them, which is who is holding it.
+    // Signed up with the key the browser was just given: the current one.
+    const keyTag = currentKeyTag();
     const device = await prisma.pushSubscription.upsert({
       where: { endpoint },
-      create: { organizationId, userId, endpoint, p256dh: keys.p256dh, auth: keys.auth, deviceLabel: label },
-      update: { organizationId, userId, p256dh: keys.p256dh, auth: keys.auth, deviceLabel: label, failedCount: 0 },
+      create: { organizationId, userId, endpoint, p256dh: keys.p256dh, auth: keys.auth, deviceLabel: label, keyTag },
+      update: { organizationId, userId, p256dh: keys.p256dh, auth: keys.auth, deviceLabel: label, failedCount: 0, keyTag },
       select: { id: true, deviceLabel: true, createdAt: true, lastUsedAt: true, endpoint: true },
     });
 
@@ -119,6 +136,8 @@ pushRouter.post('/subscribe', async (req: AuthRequest, res: Response, next: Next
     if (all.length > MAX_DEVICES) {
       await prisma.pushSubscription.deleteMany({ where: { id: { in: all.slice(MAX_DEVICES).map((d) => d.id) } } });
     }
+    // On again: "Turn phone notifications on again" has done its job.
+    await closeTurnOnAgain(userId);
 
     res.status(201).json({ success: true, device });
   } catch (error) {

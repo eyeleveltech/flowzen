@@ -294,8 +294,10 @@ export async function alertClausesFor(user: UserSession): Promise<Prisma.AlertWh
 
   // "Your note was looked at" (Ease Plan 3): to the person who sent it, whoever they are.
   const myFeedback: Prisma.AlertWhereInput = { rule: 'FEEDBACK_LOOKED_AT', entityType: 'FeedbackReply', entityId: userId };
+  // "Turn phone notifications on again" (Notifications Plan 1): to the person whose device it was.
+  const myPhone: Prisma.AlertWhereInput = { rule: 'PUSH_TURN_ON_AGAIN', entityType: 'PushDevices', entityId: userId };
 
-  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback];
+  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback, myPhone];
 }
 
 /**
@@ -336,6 +338,7 @@ const SOURCE: Record<string, string> = {
   SubscriptionPlatform: 'Money',
   Feedback: 'Feedback',
   FeedbackReply: 'Feedback',
+  PushDevices: 'Phone',
   UsageReview: 'Usage',
 };
 
@@ -368,6 +371,8 @@ const linkFor = (
   if (rule === 'USAGE_REVIEW') return '/settings?tab=usage&view=screens';
   // The sender's "looked at" bell says everything there is; it opens nowhere.
   if (rule === 'FEEDBACK_LOOKED_AT') return null;
+  // "Turn phone notifications on again" opens where they are turned on.
+  if (rule === 'PUSH_TURN_ON_AGAIN') return '/profile#phone-notifications';
   return linkForUser(entityType, entityId, user);
 };
 

@@ -2683,6 +2683,11 @@ model PushSubscription {
   deviceLabel    String?
   /// Failed sends in a row that were not a "gone" answer; reset on success.
   failedCount    Int       @default(0)
+  /// Which server key it was made with: the first 12 hex characters of a
+  /// SHA-256 of the public key (Notifications Plan 1). A device made with an
+  /// older key cannot be sent to, and is removed at boot. Null on devices from
+  /// before this was kept, until their next send says which key works.
+  keyTag         String?
   createdAt      DateTime  @default(now())
   lastUsedAt     DateTime?
 
@@ -2701,6 +2706,12 @@ model NotificationPreference {
   pushTasks     Boolean @default(true)
   /// Everything in the bell. Off by default: it can be noisy.
   pushBell      Boolean @default(false)
+  /// Notifications Plan 1, Part B/C: the morning "Your day", due soon and
+  /// overdue, tasks I gave that are finished, and (Management) important alerts.
+  pushYourDay   Boolean @default(true)
+  pushDueSoon   Boolean @default(true)
+  pushFinished  Boolean @default(true)
+  pushImportant Boolean @default(true)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

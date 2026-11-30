@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
+  BellRing,
 } from 'lucide-react';
 
 /**
@@ -65,6 +66,7 @@ export const SETTINGS_GROUPS = [
       { key: 'zen', label: 'Zen assistant', caption: 'The AI behind Zen and proposal writing, and what Zen remembers.', icon: Sparkles },
       { key: 'email', label: 'Email', caption: 'How Flowzen sends mail.', icon: Mail },
       { key: 'integrations', label: 'Integrations', caption: 'Google Calendar and phone notifications.', icon: Plug },
+      { key: 'notifications', label: 'Notifications', caption: 'Whether phone notifications work: the keys, the phones, the last week.', icon: BellRing },
       { key: 'api', label: 'API', caption: 'Apps signed in with Flowzen, keys for automation tools, and how to connect them.', icon: KeyRound },
     ],
   },

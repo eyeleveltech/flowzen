@@ -134,6 +134,7 @@ const RULES: Record<string, { words: string; area: string }> = {
   EVENT_UPDATE: { words: 'Meeting or shoot changed', area: 'calendar' },
   FEEDBACK_NEW: { words: 'New "Something confusing?" feedback notes', area: 'team' },
   FEEDBACK_LOOKED_AT: { words: 'Your feedback note was looked at', area: 'team' },
+  PUSH_TURN_ON_AGAIN: { words: 'Phone notifications need turning on again', area: 'team' },
   USAGE_REVIEW: { words: 'Monthly usage review ready', area: 'team' },
 };
 const AREAS = ['money', 'sales', 'work', 'clients', 'team', 'assets', 'calendar'];

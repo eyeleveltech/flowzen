@@ -2646,6 +2646,8 @@ export const api = {
     setPreferences: (prefs: Partial<PushPreferences>) =>
       put<{ success: boolean; preferences: PushPreferences }>('/push/preferences', prefs),
     test: () => post<{ success: boolean; devices: number }>('/push/test'),
+    /** Setup → Notifications (Management): the keys, the phones, the last seven days. */
+    health: () => get<{ success: boolean; health: PushHealth }>('/push/health'),
   },
 
   /** Settings → API: the switch, and making, changing and revoking API keys (setup.admin). */
@@ -2907,6 +2909,22 @@ export type DepartmentPerson = {
   main?: boolean;
   /** Their main department's name — for "main: Design". */
   mainDepartment?: string | null;
+};
+
+/** Setup → Notifications (Notifications Plan 1). Never a key, an endpoint or a push's text. */
+export type PushHealth = {
+  keys: { ok: boolean; missing: boolean; problem: string | null };
+  switchedOn: boolean;
+  phones: { devices: number; peopleWithDevice: number; activePeople: number };
+  lastDays: {
+    days: number;
+    queued: number;
+    sent: number;
+    failed: number;
+    waiting: number;
+    notSent: number;
+    topErrors: { message: string; count: number }[];
+  };
 };
 
 /** A task's department (Departments Plan 5), kept when archived — "Video (archived)". */

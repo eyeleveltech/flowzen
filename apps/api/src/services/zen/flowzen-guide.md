@@ -373,7 +373,7 @@ Enter costs (Heads, Accounts, Management). How each person's month divides acros
 
 ## Setup (/settings)
 
-Setup access (Management). The sidebar calls it Setup; the page is Settings. A panel on the left lists the tabs in five groups: Agency (General, Working calendar), Sales & money (Pipeline, Services & pricing, Documents & billing, Tax & numbering), People & work (Team, Departments, Onboarding, Assets), AI & connections (Zen assistant, Email, Integrations, API) and Records (Activity, Usage, Feedback, Trash). A link opens a tab: /settings?tab=<key>, where the key is organisation, calendar, pipeline, pricing, proforma, documents, team, departments, onboarding, assets, zen, email, integrations, api, activity, usage, feedback or trash. Without one it opens on General.
+Setup access (Management). The sidebar calls it Setup; the page is Settings. A panel on the left lists the tabs in five groups: Agency (General, Working calendar), Sales & money (Pipeline, Services & pricing, Documents & billing, Tax & numbering), People & work (Team, Departments, Onboarding, Assets), AI & connections (Zen assistant, Email, Integrations, Notifications, API) and Records (Activity, Usage, Feedback, Trash). A link opens a tab: /settings?tab=<key>, where the key is organisation, calendar, pipeline, pricing, proforma, documents, team, departments, onboarding, assets, zen, email, integrations, notifications, api, activity, usage, feedback or trash. Without one it opens on General.
 
 ### Settings → General
 
@@ -433,6 +433,15 @@ The "Google Calendar connection" switch. When it is on, people connect from Prof
 - Meetings and shoots are written into a "Flowzen" calendar in the person's Google.
 
 The "Phone notifications" switch. When it is on, people turn them on from Profile → Flowzen on your phone. When it is off, nothing is sent, the card on Profile only shows how to install the app, and Getting started leaves out the phone step. Each switch shows only when the server has its keys.
+
+### Settings → Notifications
+
+Management only. Whether phone notifications work, without opening the server:
+- **Keys:** "The keys are right", or which of the three server values (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT) is wrong and how — never the value itself. With a wrong key, phone notifications are off until it is fixed on the server.
+- **Phones:** devices signed up, and how many of the team have at least one.
+- **Last 7 days:** pushes queued, sent, failed, waiting (held for working hours, or being tried again) and not sent (no phone, folded into a summary, or switched off), with the three commonest errors.
+- **Send a test to me** sends a test push to the person looking.
+When the keys change, a phone that had already allowed notifications signs up again by itself the next time Flowzen opens on it; one that cannot is removed, and its owner gets one bell: "Turn phone notifications on again — Profile → Phone notifications".
 
 ### Settings → API
 

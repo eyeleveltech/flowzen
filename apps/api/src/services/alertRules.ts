@@ -45,6 +45,14 @@ export const FEEDBACK_REPLY_RULE = 'FEEDBACK_LOOKED_AT';
  */
 export const USAGE_REVIEW_RULE = 'USAGE_REVIEW';
 
+/**
+ * "Turn phone notifications on again" (Notifications Plan 1): one bell to a
+ * person whose device was removed because it was signed up with an old key
+ * and could not sign itself up again. Raised by services/pushDevices.ts,
+ * closed when they turn notifications on again.
+ */
+export const PUSH_TURN_ON_AGAIN_RULE = 'PUSH_TURN_ON_AGAIN';
+
 export const EXTERNAL_RULES = [
   ...EVENT_RULES,
   REVIEW_RULE,
@@ -53,4 +61,5 @@ export const EXTERNAL_RULES = [
   FEEDBACK_NEW_RULE,
   FEEDBACK_REPLY_RULE,
   USAGE_REVIEW_RULE,
+  PUSH_TURN_ON_AGAIN_RULE,
 ];

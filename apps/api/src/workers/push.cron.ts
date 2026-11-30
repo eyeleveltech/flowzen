@@ -1,7 +1,8 @@
 import webpush from 'web-push';
 import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
-import { BELL_URL, pushConfigured } from '../services/push.js';
+import { BELL_URL, currentKeyTag, logPushKeysProblemOnce, pushConfigured, vapidPrivateKey, vapidPublicKey, vapidSubject } from '../services/push.js';
+import { removeDevicesWithOldKey, removeRefusedDevice } from '../services/pushDevices.js';
 
 /**
  * Sends the phone notifications that are due (services/push.ts queues them).
@@ -13,8 +14,11 @@ import { BELL_URL, pushConfigured } from '../services/push.js';
  *   · at most CAP_PER_HOUR pushes an hour; anything over folds into the
  *     summary, and with no room left at all it waits for the hour to roll on;
  *   · each push goes to every device the person turned on. A push service
- *     answering 404 or 410 means that device is gone, so its subscription is
- *     deleted; any other failure is tried again, up to MAX_ATTEMPTS.
+ *     answering 404 or 410 means that device is gone, and 401 or 403 that it
+ *     no longer takes this server's key (Notifications Plan 1): either way its
+ *     subscription is deleted — with a key refusal, its owner gets one bell
+ *     to turn notifications on again. Any other failure is tried again, up
+ *     to MAX_ATTEMPTS.
  *
  * A row is finished when `sentAt` is set. `lastError` says why it did not go
  * as itself (folded, no devices, switched off, gave up) and is null for a
@@ -42,7 +46,7 @@ type Row = {
   organization: { pushEnabled: boolean };
 };
 
-type Device = { id: string; endpoint: string; p256dh: string; auth: string };
+type Device = { id: string; endpoint: string; p256dh: string; auth: string; keyTag?: string | null };
 
 /** The one call that leaves the building. A parameter so a test can stand in for it. */
 export type Deliver = (device: Device, payload: string) => Promise<unknown>;
@@ -50,11 +54,8 @@ export type Deliver = (device: Device, payload: string) => Promise<unknown>;
 let vapidSet = false;
 const webPushDeliver: Deliver = (device, payload) => {
   if (!vapidSet) {
-    webpush.setVapidDetails(
-      process.env.VAPID_SUBJECT!.trim(),
-      process.env.VAPID_PUBLIC_KEY!.trim(),
-      process.env.VAPID_PRIVATE_KEY!.trim(),
-    );
+    // Checked at boot (pushKeysProblem); the worker does not run without them.
+    webpush.setVapidDetails(vapidSubject(), vapidPublicKey()!, vapidPrivateKey());
     vapidSet = true;
   }
   return webpush.sendNotification(
@@ -82,11 +83,18 @@ async function deliverRow(row: Pick<Row, 'id' | 'title' | 'body' | 'url' | 'atte
     try {
       await deliver(device, payload);
       delivered++;
-      await prisma.pushSubscription.updateMany({ where: { id: device.id }, data: { lastUsedAt: now, failedCount: 0 } });
+      // A send that worked says which key this device takes — kept, for one
+      // from before the tag was recorded.
+      const tag = device.keyTag ? null : currentKeyTag();
+      await prisma.pushSubscription.updateMany({
+        where: { id: device.id },
+        data: { lastUsedAt: now, failedCount: 0, ...(tag ? { keyTag: tag } : {}) },
+      });
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode;
-      if (status === 404 || status === 410) {
-        await prisma.pushSubscription.deleteMany({ where: { id: device.id } });
+      if (status === 404 || status === 410 || status === 401 || status === 403) {
+        // Gone, or no longer taking this server's key: remove it (and, for a key, ask its owner to turn on again).
+        await removeRefusedDevice(device, status);
         devices.splice(devices.indexOf(device), 1);
       } else {
         problem = `${status ?? ''} ${e instanceof Error ? e.message : String(e)}`.trim().slice(0, 300);
@@ -189,7 +197,7 @@ export async function runPushWorker(
         }
         const devices: Device[] = await prisma.pushSubscription.findMany({
           where: { userId },
-          select: { id: true, endpoint: true, p256dh: true, auth: true },
+          select: { id: true, endpoint: true, p256dh: true, auth: true, keyTag: true },
         });
         if (devices.length === 0) {
           await finish(rows.map((r) => r.id), now, 'No devices');
@@ -252,9 +260,17 @@ export async function runPushWorker(
   return tally;
 }
 
-/** Every minute. Nothing in tests, and nothing without the keys. */
+/**
+ * Every minute. Nothing in tests, and nothing without the keys — which are
+ * checked here, at boot: a wrong one is logged once, naming the variable and
+ * never its value. With good keys, devices signed up with an older key go
+ * first (services/pushDevices.ts).
+ */
 export function startPushWorker(intervalMs = 60_000) {
-  if (process.env.NODE_ENV === 'test' || !pushConfigured()) return;
+  if (process.env.NODE_ENV === 'test') return;
+  logPushKeysProblemOnce();
+  if (!pushConfigured()) return;
+  removeDevicesWithOldKey().catch((e) => logger.error(`Push device clean-up failed: ${e}`));
   setInterval(() => {
     runPushWorker().catch((e) => logger.error(`Push worker error: ${e}`));
   }, intervalMs);
