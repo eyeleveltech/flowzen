@@ -26,6 +26,8 @@ import {
   ORG_DOCUMENT_SELECT,
 } from '../utils/documentSchemas.js';
 import { codeWord } from '../utils/codeWords.js';
+import { hasStartedBy } from '../utils/retainerMonths.js';
+import { defaultProjectId } from '../services/retainerProjects.js';
 
 export const invoicesRouter = Router();
 
@@ -227,7 +229,10 @@ invoicesRouter.get('/retainer-billing', requirePermission('money.figures'), asyn
   try {
     const orgId = req.user!.organizationId;
     // The studio's month, not the server's (decision 8).
-    const thisMonth = orgToday((await moneyClock(orgId)).timezone).slice(0, 7);
+    const today = orgToday((await moneyClock(orgId)).timezone);
+    const thisMonth = today.slice(0, 7);
+    // From the 25th, next month's proforma can go out early for a retainer billed in advance.
+    const early = earlyMonth(today);
     const asked = typeof req.query.month === 'string' ? req.query.month : '';
     const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : thisMonth;
     /*
@@ -246,6 +251,8 @@ invoicesRouter.get('/retainer-billing', requirePermission('money.figures'), asyn
             revenue: { gt: 0 },
             OR: [
               { month },
+              // Next month, opened early for its proforma: shown on this month's board.
+              ...(early && month === thisMonth ? [{ month: early, retainer: { billing: RetainerBilling.IN_ADVANCE } }] : []),
               {
                 month: { lt: month },
                 OR: [{ invoiceId: null }, { invoice: { is: { status: { notIn: [InvoiceStatus.PAID, InvoiceStatus.CANCELLED] } } } }],
@@ -334,6 +341,8 @@ invoicesRouter.get('/retainer-billing', requirePermission('money.figures'), asyn
           // On the board: before the month asked for. For one retainer: a
           // month that has passed and is still not paid.
           earlier: retainerId ? c.month < thisMonth && step !== 'DONE' && step !== 'NOT_YET' : c.month < month,
+          // A month that has not started yet, billed early (from the 25th).
+          ahead: c.month > thisMonth,
           retainerId: c.retainer.id,
           retainerStopped: c.retainer.status === 'STOPPED',
           companyId: c.retainer.company.id,
@@ -377,12 +386,53 @@ invoicesRouter.get('/retainer-billing', requirePermission('money.figures'), asyn
             (a.month < b.month ? -1 : 1) * (retainerId ? -1 : 1),
       );
 
+    /*
+     * Next month, early (from the 25th): each in-advance retainer that will be
+     * running then and has no card for it yet. Raising its proforma opens the
+     * month first (POST /retainer-billing/early), so nothing else sees the
+     * month before somebody actually bills it.
+     */
+    const canRaiseEarly =
+      early && (retainerId || month === thisMonth)
+        ? (
+            await prisma.retainer.findMany({
+              where: {
+                organizationId: orgId,
+                ...(retainerId ? { id: retainerId } : {}),
+                status: 'ACTIVE',
+                billing: RetainerBilling.IN_ADVANCE,
+                monthlyValue: { gt: 0 },
+                monthCards: { none: { month: early } },
+              },
+              orderBy: { company: { name: 'asc' } },
+              select: {
+                id: true,
+                startDate: true,
+                monthlyValue: true,
+                gstPercent: true,
+                company: { select: { id: true, name: true } },
+              },
+            })
+          )
+            .filter((r) => hasStartedBy(r.startDate, early))
+            .map((r) => ({
+              retainerId: r.id,
+              month: early,
+              companyId: r.company.id,
+              companyName: r.company.name,
+              fee: Number(r.monthlyValue),
+              gstPercent: r.gstPercent == null ? null : Number(r.gstPercent),
+            }))
+        : [];
+
     const count = (step: string) => rows.filter((r) => r.step === step).length;
     res.json({
       success: true,
       month,
       thisMonth,
       rows,
+      /** Next month's in-advance retainers whose proforma can go out early (from the 25th). */
+      canRaiseEarly,
       summary: {
         toRaise: count('PROFORMA'),
         awaitingInvoice: count('INVOICE'),
@@ -402,6 +452,111 @@ invoicesRouter.get('/retainer-billing', requirePermission('money.figures'), asyn
         feesNotInvoiced: rows.reduce((a, r) => a + ((r.step === 'PROFORMA' || r.step === 'INVOICE') && !r.invoice ? r.fee : 0), 0),
       },
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+/** From this day of the month, next month's proforma can be raised early. */
+export const EARLY_PROFORMA_FROM_DAY = 25;
+
+/** Next month ("2026-12") on or after the 25th of this one ("2026-11-30"); null before. */
+export function earlyMonth(today: string): string | null {
+  if (Number(today.slice(8, 10)) < EARLY_PROFORMA_FROM_DAY) return null;
+  const [y, m] = today.slice(0, 7).split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
+/**
+ * POST /api/invoices/retainer-billing/early { retainerId }: open next month's
+ * card early, so its proforma can go out before the 1st.
+ *
+ * Only from the 25th, only for a retainer billed in advance, running, with a
+ * fee, and started by then. The card is the same one the 1st-of-month roll
+ * would open (the roll then finds it there and leaves it alone), so the month
+ * is billed, costed and closed exactly as any other. Asking twice returns the
+ * card already there.
+ */
+invoicesRouter.post('/retainer-billing/early', requirePermission('money.figures'), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z.object({ retainerId: z.string().min(1) }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, error: 'Which retainer?' });
+      return;
+    }
+    const orgId = req.user!.organizationId;
+    const today = orgToday((await moneyClock(orgId)).timezone);
+    const month = earlyMonth(today);
+    if (!month) {
+      res.status(400).json({
+        success: false,
+        error: `Next month's proforma can be raised early from the ${EARLY_PROFORMA_FROM_DAY}th.`,
+      });
+      return;
+    }
+    const retainer = await prisma.retainer.findFirst({
+      where: { id: parsed.data.retainerId, organizationId: orgId },
+      select: {
+        id: true,
+        ownerId: true,
+        status: true,
+        billing: true,
+        startDate: true,
+        monthlyValue: true,
+        company: { select: { name: true } },
+      },
+    });
+    if (!retainer) {
+      res.status(404).json({ success: false, error: 'Retainer not found' });
+      return;
+    }
+    const refusal =
+      retainer.status !== 'ACTIVE'
+        ? 'This retainer is not running, so there is no next month to bill.'
+        : retainer.billing !== RetainerBilling.IN_ADVANCE
+          ? 'This retainer is billed after the month. Its proforma goes out once the month is over.'
+          : Number(retainer.monthlyValue) <= 0
+            ? 'This retainer has no monthly fee to bill.'
+            : !hasStartedBy(retainer.startDate, month)
+              ? 'This retainer has not started by then.'
+              : null;
+    if (refusal) {
+      res.status(400).json({ success: false, error: refusal });
+      return;
+    }
+
+    const find = () =>
+      prisma.monthCard.findUnique({
+        where: { retainerId_month: { retainerId: retainer.id, month } },
+        select: { id: true },
+      });
+    let monthCardId = (await find())?.id ?? null;
+    if (!monthCardId) {
+      try {
+        const card = await prisma.monthCard.create({
+          data: { retainerId: retainer.id, month, revenue: retainer.monthlyValue, status: 'OPEN' },
+          select: { id: true },
+        });
+        monthCardId = card.id;
+        await prisma.activity.create({
+          data: {
+            organizationId: orgId,
+            entityType: 'MonthCard',
+            entityId: card.id,
+            actorId: req.user!.userId,
+            verb: 'month_card_opened_early',
+            payload: { retainerId: retainer.id, month, companyName: retainer.company.name },
+          },
+        });
+        // Its default project, as the roll gives every new month.
+        await defaultProjectId(retainer);
+      } catch (e) {
+        // Opened by somebody else, or by the roll, a moment ago: use that one.
+        if ((e as { code?: string }).code !== 'P2002') throw e;
+        monthCardId = (await find())!.id;
+      }
+    }
+    res.json({ success: true, monthCardId, month });
   } catch (e) {
     next(e);
   }

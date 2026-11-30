@@ -18,7 +18,8 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
-import { api, ApiError, formatMoney, type RetainerBillingRow } from '@/lib/api-v2';
+import { api, ApiError, formatMoney, type EarlyProforma, type RetainerBillingRow } from '@/lib/api-v2';
+import { NewProformaModal } from '@/components/clients/NewProformaModal';
 import { useConfirmStore } from '@/stores/confirm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,8 +57,11 @@ export function RetainerBillingBoard() {
   const shown = data?.month ?? month;
   const rows = data?.rows ?? [];
   const earlier = rows.filter((r) => r.earlier);
-  const current = rows.filter((r) => !r.earlier);
-  const raisable = rows.filter((r) => r.step === 'PROFORMA');
+  const current = rows.filter((r) => !r.earlier && !r.ahead);
+  // Next month, billed early (from the 25th): its own group, and not in "Raise all".
+  const ahead = rows.filter((r) => r.ahead);
+  const canRaiseEarly = data?.canRaiseEarly ?? [];
+  const raisable = rows.filter((r) => r.step === 'PROFORMA' && !r.ahead);
 
   const changed = () => {
     void refetch();
@@ -172,7 +176,7 @@ export function RetainerBillingBoard() {
             <tbody className="divide-y divide-border">
               {isPending ? (
                 <TableRowsSkeleton cols={7} />
-              ) : rows.length === 0 ? (
+              ) : rows.length === 0 && canRaiseEarly.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-14 text-center text-sm text-secondary">
                     No retainer has a month in {shown ? monthLabel(shown) : 'this month'}.
@@ -187,6 +191,15 @@ export function RetainerBillingBoard() {
                   {earlier.length > 0 && current.length > 0 && <GroupHeading label={monthLabel(shown)} />}
                   {current.map((r) => (
                     <BoardRow key={r.monthCardId} r={r} onChanged={changed} />
+                  ))}
+                  {(ahead.length > 0 || canRaiseEarly.length > 0) && (
+                    <GroupHeading label={`${monthLabel((ahead[0] ?? canRaiseEarly[0]).month)} · billed in advance, early`} />
+                  )}
+                  {ahead.map((r) => (
+                    <BoardRow key={r.monthCardId} r={r} onChanged={changed} />
+                  ))}
+                  {canRaiseEarly.map((e) => (
+                    <EarlyRow key={e.retainerId} e={e} onChanged={changed} />
                   ))}
                 </>
               )}
@@ -214,6 +227,8 @@ export function RetainerBillingHistory({ retainerId, onChanged }: { retainerId: 
   });
   const rows = data?.rows ?? [];
   const summary = data?.summary;
+  // Next month, from the 25th, before anybody has opened it (Raise proforma opens it).
+  const canRaiseEarly = data?.canRaiseEarly ?? [];
 
   const changed = () => {
     void refetch();
@@ -259,14 +274,21 @@ export function RetainerBillingHistory({ retainerId, onChanged }: { retainerId: 
             <tbody className="divide-y divide-border">
               {isPending ? (
                 <TableRowsSkeleton cols={6} />
-              ) : rows.length === 0 ? (
+              ) : rows.length === 0 && canRaiseEarly.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-14 text-center text-sm text-secondary">
                     No months yet — the first one is created on the retainer's start date.
                   </td>
                 </tr>
               ) : (
-                rows.map((r) => <BoardRow key={r.monthCardId} r={r} onChanged={changed} showClient={false} />)
+                <>
+                  {canRaiseEarly.map((e) => (
+                    <EarlyRow key={e.retainerId} e={e} onChanged={changed} showClient={false} />
+                  ))}
+                  {rows.map((r) => (
+                    <BoardRow key={r.monthCardId} r={r} onChanged={changed} showClient={false} />
+                  ))}
+                </>
               )}
             </tbody>
           </table>
@@ -319,6 +341,7 @@ function BoardRow({
       <td className="whitespace-nowrap text-secondary">
         {monthLabel(r.month)}
         {r.earlier && <span className="block text-micro font-medium text-warning-ink">still owed</span>}
+        {r.ahead && <span className="block text-micro text-secondary">starts on the 1st</span>}
       </td>
       <td className="text-right tabular-nums text-primary">
         {money(r.fee)}
@@ -361,6 +384,87 @@ function BoardRow({
       </td>
       <td className="text-right">
         <BillingNext subject={r} onChanged={onChanged} />
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * Next month, billed early (from the 25th): a retainer billed in advance whose
+ * next month has not opened yet. Raise proforma opens that month — the same
+ * card the 1st would bring — and then the usual proforma form for it. Once
+ * opened it is an ordinary row above, with the usual next steps.
+ */
+function EarlyRow({ e, onChanged, showClient = true }: { e: EarlyProforma; onChanged: () => void; showClient?: boolean }) {
+  const [opening, setOpening] = useState(false);
+  const [monthCardId, setMonthCardId] = useState<string | null>(null);
+  const label = monthLabel(e.month);
+
+  const open = async () => {
+    setOpening(true);
+    try {
+      const res = await api.invoices.openEarly(e.retainerId);
+      setMonthCardId(res.monthCardId);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not open next month');
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <tr data-early={e.retainerId} className="transition-colors hover:bg-subtle">
+      {showClient && (
+        <td>
+          <Link href={`/companies/${e.companyId}?tab=MONEY`} className="font-medium text-primary underline-offset-2 hover:underline">
+            {e.companyName}
+          </Link>
+          <span className="block text-micro text-secondary">{BILLING_LABEL.IN_ADVANCE}</span>
+        </td>
+      )}
+      <td className="whitespace-nowrap text-secondary">
+        {label}
+        <span className="block text-micro text-secondary">starts on the 1st</span>
+      </td>
+      <td className="text-right tabular-nums text-primary">
+        {money(e.fee)}
+        <span className="block text-micro text-secondary">
+          {e.gstPercent == null ? 'GST not set' : e.gstPercent === 0 ? 'no GST' : `+${e.gstPercent}% GST`}
+        </span>
+      </td>
+      <td>
+        <span className="text-xs text-secondary">Not raised</span>
+      </td>
+      <td>
+        <span className="text-xs text-secondary">—</span>
+      </td>
+      <td className="text-right">
+        <span className="text-xs text-secondary">—</span>
+      </td>
+      <td className="text-right">
+        <Button size="sm" variant="secondary" icon={FileText} loading={opening} onClick={() => void open()}>
+          Raise proforma early
+        </Button>
+        {monthCardId && (
+          <NewProformaModal
+            companyId={e.companyId}
+            companyName={e.companyName}
+            source={{ type: 'MONTH_CARD', monthCardId, monthLabel: label }}
+            defaultAmount={e.fee}
+            defaultDescription={`Retainer fee — ${label}`}
+            defaultGstPercent={e.gstPercent}
+            onCancel={() => {
+              setMonthCardId(null);
+              // The month is open now: it shows above as a row, its proforma still to raise.
+              onChanged();
+            }}
+            onConfirm={() => {
+              // The form says "Proforma raised" itself.
+              setMonthCardId(null);
+              onChanged();
+            }}
+          />
+        )}
       </td>
     </tr>
   );

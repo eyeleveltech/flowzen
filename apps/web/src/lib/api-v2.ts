@@ -898,6 +898,8 @@ export interface RetainerBillingRow {
   month: string;
   /** Before the month asked for — still owed. */
   earlier: boolean;
+  /** A month that has not started yet, billed early (from the 25th). */
+  ahead?: boolean;
   retainerId: string;
   retainerStopped: boolean;
   companyId: string;
@@ -910,11 +912,24 @@ export interface RetainerBillingRow {
   step: BillingStep;
 }
 
+/** Next month's in-advance retainer whose proforma can go out early (from the 25th). */
+export interface EarlyProforma {
+  retainerId: string;
+  /** "2026-12" */
+  month: string;
+  companyId: string;
+  companyName: string;
+  fee: number;
+  gstPercent: number | null;
+}
+
 export interface RetainerBillingResponse {
   success: boolean;
   month: string;
   thisMonth: string;
   rows: RetainerBillingRow[];
+  /** From the 25th: next month's in-advance retainers with no proforma yet. */
+  canRaiseEarly?: EarlyProforma[];
   summary: {
     toRaise: number;
     awaitingInvoice: number;
@@ -2386,6 +2401,9 @@ export const api = {
       const qs = q.toString();
       return get<RetainerBillingResponse>(`/invoices/retainer-billing${qs ? `?${qs}` : ''}`);
     },
+    /** From the 25th: open next month for a retainer billed in advance, so its proforma can go out early. */
+    openEarly: (retainerId: string) =>
+      post<{ success: boolean; monthCardId: string; month: string }>('/invoices/retainer-billing/early', { retainerId }),
     /**
      * Retainer months carrying no invoice — the billing work list.
      *
