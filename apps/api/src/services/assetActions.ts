@@ -58,8 +58,10 @@ export const assetCreateSchema = z.object({
   serialNumber: z.string().optional().nullable(),
   condition: z.nativeEnum(AssetCondition).default(AssetCondition.GOOD),
   bookable: z.boolean().optional(),
-  purchasePrice: z.number().nonnegative(),
-  purchasedAt: z.string(),
+  // Both optional, like the import: kit somebody already has often has no
+  // bill to hand. No price is ₹0; no date is today.
+  purchasePrice: z.number().nonnegative().default(0),
+  purchasedAt: z.string().optional().nullable(),
   vendor: z.string().optional().nullable(),
   invoiceNumber: z.string().optional().nullable(),
   usefulLifeMonths: z.number().int().positive().optional(),
@@ -85,7 +87,7 @@ export type AssetCreateInput = z.infer<typeof assetCreateSchema>;
  * that ends up missing it.
  */
 export async function createAsset(organizationId: string, actorId: string, d: AssetCreateInput) {
-  const purchasedAt = asDate(d.purchasedAt);
+  const purchasedAt = d.purchasedAt ? asDate(d.purchasedAt) : new Date(new Date().toISOString().slice(0, 10));
   if (!purchasedAt) throw new AssetActionError('Give a valid purchase date', 400);
 
   const warnings: string[] = [];
@@ -105,7 +107,8 @@ export async function createAsset(organizationId: string, actorId: string, d: As
 
       // Raise the CAPITAL cost here so the amount is typed once and the
       // register and the P&L can never disagree about what was paid.
-      if (!costId && d.createCost) {
+      // Nothing paid, nothing to raise: a ₹0 CAPITAL row is only noise in Money.
+      if (!costId && d.createCost && d.purchasePrice > 0) {
         const cost = await tx.cost.create({
           data: {
             organizationId,

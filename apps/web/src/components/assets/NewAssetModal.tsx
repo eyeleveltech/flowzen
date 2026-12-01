@@ -28,6 +28,7 @@ import { Modal, ScrollingModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Field, FieldSelect, FieldCheckbox } from '@/components/ui/field';
 import { ErrorNote, Note } from '@/components/ui/empty-state';
+import { personOptions } from '@/lib/people';
 import {
   ASSET_BOOKABLE_BY_DEFAULT,
   ASSET_USEFUL_LIFE,
@@ -84,6 +85,8 @@ export function NewAssetModal({
   const [billUrl, setBillUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [createCost, setCreateCost] = useState(true);
+  const [heldById, setHeldById] = useState('');
+  const [team, setTeam] = useState<{ id: string; name: string; dept: string }[]>([]);
 
   const [tag, setTag] = useState('');
   const [saving, setSaving] = useState(false);
@@ -107,7 +110,15 @@ export function NewAssetModal({
     setBillUrl('');
     setNotes(prefill?.notes ?? '');
     setCreateCost(true);
+    setHeldById('');
     setError(null);
+    // "Held by" only when entering kit here: a person's report already goes to them.
+    if (!save) {
+      void api.team
+        .members()
+        .then((res) => setTeam(res.members))
+        .catch(() => {});
+    }
     setWarnings([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only; the prefill is read then.
   }, [open]);
@@ -134,7 +145,7 @@ export function NewAssetModal({
   }, [open, category]);
 
   const price = Number(purchasePrice) || 0;
-  const canSave = Boolean(name.trim()) && Boolean(category) && price >= 0 && Boolean(purchasedAt);
+  const canSave = Boolean(name.trim()) && Boolean(category) && price >= 0;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +162,7 @@ export function NewAssetModal({
         condition,
         bookable,
         purchasePrice: price,
-        purchasedAt,
+        purchasedAt: purchasedAt || null,
         vendor: vendor.trim() || null,
         invoiceNumber: invoiceNumber.trim() || null,
         usefulLifeMonths: Number(usefulLifeMonths) || undefined,
@@ -161,6 +172,7 @@ export function NewAssetModal({
         notes: notes.trim() || null,
         photoUrl: prefill?.photoUrl || null,
         createCost,
+        ...(save ? {} : { heldById: heldById || null }),
       };
       const res = save ? await save(body) : await api.assets.create(body);
       // A duplicate serial is a warning, not a refusal — two identical bodies
@@ -229,9 +241,19 @@ export function NewAssetModal({
             />
           </div>
 
+          {!save && (
+            <FieldSelect
+              label="Held by"
+              value={heldById}
+              onChange={setHeldById}
+              options={[{ value: '', label: 'Nobody — it stays in stock' }, ...personOptions(team)]}
+              hint="Who has it now. They will see it under My kit."
+            />
+          )}
+
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="What it cost" type="number" value={purchasePrice} onChange={setPurchasePrice} required />
-            <Field label="Bought on" type="date" value={purchasedAt} onChange={setPurchasedAt} required />
+            <Field label="What it cost" type="number" value={purchasePrice} onChange={setPurchasePrice} hint="Leave blank if not known" />
+            <Field label="Bought on" type="date" value={purchasedAt} onChange={setPurchasedAt} hint="Blank means today" />
             <Field label="From" value={vendor} onChange={setVendor} placeholder="Foto Centre" />
             <Field label="Their invoice number" value={invoiceNumber} onChange={setInvoiceNumber} />
             <Field

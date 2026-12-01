@@ -218,9 +218,16 @@ describe('POST /api/assets/requests/:id/accept', () => {
     expect(actions.assignAsset).toHaveBeenCalledWith(expect.objectContaining({ assetId: 'a-new', userId: 'u-emp' }));
   });
 
-  it('refuses to add one without a price and date (the normal create rules)', async () => {
+  it('adds one without a price or date: ₹0, and the date is left to the create (today)', async () => {
     p.assetRequest.findFirst.mockResolvedValue(REQUEST());
     const res = await request(app).post('/api/assets/requests/r-1/accept').set(...manager()).send({ create: { name: 'X', category: 'LAPTOP' } });
+    expect(res.status).toBe(200);
+    expect(actions.createAsset).toHaveBeenCalledWith(ORG, 'u-mgr', expect.objectContaining({ name: 'X', purchasePrice: 0 }));
+  });
+
+  it('still refuses one without a name (the normal create rules)', async () => {
+    p.assetRequest.findFirst.mockResolvedValue(REQUEST());
+    const res = await request(app).post('/api/assets/requests/r-1/accept').set(...manager()).send({ create: { name: '', category: 'LAPTOP' } });
     expect(res.status).toBe(400);
     expect(actions.createAsset).not.toHaveBeenCalled();
   });

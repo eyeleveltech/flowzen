@@ -57,7 +57,12 @@ type Person = { id: string; name: string; dept?: string | null; preset?: string 
 
 export function AccessModal({ person, onClose, onSaved }: { person: Person; onClose: () => void; onSaved: () => void }) {
   const [preset, setPreset] = useState((person.preset as RolePreset) || 'EMPLOYEE');
-  const [extra, setExtra] = useState<Set<PermissionKey>>(new Set((person.permissions ?? []) as PermissionKey[]));
+  // Only switches this screen knows: an old name still stored on someone (the
+  // first account was created with 'cost.approve' and 'forecast.view') would be
+  // sent back on save and refused by the server.
+  const [extra, setExtra] = useState<Set<PermissionKey>>(
+    () => new Set((person.permissions ?? []).filter((k): k is PermissionKey => PERMS.some((p) => p.key === k))),
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

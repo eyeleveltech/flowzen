@@ -170,8 +170,6 @@ authRouter.post('/register', authLimiter, async (req, res: Response, next) => {
           'company.write',
           'money.figures',
           'cost.enter',
-          'cost.approve',
-          'forecast.view',
           'setup.admin',
         ],
         active: true,

@@ -708,15 +708,30 @@ assetsRouter.post(
   requirePermission('asset.manage'),
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-      const parsed = assetCreateSchema.safeParse(req.body);
+      const parsed = assetCreateSchema.extend({ heldById: z.string().optional().nullable() }).safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const { created, warnings } = await createAsset(req.user!.organizationId, req.user!.userId, parsed.data);
+      const { heldById, ...input } = parsed.data;
+      const orgId = req.user!.organizationId;
+      const { created, warnings } = await createAsset(orgId, req.user!.userId, input);
+      let asset = created;
+      // "Held by": handed over through the same path as the Assign button (as
+      // the import does), so status, holder and custody history agree from the
+      // first day. If that fails the kit still exists, in stock, and says why.
+      if (heldById) {
+        try {
+          await assignAsset({ organizationId: orgId, actorId: req.user!.userId, assetId: created.id, userId: heldById });
+          asset = await prisma.asset.findUniqueOrThrow({ where: { id: created.id }, include: { currentHolder: holderSelect } });
+        } catch (err) {
+          if (!(err instanceof MovementConflict)) throw err;
+          warnings.push(`Added as ${created.tag}, but not handed over: ${err.message}`);
+        }
+      }
       res.status(201).json({
         success: true,
-        data: present(created, hasPermission(req.user!, 'money.figures')),
+        data: present(asset, hasPermission(req.user!, 'money.figures')),
         warnings,
       });
     } catch (e) {
