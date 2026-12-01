@@ -26,12 +26,15 @@ export function HeldAssets({
   userId,
   title = "What I'm holding",
   emptyHint,
+  myKitLink = false,
 }: {
   userId: string;
   /** "What I'm holding" on /profile; "Equipment" on somebody else's record. */
   title?: string;
   /** Shown instead of nothing when the caller wants the card to stay put. */
   emptyHint?: string;
+  /** Your own profile: a "My kit (3)" link to the Assets tab where you report on it. */
+  myKitLink?: boolean;
 }) {
   const [assets, setAssets] = useState<HeldAsset[] | null>(null);
 
@@ -61,10 +64,16 @@ export function HeldAssets({
     <Card padding="none">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <span className="eyebrow">
-          {assets.length} item{assets.length === 1 ? '' : 's'}
-          {overdue > 0 ? ` · ${overdue} late` : ''}
-        </span>
+        {myKitLink ? (
+          <Link href="/assets?tab=mine" className="text-xs font-medium text-primary underline underline-offset-2" data-testid="my-kit-link">
+            My kit ({assets.length}){overdue > 0 ? ` · ${overdue} late` : ''}
+          </Link>
+        ) : (
+          <span className="eyebrow">
+            {assets.length} item{assets.length === 1 ? '' : 's'}
+            {overdue > 0 ? ` · ${overdue} late` : ''}
+          </span>
+        )}
       </CardHeader>
       <CardBody>
         {assets.length === 0 ? (

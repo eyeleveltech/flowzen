@@ -25,8 +25,8 @@ enum RolePreset {
 }
 
 model Organization {
-  id                 String   @id @default(cuid())
-  name               String
+  id                    String   @id @default(cuid())
+  name                  String
   /// Which model provider Zen asks: GEMINI, OPENAI, ANTHROPIC or
   /// OPENAI_COMPATIBLE.
   ///
@@ -34,7 +34,7 @@ model Organization {
   /// providers lives in `services/ai`, and making it an enum would mean a
   /// migration every time one is added. `providerFor` falls back to Gemini for
   /// a value it does not know, so a bad row degrades rather than 500s.
-  aiProvider         String   @default("GEMINI")
+  aiProvider            String   @default("GEMINI")
   /// The key Zen answers with.
   ///
   /// On the organisation rather than in the environment so it can be changed
@@ -42,39 +42,42 @@ model Organization {
   /// `/config` never returns it and never has to, because the browser only
   /// needs to know whether one is set and the model is only ever called
   /// server-side. A key that reaches a browser is a key on every laptop.
-  aiApiKey           String?
+  aiApiKey              String?
   /// Which model to ask. Here rather than compiled in, so a newer one can be
   /// switched to without a deploy.
-  aiModel            String   @default("gemini-2.5-flash")
+  aiModel               String   @default("gemini-2.5-flash")
   /// Where to send it, for a provider that has no fixed home.
   ///
   /// Null for the three named providers, which know their own endpoints. Set
   /// for OPENAI_COMPATIBLE, where the whole point is that the person chooses —
   /// OpenRouter, Groq, a local server.
-  aiBaseUrl          String?
-  proformaPrefix     String   @default("EL/PI")
-  financialYearStart Int      @default(4) // April = 4
-  timezone           String   @default("Asia/Kolkata")
-  currency           String   @default("INR")
-  workingHoursStart  String   @default("10:00")
-  workingHoursEnd    String   @default("19:00")
-  workingDays        Int[]    @default([1, 2, 3, 4, 5, 6]) // Mon-Sat (0=Sun)
+  aiBaseUrl             String?
+  proformaPrefix        String   @default("EL/PI")
+  financialYearStart    Int      @default(4) // April = 4
+  timezone              String   @default("Asia/Kolkata")
+  currency              String   @default("INR")
+  workingHoursStart     String   @default("10:00")
+  workingHoursEnd       String   @default("19:00")
+  workingDays           Int[]    @default([1, 2, 3, 4, 5, 6]) // Mon-Sat (0=Sun)
   /// §14 — "Sundays and public holidays excluded". `workingDays` handled the
   /// Sundays; nothing handled the holidays, so Pongal and Diwali counted as
   /// working time and every elapsed figure was overstated. ISO "YYYY-MM-DD"
   /// dates, because a public holiday is a specific day, not a weekday rule.
-  holidays           String[] @default([])
+  holidays              String[] @default([])
+  /// The kit stock check (assets self-service plan): every N months, on the
+  /// first working day, holders confirm what they still have. 0 = off.
+  assetCheckMonths      Int      @default(3)
   /// Settings → Integrations: lets people connect Google Calendar. Off until
   /// an admin turns it on, and only offered when the server has Google keys.
-  googleCalendarEnabled Boolean @default(false)
+  googleCalendarEnabled Boolean  @default(false)
   /// Settings → Integrations: phone notifications (Web Push). Off until an
   /// admin turns it on, and only offered when the server has VAPID keys. Off
   /// means nothing is sent and the Profile card is hidden.
-  pushEnabled        Boolean  @default(false)
+  pushEnabled           Boolean  @default(false)
   /// Settings → API: "Allow API keys" (API Plan 1). Off by default, and off
   /// refuses every key at once — the keys themselves are kept, so switching
   /// it back on needs nothing re-issued.
-  apiEnabled         Boolean  @default(false)
+  apiEnabled            Boolean  @default(false)
 
   // Organisation identity — Settings' own "Organisation" tab has always
   // collected these; there was nowhere real for them to land.
@@ -125,10 +128,10 @@ model Organization {
   /// removed once it turned out not to work. It held an empty proposal that
   /// adding a company created by itself, which no quote lay behind, which
   /// could not be advanced, and which had to be deleted by hand.
-  stageProbProposalSent     Int      @default(30)
-  stageProbInNegotiation    Int      @default(60)
-  stageProbProformaIssued   Int      @default(85)
-  stageProbVerbalYes        Int      @default(90)
+  stageProbProposalSent   Int @default(30)
+  stageProbInNegotiation  Int @default(60)
+  stageProbProformaIssued Int @default(85)
+  stageProbVerbalYes      Int @default(90)
 
   /// When a deal or a lead counts as "going stale": its last touch is more
   /// than this many days ago. Deals: the board's "Going stale" count and the
@@ -217,6 +220,7 @@ model Organization {
   externalBusyBlocks         ExternalBusyBlock[]
   usageDays                  UsageDay[]
   feedback                   Feedback[]
+  assetRequests              AssetRequest[]
   weeklyBriefs               WeeklyBrief[]
   departmentRecords          Department[]
   pushSubscriptions          PushSubscription[]
@@ -237,130 +241,132 @@ model Organization {
 }
 
 model User {
-  id                   String     @id @default(cuid())
-  organizationId       String
-  name                 String
-  email                String     @unique
-  passwordHash         String
+  id                     String                  @id @default(cuid())
+  organizationId         String
+  name                   String
+  email                  String                  @unique
+  passwordHash           String
   /// Their MAIN department. Null only for somebody not yet placed, who shows
   /// under "No department" in Settings → Departments. Other departments they
   /// also work in are `extraDepartments` (Departments Plan 5); a person is "in"
   /// a department if it is either — ask `inDepartments` (services/departmentMembership.ts).
-  departmentId         String?
-  department           Department?  @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  departmentId           String?
+  department             Department?             @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
   /// "Also works in" (Departments Plan 5): extra departments only, never the main one.
-  extraDepartments     UserDepartment[]
-  healthSet            MonthCard[]             @relation("MonthCardHealthSetBy")
+  extraDepartments       UserDepartment[]
+  healthSet              MonthCard[]             @relation("MonthCardHealthSetBy")
   deliverableAdjustments DeliverableAdjustment[] @relation("DeliverableAdjustmentBy")
   /// The departments this person heads. Being a head is the department's
   /// `headId`; what they may DO is still their preset.
-  headOf               Department[] @relation("DepartmentHead")
+  headOf                 Department[]            @relation("DepartmentHead")
   /// Own-account detail, editable only from /profile. Nobody promotes
   /// themselves, so `preset` is deliberately absent from that screen — these
   /// two are the whole of what a person may change about their own record.
-  designation          String?
-  phone                String?
+  designation            String?
+  phone                  String?
   /// When they hid My Work's Getting started card (Ease Plan 2). Null = shown
   /// until every step is done; Profile can show it again.
   gettingStartedHiddenAt DateTime?
   /// Their own menu (Ease Plan 3): sidebar hrefs pinned to the top, in the order
   /// pinned, and hrefs hidden into "Hidden (n)". Never grants access: only items
   /// they can see now are kept or shown.
-  navPinned            String[]   @default([])
-  navHidden            String[]   @default([])
-  monthlyCost          Decimal    @db.Decimal(12, 2) // CTC/month · setup.admin access only
-  preset               RolePreset @default(EMPLOYEE)
-  permissions          String[] // Array of permission keys overriding preset
-  active               Boolean    @default(true)
+  navPinned              String[]                @default([])
+  navHidden              String[]                @default([])
+  monthlyCost            Decimal                 @db.Decimal(12, 2) // CTC/month · setup.admin access only
+  preset                 RolePreset              @default(EMPLOYEE)
+  permissions            String[] // Array of permission keys overriding preset
+  active                 Boolean                 @default(true)
   /// Set on invite, cleared once accepted. `active: false` between the two
   /// is what keeps an invited-not-yet-accepted person out of assignee
   /// pickers and off the team roster without a third status enum.
-  inviteToken          String?    @unique
-  inviteTokenExpiresAt DateTime?
+  inviteToken            String?                 @unique
+  inviteTokenExpiresAt   DateTime?
   /// Taken off the Team page's "Not signed in" list: an invitation cancelled,
   /// or somebody switched off for good. The row stays — their name is on
   /// tasks, costs and history — but no list of people shows it. Inviting the
   /// same email again brings the row back as a fresh invitation.
-  removedAt            DateTime?
+  removedAt              DateTime?
   /// A one-hour link an admin hands over when somebody is locked out. Separate
   /// from inviteToken so issuing one cannot cancel a pending invitation.
-  resetToken           String?    @unique
-  resetTokenExpiresAt  DateTime?
+  resetToken             String?                 @unique
+  resetTokenExpiresAt    DateTime?
   /// Tokens issued before this instant are refused (middleware/auth.ts).
   /// Sessions are stateless JWTs, so this is the only way a password change
   /// can do what /profile promises it does — end every OTHER session too.
   /// Null means "nothing has ever invalidated this account's sessions".
-  sessionsValidFrom    DateTime?
+  sessionsValidFrom      DateTime?
   /// "Working on now" (Team plan 1): the one task this person says they are
   /// on. Only they set it; it clears itself when the task is finished,
   /// cancelled, put on hold or deleted. No time is kept.
   ///
   /// Not unique: three people sharing a task can all be on it now.
-  focusTaskId          String?
-  focusTask            Task?      @relation("UserFocusTask", fields: [focusTaskId], references: [id], onDelete: SetNull)
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
+  focusTaskId            String?
+  focusTask              Task?                   @relation("UserFocusTask", fields: [focusTaskId], references: [id], onDelete: SetNull)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
-  organization         Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  ownedCompanies       Company[]                   @relation("CompanyOwner")
-  retainerProjects     RetainerProject[]           @relation("RetainerProjectOwner")
-  internalProjects     InternalProject[]           @relation("InternalProjectOwner")
-  ownedProposals       Proposal[]                  @relation("ProposalOwner")
-  ownedOutreach        OutreachEntry[]             @relation("OutreachOwner")
-  ownedRetainers       Retainer[]                  @relation("RetainerOwner")
-  ownedProjects        Project[]                   @relation("ProjectOwner")
-  zenConversations     ZenConversation[]           @relation("ZenConversations")
-  zenMemories          ZenMemory[]                 @relation("ZenMemories")
-  assignedTasks        Task[]                      @relation("TaskAssignee")
-  createdTasks         Task[]                      @relation("TaskCreator")
-  handedOutTasks       Task[]                      @relation("TaskAssignedBy")
-  reviewingTasks       Task[]                      @relation("TaskReviewer")
-  taskAssignments      TaskAssignee[]              @relation("TaskAssignments")
-  enteredCosts         Cost[]                      @relation("CostEnteredBy")
-  storedFiles          StoredFile[]                @relation("StoredFileCreatedBy")
-  subscriptionInvoices SubscriptionInvoice[]       @relation("SubscriptionInvoiceCreatedBy")
-  credentialsCreated   Credential[]                @relation("CredentialCreatedBy")
-  credentialsUpdated   Credential[]                @relation("CredentialUpdatedBy")
-  credentialsDeleted   Credential[]                @relation("CredentialDeletedBy")
-  credentialLogs       CredentialLog[]
-  allocations          PeopleAllocation[]          @relation("UserAllocations")
-  confirmedAllocations PeopleAllocation[]          @relation("AllocationConfirmedBy")
-  acknowledgedAlerts   Alert[]                     @relation("AlertAcknowledgedBy")
-  alertReads           AlertRead[]
-  activities           Activity[]                  @relation("ActorActivity")
-  heldAssets           Asset[]                     @relation("AssetHolder")
-  assetMovements       AssetMovement[]             @relation("AssetMovementHolder")
-  issuedMovements      AssetMovement[]             @relation("AssetMovementIssuer")
-  receivedMovements    AssetMovement[]             @relation("AssetMovementReceiver")
-  createdMaintenance   AssetMaintenance[]          @relation("MaintenanceCreator")
-  submittedReviews     TaskReview[]                @relation("TaskReviewSubmittedBy")
-  decidedReviews       TaskReview[]                @relation("TaskReviewDecidedBy")
-  approverFor          TaskApprover[]              @relation("TaskApproverFor")
-  escalationFor        ApprovalEscalationContact[] @relation("ApprovalEscalationFor")
-  reviewNotes          TaskReviewNote[]            @relation("TaskReviewNoteAuthor")
-  taskRepeatsCreated   TaskRepeat[]                @relation("TaskRepeatCreatedBy")
-  calendarEventsCreated CalendarEvent[]         @relation("CalendarEventCreatedBy")
-  calendarEventsOn     CalendarEventAttendee[]
-  assetReservationsMade AssetReservation[]      @relation("AssetReservationCreatedBy")
-  googleCalendarConnection GoogleCalendarConnection?
-  externalBusyBlocks   ExternalBusyBlock[]
-  googleEventLinks     GoogleEventLink[]
-  usageDays                UsageDay[]
-  feedbackSent             Feedback[] @relation("FeedbackFrom")
-  feedbackHandled          Feedback[] @relation("FeedbackHandledBy")
-  pushSubscriptions        PushSubscription[]
-  notificationPreference   NotificationPreference?
-  pushOutbox               PushOutbox[]
-  proposalDocumentsCreated   ProposalDocument[]   @relation("ProposalDocumentCreatedBy")
-  proposalDocumentsFinalised ProposalDocument[]   @relation("ProposalDocumentFinalisedBy")
-  proposalFloorOverrides     ProposalDocument[]   @relation("ProposalDocumentFloorOverrideBy")
-  proposalReviewsRequested   ProposalDocument[]   @relation("ProposalDocumentReviewRequestedBy")
-  serviceCatalogEdits        ServiceCatalogItem[] @relation("ServiceCatalogUpdatedBy")
-  clientRatesApproved        ClientRate[]         @relation("ClientRateApprovedBy")
-  apiKeysCreated             ApiKey[]             @relation("ApiKeyCreatedBy")
-  apiKeysRevoked             ApiKey[]             @relation("ApiKeyRevokedBy")
-  oauthGrants                OAuthGrant[]         @relation("OAuthGrantUser")
-  oauthGrantsRevoked         OAuthGrant[]         @relation("OAuthGrantRevokedBy")
+  organization               Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  ownedCompanies             Company[]                   @relation("CompanyOwner")
+  retainerProjects           RetainerProject[]           @relation("RetainerProjectOwner")
+  internalProjects           InternalProject[]           @relation("InternalProjectOwner")
+  ownedProposals             Proposal[]                  @relation("ProposalOwner")
+  ownedOutreach              OutreachEntry[]             @relation("OutreachOwner")
+  ownedRetainers             Retainer[]                  @relation("RetainerOwner")
+  ownedProjects              Project[]                   @relation("ProjectOwner")
+  zenConversations           ZenConversation[]           @relation("ZenConversations")
+  zenMemories                ZenMemory[]                 @relation("ZenMemories")
+  assignedTasks              Task[]                      @relation("TaskAssignee")
+  createdTasks               Task[]                      @relation("TaskCreator")
+  handedOutTasks             Task[]                      @relation("TaskAssignedBy")
+  reviewingTasks             Task[]                      @relation("TaskReviewer")
+  taskAssignments            TaskAssignee[]              @relation("TaskAssignments")
+  enteredCosts               Cost[]                      @relation("CostEnteredBy")
+  storedFiles                StoredFile[]                @relation("StoredFileCreatedBy")
+  subscriptionInvoices       SubscriptionInvoice[]       @relation("SubscriptionInvoiceCreatedBy")
+  credentialsCreated         Credential[]                @relation("CredentialCreatedBy")
+  credentialsUpdated         Credential[]                @relation("CredentialUpdatedBy")
+  credentialsDeleted         Credential[]                @relation("CredentialDeletedBy")
+  credentialLogs             CredentialLog[]
+  allocations                PeopleAllocation[]          @relation("UserAllocations")
+  confirmedAllocations       PeopleAllocation[]          @relation("AllocationConfirmedBy")
+  acknowledgedAlerts         Alert[]                     @relation("AlertAcknowledgedBy")
+  alertReads                 AlertRead[]
+  activities                 Activity[]                  @relation("ActorActivity")
+  heldAssets                 Asset[]                     @relation("AssetHolder")
+  assetMovements             AssetMovement[]             @relation("AssetMovementHolder")
+  issuedMovements            AssetMovement[]             @relation("AssetMovementIssuer")
+  receivedMovements          AssetMovement[]             @relation("AssetMovementReceiver")
+  createdMaintenance         AssetMaintenance[]          @relation("MaintenanceCreator")
+  submittedReviews           TaskReview[]                @relation("TaskReviewSubmittedBy")
+  decidedReviews             TaskReview[]                @relation("TaskReviewDecidedBy")
+  approverFor                TaskApprover[]              @relation("TaskApproverFor")
+  escalationFor              ApprovalEscalationContact[] @relation("ApprovalEscalationFor")
+  reviewNotes                TaskReviewNote[]            @relation("TaskReviewNoteAuthor")
+  taskRepeatsCreated         TaskRepeat[]                @relation("TaskRepeatCreatedBy")
+  calendarEventsCreated      CalendarEvent[]             @relation("CalendarEventCreatedBy")
+  calendarEventsOn           CalendarEventAttendee[]
+  assetReservationsMade      AssetReservation[]          @relation("AssetReservationCreatedBy")
+  googleCalendarConnection   GoogleCalendarConnection?
+  externalBusyBlocks         ExternalBusyBlock[]
+  googleEventLinks           GoogleEventLink[]
+  usageDays                  UsageDay[]
+  feedbackSent               Feedback[]                  @relation("FeedbackFrom")
+  feedbackHandled            Feedback[]                  @relation("FeedbackHandledBy")
+  assetRequests              AssetRequest[]              @relation("AssetRequestFrom")
+  assetRequestsHandled       AssetRequest[]              @relation("AssetRequestHandledBy")
+  pushSubscriptions          PushSubscription[]
+  notificationPreference     NotificationPreference?
+  pushOutbox                 PushOutbox[]
+  proposalDocumentsCreated   ProposalDocument[]          @relation("ProposalDocumentCreatedBy")
+  proposalDocumentsFinalised ProposalDocument[]          @relation("ProposalDocumentFinalisedBy")
+  proposalFloorOverrides     ProposalDocument[]          @relation("ProposalDocumentFloorOverrideBy")
+  proposalReviewsRequested   ProposalDocument[]          @relation("ProposalDocumentReviewRequestedBy")
+  serviceCatalogEdits        ServiceCatalogItem[]        @relation("ServiceCatalogUpdatedBy")
+  clientRatesApproved        ClientRate[]                @relation("ClientRateApprovedBy")
+  apiKeysCreated             ApiKey[]                    @relation("ApiKeyCreatedBy")
+  apiKeysRevoked             ApiKey[]                    @relation("ApiKeyRevokedBy")
+  oauthGrants                OAuthGrant[]                @relation("OAuthGrantUser")
+  oauthGrantsRevoked         OAuthGrant[]                @relation("OAuthGrantRevokedBy")
 
   @@index([organizationId, active])
   @@index([focusTaskId])
@@ -407,22 +413,22 @@ model Company {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  owner         User?          @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  people        Person[]
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner          User?           @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  people         Person[]
   /// The client's logins (Logins plan). Removing the company keeps them, under "No client".
-  credentials   Credential[]
-  proposals     Proposal[]
-  proformas     Proforma[]
-  retainers     Retainer[]
-  projects      Project[]
-  invoices      Invoice[]
-  outreachEntry OutreachEntry? @relation("PromotedCompany")
+  credentials    Credential[]
+  proposals      Proposal[]
+  proformas      Proforma[]
+  retainers      Retainer[]
+  projects       Project[]
+  invoices       Invoice[]
+  outreachEntry  OutreachEntry?  @relation("PromotedCompany")
   /// Tasks ABOUT this client that are not work on their retainer or project
   /// — chasing them, mostly. See `Task.companyId`.
-  tasks         Task[]         @relation("CompanyTasks")
+  tasks          Task[]          @relation("CompanyTasks")
   calendarEvents CalendarEvent[]
-  clientRates   ClientRate[]
+  clientRates    ClientRate[]
 
   @@unique([organizationId, name])
   @@index([organizationId, status])
@@ -448,7 +454,7 @@ model Person {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   calendarEvents CalendarEventContact[]
 
   @@index([companyId, active])
@@ -607,11 +613,11 @@ model Proposal {
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  owner        User              @relation("ProposalOwner", fields: [ownerId], references: [id])
-  wonVersion   ProposalVersion?  @relation("WonVersion", fields: [wonVersionId], references: [id])
-  versions     ProposalVersion[] @relation("ProposalVersions")
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owner        User               @relation("ProposalOwner", fields: [ownerId], references: [id])
+  wonVersion   ProposalVersion?   @relation("WonVersion", fields: [wonVersionId], references: [id])
+  versions     ProposalVersion[]  @relation("ProposalVersions")
   /// The proposal documents written for this deal (AI Proposal Builder,
   /// phase 1) — drafts and finals, v1, v2… What was actually SENT is still a
   /// ProposalVersion: "Mark as sent" records one from a final document.
@@ -637,8 +643,8 @@ model ProposalVersion {
   fileUrl      String?
   createdAt    DateTime @default(now())
 
-  proposal   Proposal  @relation("ProposalVersions", fields: [proposalId], references: [id], onDelete: Cascade)
-  winningFor Proposal? @relation("WonVersion")
+  proposal   Proposal          @relation("ProposalVersions", fields: [proposalId], references: [id], onDelete: Cascade)
+  winningFor Proposal?         @relation("WonVersion")
   /// The proposal document this version was sent from, when it was.
   sentFrom   ProposalDocument? @relation("DocumentSentAs")
 
@@ -732,15 +738,15 @@ model ProposalDocument {
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
-  proposal        Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  basedOn         ProposalDocument?  @relation("ProposalDocumentCopies", fields: [basedOnId], references: [id], onDelete: SetNull)
-  copies          ProposalDocument[] @relation("ProposalDocumentCopies")
-  createdBy       User?              @relation("ProposalDocumentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  finalisedBy     User?              @relation("ProposalDocumentFinalisedBy", fields: [finalisedById], references: [id], onDelete: SetNull)
-  floorOverrideBy User?              @relation("ProposalDocumentFloorOverrideBy", fields: [floorOverrideById], references: [id], onDelete: SetNull)
-  reviewRequestedBy User?            @relation("ProposalDocumentReviewRequestedBy", fields: [reviewRequestedById], references: [id], onDelete: SetNull)
-  sentVersion     ProposalVersion?   @relation("DocumentSentAs", fields: [sentVersionId], references: [id], onDelete: SetNull)
-  lineItems       ProposalLineItem[]
+  proposal          Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  basedOn           ProposalDocument?  @relation("ProposalDocumentCopies", fields: [basedOnId], references: [id], onDelete: SetNull)
+  copies            ProposalDocument[] @relation("ProposalDocumentCopies")
+  createdBy         User?              @relation("ProposalDocumentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  finalisedBy       User?              @relation("ProposalDocumentFinalisedBy", fields: [finalisedById], references: [id], onDelete: SetNull)
+  floorOverrideBy   User?              @relation("ProposalDocumentFloorOverrideBy", fields: [floorOverrideById], references: [id], onDelete: SetNull)
+  reviewRequestedBy User?              @relation("ProposalDocumentReviewRequestedBy", fields: [reviewRequestedById], references: [id], onDelete: SetNull)
+  sentVersion       ProposalVersion?   @relation("DocumentSentAs", fields: [sentVersionId], references: [id], onDelete: SetNull)
+  lineItems         ProposalLineItem[]
 
   @@unique([proposalId, n])
   @@map("proposal_documents")
@@ -1010,14 +1016,14 @@ model Retainer {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  owner        User              @relation("RetainerOwner", fields: [ownerId], references: [id])
-  monthCards   MonthCard[]
-  projects     RetainerProject[]
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  company        Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owner          User                  @relation("RetainerOwner", fields: [ownerId], references: [id])
+  monthCards     MonthCard[]
+  projects       RetainerProject[]
   calendarEvents CalendarEvent[]
   /// What the client is promised each month ("Posts 12, Reels 4").
-  deliverables RetainerDeliverable[]
+  deliverables   RetainerDeliverable[]
 
   /// One retainer per deal — see the note on Project.
   @@unique([sourceProposalId])
@@ -1133,31 +1139,31 @@ enum MonthCardStatus {
 }
 
 model MonthCard {
-  id         String          @id @default(cuid())
-  retainerId String
-  month      String // "YYYY-MM"
-  revenue    Decimal         @db.Decimal(12, 2)
-  status     MonthCardStatus @default(OPEN)
-  invoiceId  String?         @unique
-  closedAt   DateTime?
+  id            String          @id @default(cuid())
+  retainerId    String
+  month         String // "YYYY-MM"
+  revenue       Decimal         @db.Decimal(12, 2)
+  status        MonthCardStatus @default(OPEN)
+  invoiceId     String?         @unique
+  closedAt      DateTime?
   /// How the client is this month — Green, Amber or Red — with an optional
   /// one-line note, and who set it when. Null until somebody says.
   health        ClientHealth?
   healthNote    String?
   healthSetById String?
   healthSetAt   DateTime?
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
-  retainer       Retainer           @relation(fields: [retainerId], references: [id], onDelete: Cascade)
-  invoice        Invoice?           @relation(fields: [invoiceId], references: [id])
-  healthSetBy    User?              @relation("MonthCardHealthSetBy", fields: [healthSetById], references: [id], onDelete: SetNull)
-  tasks          Task[]
-  costs          Cost[]
-  allocations    PeopleAllocation[]
-  assetMovements AssetMovement[]
+  retainer               Retainer                @relation(fields: [retainerId], references: [id], onDelete: Cascade)
+  invoice                Invoice?                @relation(fields: [invoiceId], references: [id])
+  healthSetBy            User?                   @relation("MonthCardHealthSetBy", fields: [healthSetById], references: [id], onDelete: SetNull)
+  tasks                  Task[]
+  costs                  Cost[]
+  allocations            PeopleAllocation[]
+  assetMovements         AssetMovement[]
   /// This month's own promise, copied from the retainer when the month opened.
-  deliverables   MonthCardDeliverable[]
+  deliverables           MonthCardDeliverable[]
   deliverableAdjustments DeliverableAdjustment[]
 
   @@unique([retainerId, month])
@@ -1670,43 +1676,45 @@ model Task {
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
-  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  assignee        User             @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  creator         User             @relation("TaskCreator", fields: [createdById], references: [id])
-  assignedBy      User?            @relation("TaskAssignedBy", fields: [assignedById], references: [id])
-  reviewer        User?            @relation("TaskReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignee        User                 @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator         User                 @relation("TaskCreator", fields: [createdById], references: [id])
+  assignedBy      User?                @relation("TaskAssignedBy", fields: [assignedById], references: [id])
+  reviewer        User?                @relation("TaskReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
   assignees       TaskAssignee[]
-  monthCard       MonthCard?       @relation(fields: [monthCardId], references: [id], onDelete: Cascade)
-  project         Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  monthCard       MonthCard?           @relation(fields: [monthCardId], references: [id], onDelete: Cascade)
+  project         Project?             @relation(fields: [projectId], references: [id], onDelete: Cascade)
   /// SetNull, not Cascade: deleting a piece of retainer work must not delete
   /// the tasks that were done under it. They stay on their month card, which
   /// is where the month's cost and profit are counted from.
-  retainerProject RetainerProject? @relation(fields: [retainerProjectId], references: [id], onDelete: SetNull)
+  retainerProject RetainerProject?     @relation(fields: [retainerProjectId], references: [id], onDelete: SetNull)
   /// Cascade, like the month card and the project: chasing a client that no
   /// longer exists is not work anybody has to do.
-  company         Company?         @relation("CompanyTasks", fields: [companyId], references: [id], onDelete: Cascade)
+  company         Company?             @relation("CompanyTasks", fields: [companyId], references: [id], onDelete: Cascade)
   /// SetNull for the same reason as the retainer one: closing down a bucket
   /// must not take the work that was done under it.
-  internalProject InternalProject? @relation(fields: [internalProjectId], references: [id], onDelete: SetNull)
+  internalProject InternalProject?     @relation(fields: [internalProjectId], references: [id], onDelete: SetNull)
   reviews         TaskReview[]
   /// The repeat this task is a copy in, if it repeats. The rule lives there;
   /// the work itself is copied from the latest task in the series.
   repeatId        String?
-  repeat          TaskRepeat?      @relation(fields: [repeatId], references: [id], onDelete: SetNull)
+  repeat          TaskRepeat?          @relation(fields: [repeatId], references: [id], onDelete: SetNull)
   /// Whoever said this is what they are working on now.
-  focusedBy       User[]           @relation("UserFocusTask")
+  focusedBy       User[]               @relation("UserFocusTask")
   /// Which department this work is for (Departments Plan 5). Chosen when the
   /// task is made — automatic when its people share one department, asked when
   /// they span several — and what the department filters read. Not the type
   /// of work, which stays its own field. Null: nobody on it had a department.
   departmentId    String?
-  department      Department?      @relation("DepartmentTasks", fields: [departmentId], references: [id], onDelete: SetNull)
+  department      Department?          @relation("DepartmentTasks", fields: [departmentId], references: [id], onDelete: SetNull)
   /// Which of its retainer's deliverables this task counts towards, and how
   /// many (one task "Week 2 posts" can be 3 posts). Counted once it is DONE.
   deliverableId   String?
   deliverable     RetainerDeliverable? @relation(fields: [deliverableId], references: [id], onDelete: SetNull)
-  deliverableQty  Int              @default(1)
+  deliverableQty  Int                  @default(1)
 
+  /// One copy per date: a second run of the job cannot make two.
+  @@unique([repeatId, dueDate])
   @@index([organizationId, assigneeId, status])
   @@index([dueDate, status])
   // Perf Plan 2: finished work by when (medians, the brief), and the calendar / All tasks by due date.
@@ -1719,8 +1727,6 @@ model Task {
   @@index([companyId, status])
   @@index([organizationId, departmentId])
   @@index([deliverableId])
-  /// One copy per date: a second run of the job cannot make two.
-  @@unique([repeatId, dueDate])
   @@map("tasks")
 }
 
@@ -1785,14 +1791,14 @@ model Cost {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  enteredBy        User               @relation("CostEnteredBy", fields: [enteredById], references: [id])
-  monthCard        MonthCard?         @relation(fields: [monthCardId], references: [id], onDelete: SetNull)
-  project          Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  recurringSource  Cost?              @relation("RecurringCostClones", fields: [recurringSourceId], references: [id], onDelete: SetNull)
-  recurringClones  Cost[]             @relation("RecurringCostClones")
-  assets           Asset[]
-  assetMaintenance AssetMaintenance[]
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  enteredBy           User                 @relation("CostEnteredBy", fields: [enteredById], references: [id])
+  monthCard           MonthCard?           @relation(fields: [monthCardId], references: [id], onDelete: SetNull)
+  project             Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  recurringSource     Cost?                @relation("RecurringCostClones", fields: [recurringSourceId], references: [id], onDelete: SetNull)
+  recurringClones     Cost[]               @relation("RecurringCostClones")
+  assets              Asset[]
+  assetMaintenance    AssetMaintenance[]
   /// The platform invoice this cost was made from, when it was (Subscriptions).
   subscriptionInvoice SubscriptionInvoice?
 
@@ -1827,8 +1833,8 @@ model StoredFile {
   createdAt      DateTime  @default(now())
   deletedAt      DateTime?
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User         @relation("StoredFileCreatedBy", fields: [createdById], references: [id])
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User                  @relation("StoredFileCreatedBy", fields: [createdById], references: [id])
   invoices     SubscriptionInvoice[]
 
   @@index([organizationId, kind, deletedAt])
@@ -2234,6 +2240,63 @@ enum AssetCondition {
   DAMAGED
 }
 
+/// What a person asks the asset manager (assets self-service plan).
+enum AssetRequestKind {
+  NEW_KIT // "I have this company kit" — not on the register until confirmed
+  PROBLEM // damaged or not working
+  RETURN // "I've returned this"
+  NOT_WITH_ME // stock check: it is not with me
+}
+
+enum AssetRequestStatus {
+  OPEN
+  DONE
+  REFUSED
+}
+
+/// A person's report about company kit they hold, waiting for somebody with
+/// `asset.manage`. A NEW_KIT report is not an Asset: the register needs a tag,
+/// price and purchase date people do not fill in, so it waits here until the
+/// manager links it to an asset or adds it as new.
+model AssetRequest {
+  id             String             @id @default(cuid())
+  organizationId String
+  kind           AssetRequestKind
+  status         AssetRequestStatus @default(OPEN)
+  /// Who asked.
+  userId         String
+  /// The asset it is about. For NEW_KIT, set on accept.
+  assetId        String?
+
+  // NEW_KIT: the basics.
+  name         String?
+  category     AssetCategory?
+  make         String?
+  model        String?
+  serialNumber String?
+  condition    AssetCondition?
+  photoUrl     String?
+
+  /// PROBLEM: DAMAGED | NOT_WORKING.
+  problem     String?
+  note        String?   @db.Text
+  /// The manager's answer.
+  reply       String?   @db.Text
+  handledById String?
+  handledAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation("AssetRequestFrom", fields: [userId], references: [id], onDelete: Cascade)
+  asset        Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  handledBy    User?        @relation("AssetRequestHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, createdAt])
+  @@index([userId, status])
+  @@map("asset_requests")
+}
+
 enum AssetMovementKind {
   CUSTODY // long-term assignment, no due date
   BOOKING // short-term checkout, has dueAt
@@ -2302,6 +2365,10 @@ model Asset {
   /// remains the source of truth; one writer keeps the two in step.
   currentHolderId String?
 
+  /// The holder's last "Still with me" in a stock check (assets self-service plan).
+  lastConfirmedAt   DateTime?
+  lastConfirmedById String?
+
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -2312,6 +2379,7 @@ model Asset {
   movements     AssetMovement[]
   maintenance   AssetMaintenance[]
   reservations  AssetReservation[]
+  requests      AssetRequest[]
 
   @@unique([organizationId, tag])
   @@index([organizationId, status])
@@ -2719,12 +2787,12 @@ model Department {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  head         User?        @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
-  members      User[]       @relation("DepartmentMembers")
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  head             User?             @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  members          User[]            @relation("DepartmentMembers")
   /// People who also work here, with another department as their main one.
-  extraMembers UserDepartment[]
-  tasks        Task[]       @relation("DepartmentTasks")
+  extraMembers     UserDepartment[]
+  tasks            Task[]            @relation("DepartmentTasks")
   internalProjects InternalProject[] @relation("DepartmentInternalProjects")
 
   @@unique([organizationId, name])
@@ -2735,10 +2803,10 @@ model Department {
 /// "Also works in" (Departments Plan 5): a department a person works in besides
 /// their main one (`User.departmentId`). Never the main one as well.
 model UserDepartment {
-  id           String     @id @default(cuid())
+  id           String   @id @default(cuid())
   userId       String
   departmentId String
-  createdAt    DateTime   @default(now())
+  createdAt    DateTime @default(now())
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
@@ -2911,10 +2979,10 @@ model ApiRequestLog {
 /// document (CIMD — Claude's and ChatGPT's published identities) or registered
 /// here through Dynamic Client Registration. Public clients only, no secrets.
 model OAuthClient {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   /// What the client calls itself in the protocol: the metadata URL for CIMD,
   /// or the id this server issued ("fzc_…") for DCR.
-  clientId     String   @unique
+  clientId     String    @unique
   kind         String // CIMD | DCR
   name         String
   /// Where its sign-in may be sent back to. Exact match, except loopback
@@ -2923,7 +2991,7 @@ model OAuthClient {
   clientUri    String?
   /// When the metadata document was last read (CIMD), for re-reading it.
   fetchedAt    DateTime?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
   lastUsedAt   DateTime?
 
   grants OAuthGrant[]
@@ -2949,10 +3017,10 @@ model OAuthGrant {
   revokedAt      DateTime?
   revokedById    String?
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User         @relation("OAuthGrantUser", fields: [userId], references: [id], onDelete: Cascade)
-  client       OAuthClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  revokedBy    User?        @relation("OAuthGrantRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User            @relation("OAuthGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+  client       OAuthClient     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  revokedBy    User?           @relation("OAuthGrantRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
   codes        OAuthCode[]
   tokens       OAuthToken[]
   requests     ApiRequestLog[]
@@ -3073,11 +3141,11 @@ model Credential {
   deletedAt         DateTime?
   deletedById       String?
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  company      Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
-  createdBy    User         @relation("CredentialCreatedBy", fields: [createdById], references: [id])
-  updatedBy    User?        @relation("CredentialUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  deletedBy    User?        @relation("CredentialDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  company      Company?        @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdBy    User            @relation("CredentialCreatedBy", fields: [createdById], references: [id])
+  updatedBy    User?           @relation("CredentialUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy    User?           @relation("CredentialDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   logs         CredentialLog[]
 
   @@index([organizationId, scope])

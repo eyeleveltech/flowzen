@@ -41,6 +41,7 @@ import { departmentsRouter } from './routes/departments.js';
 import { profileRouter } from './routes/profile.js';
 import { searchRouter } from './routes/search.js';
 import { assetsRouter } from './routes/assets.js';
+import { assetRequestsRouter } from './routes/assetRequests.js';
 import { calendarRouter } from './routes/calendar.js';
 import { googleRouter } from './routes/google.js';
 import { pushRouter } from './routes/push.js';
@@ -189,6 +190,8 @@ app.use('/api/brief', briefRouter);
 app.use('/api/costs', costsRouter);
 app.use('/api/allocations', allocationsRouter);
 app.use('/api/internal-projects', internalProjectsRouter);
+// Kit people report (assets self-service plan) — before the register's /:id routes.
+app.use('/api/assets', assetRequestsRouter);
 app.use('/api/assets', assetsRouter);
 app.use('/api/calendar', calendarRouter);
 app.use('/api/google', googleRouter);

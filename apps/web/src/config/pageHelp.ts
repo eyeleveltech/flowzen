@@ -257,8 +257,8 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     title: 'Assets',
     purpose: 'The studio’s equipment, such as cameras, lights and laptops, and who has each piece.',
     steps: [
-      'Search by tag, name, make or serial, or use the tabs: Out now, In repair and Retired.',
-      'Open an item to see who has it, and its Chain of custody.',
+      'My kit: the company kit you hold. Report a problem, hand something back, or add kit you have that isn’t listed yet.',
+      'Search the register by tag, name, make or serial, or use the tabs: Out now, In repair and Retired. Open an item for its Chain of custody.',
       'To book gear for a shoot, add it to the shoot on the Calendar.',
     ],
     readMore: 'quick-map',

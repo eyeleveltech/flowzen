@@ -3,6 +3,7 @@ import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { emitToOrganization } from '../sse.js';
 import { forgetAlertClauses } from '../services/alertClauseCache.js';
 import { EXTERNAL_RULES } from '../services/alertRules.js';
+import { stockCheckAlerts } from '../services/assetRequests.js';
 import { FOLLOW_UP_TASK_TYPE, proposalFollowUpKey } from '../services/followUpTask.js';
 import { AlertSeverity, TaskWorkType, TaskStatus } from '@prisma/client';
 import { logger } from '../utils/logger.js';
@@ -826,6 +827,12 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
 
   // CLIENT HEALTH (retainer health plan, decision 6) — see clientHealthAlerts.
   alerts.push(...(await clientHealthAlerts(organizationId, stalledToday)));
+
+  // RULE: ASSET_STOCK_CHECK (assets self-service plan, decision 6). Every N
+  // months from the first working day: one bell per person still holding kit
+  // they have not ticked. Evaluated here, so this scan's resolve pass closes a
+  // person's bell once everything is ticked or reported "not with me".
+  alerts.push(...(await stockCheckAlerts(organizationId, now)));
 
   // Subscriptions (Subscriptions plan, decision 8): a renewal in the next
   // week, a price that went up, an invoice that should have arrived by now.

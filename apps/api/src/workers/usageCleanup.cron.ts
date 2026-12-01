@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { closeOldFeedbackReplies } from '../services/feedback.js';
+import { closeOldAssetReplies } from '../services/assetRequests.js';
 import { raiseUsageReviews } from '../services/usageReview.js';
 
 /** How long screen-open history is kept. People are told this on their Profile. */
@@ -26,6 +27,9 @@ export async function dailyUsageWork(now = new Date()): Promise<void> {
   await cleanUpUsage(now);
   const closed = await closeOldFeedbackReplies(now);
   if (closed) logger.info(`Usage clean-up: ${closed} feedback reply bells over two weeks old closed`);
+  // And the "your kit request was answered" bells (assets self-service plan).
+  const kit = await closeOldAssetReplies(now);
+  if (kit) logger.info(`Usage clean-up: ${kit} kit request bells over two weeks old closed`);
 }
 
 /** Early in the month, "Usage review for October is ready" (services/usageReview.ts). */

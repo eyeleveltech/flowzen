@@ -539,6 +539,9 @@ export const RULE_TITLE: Record<string, string> = {
   FEEDBACK_NEW: 'New feedback',
   FEEDBACK_LOOKED_AT: 'Your note was looked at',
   PUSH_TURN_ON_AGAIN: 'Turn phone notifications on again',
+  ASSET_REQUESTS_OPEN: 'Asset requests waiting',
+  ASSET_REQUEST_ANSWERED: 'Your kit request was answered',
+  ASSET_STOCK_CHECK: 'Check the kit you hold',
   USAGE_REVIEW: 'Usage review ready',
 };
 

@@ -163,7 +163,13 @@ export default function ProfilePage() {
 
         {/* The company kit logged out to you. Absent entirely when you hold
             nothing, rather than an empty card everybody learns to scroll past. */}
-        {profile && <HeldAssets userId={profile.id} />}
+        {profile && (
+          <HeldAssets
+            userId={profile.id}
+            myKitLink
+            emptyHint="No company kit is logged to you. Have some that isn’t listed? Add it on My kit."
+          />
+        )}
 
         {/* Optional, and only when the organisation has it switched on. */}
         <div id="google-calendar" className="scroll-mt-20">

@@ -25,14 +25,15 @@ import { Button } from '@/components/ui/button';
 import { ErrorNote, Note } from '@/components/ui/empty-state';
 import { ASSET_CATEGORY_LABEL } from '@/lib/assets';
 
-const RECOGNISED = 'name, category, make, model, serial, purchase price, purchased at, vendor, bookable';
+const RECOGNISED =
+  'name, category, make, model, serial, condition, held by, bookable, purchase price, purchased at, vendor, invoice number, write-off months, salvage value, warranty until, insured until, bill link, photo link, notes';
 
 type DryRun = {
   dryRun: boolean;
   willCreate?: number;
   created?: number;
   problems: { row: number; reason: string }[];
-  preview?: { row: number; name: string; category: string; purchasePrice: number }[];
+  preview?: { row: number; name: string; category: string; purchasePrice: number; heldBy: string | null }[];
 };
 
 export function ImportAssetsModal({
@@ -92,7 +93,10 @@ export function ImportAssetsModal({
 
         <Note>
           Each item gets its own tag from its category — a lens becomes EL/LEN/001 — and the
-          category also sets how long it is written off over. Both stay editable afterwards.
+          category also sets how long it is written off over, unless the file gives its own
+          write-off months. A name or email under Held by hands the item to that person.
+          Only name and category are needed; a blank price is saved as 0 and a blank purchase
+          date as today. Everything stays editable afterwards.
           Categories accepted: {Object.keys(ASSET_CATEGORY_LABEL).join(', ').toLowerCase()}.
         </Note>
 
@@ -109,6 +113,7 @@ export function ImportAssetsModal({
                       row {r.row}: {r.name}{' '}
                       <span className="text-micro">
                         ({ASSET_CATEGORY_LABEL[r.category] ?? r.category})
+                        {r.heldBy ? ` · with ${r.heldBy}` : ''}
                       </span>
                     </li>
                   ))}

@@ -2515,6 +2515,8 @@ export const api = {
         /** Tab counts from the register, NOT from the rows returned. */
         counts: { all: number; out: number; repair: number; retired: number };
         meta: { total: number };
+        /** The stock check, for the asset managers: how many held items are not ticked yet. */
+        check?: { open: boolean; startDay?: string; notConfirmed: number };
       }>('GET', `/assets?${new URLSearchParams(params)}`),
     summary: () => apiFull<{ data: AssetSummary; access: AssetAccess }>('GET', '/assets/summary'),
     outNow: () => get<AssetMovementRow[]>('/assets/out-now'),
@@ -2563,6 +2565,24 @@ export const api = {
       get<HeldAsset[]>(`/users/${userId}/assets`),
     trash: () => get<{ success: boolean; assets: AssetListItem[] }>('/assets/trash'),
     restore: (id: string) => post<{ success: boolean }>(`/assets/${id}/restore`),
+
+    // ── People report the kit they hold (assets self-service plan) ──
+    /** The kit I hold, the stock check, and my requests. */
+    mine: () => apiFull<MyKit>('GET', '/assets/mine'),
+    /** Report new kit, a problem, a hand-back or "not with me". */
+    report: (body: AssetReportBody) => post<AssetRequestRow>('/assets/requests', body),
+    /** The stock check's tick: still with me. */
+    stillWithMe: (id: string) => post<{ success: boolean }>(`/assets/${id}/still-with-me`),
+    /** asset.manage: the requests — open, or with the last 90 days' answered ones. */
+    requests: (all = false) =>
+      apiFull<{ data: AssetRequestRow[]; open: number; checkMonths: number }>('GET', `/assets/requests${all ? '?status=ALL' : ''}`),
+    acceptRequest: (id: string, body: { linkAssetId: string; reply?: string | null } | { create: Record<string, unknown>; reply?: string | null }) =>
+      postFull<{ data: AssetRequestRow; warnings: string[] }>(`/assets/requests/${id}/accept`, body),
+    refuseRequest: (id: string, reply: string) => post<AssetRequestRow>(`/assets/requests/${id}/refuse`, { reply }),
+    doneRequest: (id: string, body: { reply?: string | null; conditionIn?: string; openRepair?: boolean; vendor?: string | null }) =>
+      post<AssetRequestRow>(`/assets/requests/${id}/done`, body),
+    checkSettings: () => apiFull<{ months: number; current: { startDay: string } | null }>('GET', '/assets/check-settings'),
+    setCheckMonths: (months: number) => patch<{ months: number }>('/assets/check-settings', { months }),
   },
 
   notifications: {
@@ -4130,4 +4150,82 @@ export type FounderStats = {
   computedAt: string;
   /** This call worked the figures out again. */
   refreshed: boolean;
+};
+
+// ── Kit people report (assets self-service plan) ─────────────────────────────
+
+export type AssetRequestKind = 'NEW_KIT' | 'PROBLEM' | 'RETURN' | 'NOT_WITH_ME';
+export type AssetRequestStatus = 'OPEN' | 'DONE' | 'REFUSED';
+
+export type AssetRequestRow = {
+  id: string;
+  kind: AssetRequestKind;
+  status: AssetRequestStatus;
+  userId: string;
+  assetId: string | null;
+  name: string | null;
+  category: string | null;
+  make: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  condition: string | null;
+  photoUrl: string | null;
+  problem: 'DAMAGED' | 'NOT_WORKING' | null;
+  note: string | null;
+  reply: string | null;
+  handledAt: string | null;
+  createdAt: string;
+  user: { id: string; name: string };
+  handledBy: { id: string; name: string } | null;
+  asset: { id: string; tag: string; name: string; status: string; currentHolder: { id: string; name: string } | null } | null;
+  /** NEW_KIT, open, for asset.manage: register assets it might already be. */
+  matches?: {
+    reason: 'serial' | 'similar';
+    asset: { id: string; tag: string; name: string; make: string | null; model: string | null; serialNumber: string | null; status: string; currentHolder: { id: string; name: string } | null };
+  }[];
+};
+
+export type AssetReportBody =
+  | {
+      kind: 'NEW_KIT';
+      name: string;
+      category: string;
+      make?: string | null;
+      model?: string | null;
+      serialNumber?: string | null;
+      condition?: string | null;
+      photoUrl?: string | null;
+      note?: string | null;
+    }
+  | { kind: 'PROBLEM'; assetId: string; problem: 'DAMAGED' | 'NOT_WORKING'; note: string }
+  | { kind: 'RETURN'; assetId: string; note?: string | null }
+  | { kind: 'NOT_WITH_ME'; assetId: string; note: string };
+
+export type MyKitItem = {
+  id: string;
+  tag: string;
+  name: string;
+  category: string;
+  make: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  status: string;
+  condition: string;
+  photoUrl: string | null;
+  lastConfirmedAt: string | null;
+  since: string | null;
+  kind: 'CUSTODY' | 'BOOKING' | null;
+  dueAt: string | null;
+  /** The stock check is asking about this one. */
+  needsCheck: boolean;
+  /** What I have already told the asset manager about it, still waiting. */
+  openRequests: AssetRequestKind[];
+};
+
+export type MyKit = {
+  success: boolean;
+  held: MyKitItem[];
+  check: { open: boolean; startDay?: string; months?: number; pending: number };
+  requests: AssetRequestRow[];
+  limits: { maxOpen: number; name: number; note: number };
 };

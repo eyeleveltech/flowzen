@@ -12,12 +12,18 @@
  * them: the server does not send them. What the screen does is stop leaving a
  * column of dashes where a number would be, because an empty column reads as
  * missing data rather than as none of your business.
+ *
+ * Two more tabs (assets self-service plan): **My kit**, everyone's own — the
+ * kit they hold and what they have told the asset manager, first for anyone
+ * who does not manage assets — and **Requests**, the asset managers' list of
+ * what people have reported. `?tab=mine` / `?tab=requests` open them (the
+ * bells link there).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { plural } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Package, Plus } from 'lucide-react';
 import { api, fileUrl, type AssetAccess, type AssetListItem, type AssetMovementRow, type AssetSummary } from '@/lib/api-v2';
 import { usePageHeader } from '@/hooks/usePageHeader';
@@ -30,6 +36,10 @@ import { StatTile } from '@/components/ui/stat-tile';
 import { Tabs } from '@/components/ui/tabs';
 import { NewAssetModal } from '@/components/assets/NewAssetModal';
 import { ImportAssetsModal } from '@/components/assets/ImportAssetsModal';
+import { MyKit } from '@/components/assets/MyKit';
+import { AssetRequests } from '@/components/assets/AssetRequests';
+import { useAuthStore } from '@/stores';
+import { canSee } from '@/config/navigation';
 import {
   CATEGORY_OPTIONS,
   assetCategoryLabel,
@@ -40,9 +50,10 @@ import {
   shortDate,
 } from '@/lib/assets';
 
-type Tab = 'ALL' | 'OUT' | 'REPAIR' | 'RETIRED';
+type RegisterTab = 'ALL' | 'OUT' | 'REPAIR' | 'RETIRED';
+type Tab = RegisterTab | 'MINE' | 'REQUESTS';
 
-const TABS: { key: Tab; label: string }[] = [
+const TABS: { key: RegisterTab; label: string }[] = [
   { key: 'ALL', label: 'All' },
   { key: 'OUT', label: 'Out now' },
   { key: 'REPAIR', label: 'In repair' },
@@ -52,7 +63,18 @@ const TABS: { key: Tab; label: string }[] = [
 export default function AssetsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>('ALL');
+  const user = useAuthStore((s) => s.user);
+  const manages = canSee({ needs: 'asset.manage' }, user?.permissions) || user?.preset === 'MANAGEMENT';
+  const asked = useSearchParams().get('tab');
+  // My kit first for anyone who does not manage assets; the bells open a tab by
+  // name. Worked out on every render until a tab is picked, because the signed-in
+  // person arrives after the first render — fixed on that render, an asset
+  // manager's ?tab=requests became My kit.
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab: Tab = picked ?? (asked === 'requests' && manages ? 'REQUESTS' : asked === 'mine' || !manages ? 'MINE' : 'ALL');
+  const onRegister = tab !== 'MINE' && tab !== 'REQUESTS';
+  /** The register's "Not confirmed in this check" filter (asset managers, during a stock check). */
+  const [notConfirmed, setNotConfirmed] = useState(false);
   /** Tab counts, from the register rather than from the filtered rows. */
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
@@ -68,20 +90,31 @@ export default function AssetsPage() {
    * every keystroke.
    */
   const { data, isPending, error: queryError } = useQuery({
-    queryKey: ['assets', tab, category, search.trim()],
+    queryKey: ['assets', tab, category, search.trim(), notConfirmed, manages],
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const params: Record<string, string> = {};
       if (category) params.category = category;
       if (search.trim()) params.q = search.trim();
       if (tab === 'REPAIR') params.status = 'IN_REPAIR';
+      if (notConfirmed) params.notConfirmed = '1';
 
-      const [list, sum, out] = await Promise.all([
+      const [list, sum, out, requests] = await Promise.all([
         api.assets.listFull(params),
         api.assets.summary(),
         api.assets.outNow(),
+        // The Requests tab's count, for the asset managers.
+        manages ? api.assets.requests().catch(() => null) : Promise.resolve(null),
       ]);
-      return { assets: list.data, counts: list.counts, access: list.access, summary: sum.data, outNow: out };
+      return {
+        assets: list.data,
+        counts: list.counts,
+        access: list.access,
+        check: list.check ?? { open: false, notConfirmed: 0 },
+        summary: sum.data,
+        outNow: out,
+        openRequests: requests?.open ?? 0,
+      };
     },
   });
 
@@ -90,6 +123,7 @@ export default function AssetsPage() {
   const counts = data?.counts ?? { all: 0, out: 0, repair: 0, retired: 0 };
   const summary: AssetSummary | null = data?.summary ?? null;
   const access: AssetAccess = data?.access ?? { canManage: false, canSeeFigures: false };
+  const check = data?.check ?? { open: false, notConfirmed: 0 };
   const loading = isPending;
   const error = queryError instanceof Error ? queryError.message : queryError ? 'Could not load the register' : null;
 
@@ -173,8 +207,8 @@ export default function AssetsPage() {
         )}
       </div>
 
-      {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      {/* Filters — the register's, not My kit's or the requests'. */}
+      <div className={onRegister ? 'mb-4 flex flex-wrap items-center gap-2' : 'hidden'}>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -190,23 +224,40 @@ export default function AssetsPage() {
             ariaLabel="Filter by category"
           />
         </div>
+        {/* The stock check (assets self-service plan): held items nobody has ticked yet. */}
+        {access.canManage && (check.open || notConfirmed) && (
+          <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-white px-3 text-sm text-body">
+            <input type="checkbox" checked={notConfirmed} onChange={(e) => setNotConfirmed(e.target.checked)} className="h-4 w-4 rounded border-border" />
+            Not confirmed in this check
+            <span className="text-secondary">({check.notConfirmed})</span>
+          </label>
+        )}
       </div>
 
       {/* Counts from the server, never from `assets` — opening In repair puts
           `status=IN_REPAIR` on the fetch, so counting the rows on screen made
           All report the repair count and Retired report zero. */}
-      <Tabs
-        tabs={TABS.map((t) => ({
-          ...t,
-          count:
-            t.key === 'ALL'
-              ? counts.all
-              : t.key === 'OUT'
-                ? counts.out
-                : t.key === 'REPAIR'
-                  ? counts.repair
-                  : counts.retired,
-        }))}
+      <Tabs<Tab>
+        tabs={[
+          ...(manages ? [] : [{ key: 'MINE' as const, label: 'My kit' }]),
+          ...TABS.map((t) => ({
+            ...t,
+            count:
+              t.key === 'ALL'
+                ? counts.all
+                : t.key === 'OUT'
+                  ? counts.out
+                  : t.key === 'REPAIR'
+                    ? counts.repair
+                    : counts.retired,
+          })),
+          ...(manages
+            ? [
+                { key: 'REQUESTS' as const, label: 'Requests', count: data?.openRequests ?? 0 },
+                { key: 'MINE' as const, label: 'My kit' },
+              ]
+            : []),
+        ]}
         active={tab}
         onChange={setTab}
       />
@@ -217,7 +268,11 @@ export default function AssetsPage() {
         </div>
       )}
 
-      {tab === 'OUT' ? (
+      {tab === 'MINE' ? (
+        <MyKit />
+      ) : tab === 'REQUESTS' ? (
+        <AssetRequests />
+      ) : tab === 'OUT' ? (
         <OutNowBoard movements={outNow} loading={loading} onOpen={(id) => router.push(`/assets/${id}`)} />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border">

@@ -366,6 +366,18 @@ Everybody can see the equipment register.
   - Remove (to Trash)
   - Retire, repair and remove are refused while it is out.
 - **"Chain of custody":** every holder and the condition the kit went out and came back in.
+- **My kit (everyone's own tab; first for anyone who does not issue equipment):**
+  - The company kit they hold. On each item: "Report a problem" (Damaged or Not working, with a note) and "Hand it back" (it stays with them until the asset manager confirms it is back).
+  - "Add kit I have": company kit that isn't on the register — name and category, and optionally make, model, serial, condition, a photo link and a note. No prices. It waits as "Waiting to confirm" and is not on the register or in the money figures until confirmed.
+  - "My requests": waiting, done or refused, with the asset manager's reply.
+  - A person can only report on kit they hold now; at most 20 requests waiting at once.
+- **Requests (Issue equipment permission):** everything people reported, oldest first; answered ones for 90 days behind "Show answered".
+  - New kit: "Link to this" for a match already on the register (same serial first, then the same category and make/model) — it is assigned to them, or handed across from whoever has it; "Add as new" opens the Enter kit form filled in from the report, and saving adds it and hands it to them; "Refuse" with a reason, which they get as one notification.
+  - Problem: "Open a repair" (checked in from them first, then sent) or "No action needed". Reporting never changes the asset's condition by itself.
+  - Hand-back: "It's back" checks it in with its condition; "Not received" leaves it with them and tells them.
+  - Not with me: "Followed up" once it is sorted, on the asset itself.
+  - The asset managers get one notification, "4 asset requests waiting", kept up to date.
+- **Stock check:** every 3 months by default (Setup → Assets, or the Requests tab; 0 = off), on the first working day, everyone holding kit gets one notification, "Check the kit you hold — 3 items". On My kit they tick each item "Still with me" or "Not with me" (with a note, which becomes a request). The notification goes once everything is ticked. On the register, "Not confirmed in this check" lists the items not ticked yet.
 
 ## Time split (/allocations)
 
@@ -483,6 +495,7 @@ A read-only list of who is here. Inviting and access happen on Team.
 ### Settings → Assets
 
 - **Tag prefix:** default EL.
+- **Stock check:** how often people confirm the kit they hold (every 3 months by default, Off turns it off). Management or Issue equipment can change it.
 - **How long each kind of kit is written off over.**
 - **Fixed-asset schedule:** by financial year, with CSV. It needs money figures and Issue equipment.
 

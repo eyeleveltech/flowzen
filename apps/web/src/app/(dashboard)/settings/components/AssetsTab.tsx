@@ -124,6 +124,8 @@ export function AssetsTab({
         </SectionCard>
       </form>
 
+      <StockCheckCard />
+
       <SectionCard
         title="How long each kind of kit is written off over"
         description="The useful life a new item starts with, by category."
@@ -275,5 +277,76 @@ function Th({ children, right }: { children: React.ReactNode; right?: boolean })
     >
       {children}
     </th>
+  );
+}
+
+const CHECK_OPTIONS = [
+  { value: '0', label: 'Off' },
+  { value: '1', label: 'Every month' },
+  { value: '2', label: 'Every 2 months' },
+  { value: '3', label: 'Every 3 months' },
+  { value: '4', label: 'Every 4 months' },
+  { value: '6', label: 'Every 6 months' },
+  { value: '12', label: 'Every 12 months' },
+];
+
+/**
+ * The kit stock check (assets self-service plan): every N months, on the first
+ * working day, everyone holding kit is asked to tick it. Management or
+ * `asset.manage` change it — the server says which (a 403 shows read-only).
+ */
+function StockCheckCard() {
+  const [months, setMonths] = useState<string | null>(null);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [canChange, setCanChange] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.assets
+      .checkSettings()
+      .then((r) => {
+        setMonths(String(r.months));
+        setCurrent(r.current?.startDay ?? null);
+      })
+      .catch(() => {
+        setCanChange(false);
+        setMonths(null);
+      });
+  }, []);
+
+  const change = async (v: string) => {
+    setMonths(v);
+    setError(null);
+    setSaved(false);
+    try {
+      await api.assets.setCheckMonths(Number(v));
+      const r = await api.assets.checkSettings();
+      setCurrent(r.current?.startDay ?? null);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that');
+    }
+  };
+
+  return (
+    <SectionCard title="Stock check" description="How often people confirm the company kit they hold.">
+      {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
+      {!canChange ? (
+        <Note>Only Management or someone who issues equipment can change this.</Note>
+      ) : months === null ? (
+        <p className="text-sm text-secondary">Loading…</p>
+      ) : (
+        <>
+          <FieldSelect label="Ask people to check their kit" value={months} onChange={(v) => void change(v)} options={CHECK_OPTIONS} />
+          <Note>
+            {months === '0'
+              ? 'Off. Nobody is asked to check the kit they hold.'
+              : `On the first working day of the month, everyone holding kit gets one notification to tick each item — still with them, or not. ${current ? `The current check started ${shortDate(current)}.` : ''}`}
+            {saved ? ' Saved.' : ''}
+          </Note>
+        </>
+      )}
+    </SectionCard>
   );
 }

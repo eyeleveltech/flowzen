@@ -14,6 +14,11 @@
  * The alternative is typing ₹2,40,000 into the register and again into Money,
  * and then having two numbers that can disagree. Off is still available, for
  * kit that was bought before any of this existed.
+ *
+ * **It also accepts a person's kit report** (assets self-service plan): with
+ * `prefill`, the basics they typed are filled in, and `save` sends the whole
+ * form to the request's accept instead — which creates it and hands it to
+ * them in one step.
  */
 
 import { localToday } from '@/lib/utils';
@@ -32,14 +37,35 @@ import {
 
 const today = () => localToday();
 
+export type AssetPrefill = {
+  name?: string | null;
+  category?: string | null;
+  make?: string | null;
+  model?: string | null;
+  serialNumber?: string | null;
+  condition?: string | null;
+  photoUrl?: string | null;
+  notes?: string | null;
+};
+
 export function NewAssetModal({
   open,
   onClose,
   onCreated,
+  prefill,
+  save,
+  title = 'Enter a piece of kit',
+  saveLabel = 'Add to the register',
 }: {
   open: boolean;
   onClose: () => void;
   onCreated: () => void;
+  /** A person's report: the basics they gave. */
+  prefill?: AssetPrefill;
+  /** Instead of creating it here: e.g. accept the report with these fields. */
+  save?: (body: Record<string, unknown>) => Promise<{ warnings?: string[] }>;
+  title?: string;
+  saveLabel?: string;
 }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('CAMERA_BODY');
@@ -66,12 +92,12 @@ export function NewAssetModal({
 
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setCategory('CAMERA_BODY');
-    setMake('');
-    setModel('');
-    setSerialNumber('');
-    setCondition('NEW');
+    setName(prefill?.name ?? '');
+    setCategory(prefill?.category ?? 'CAMERA_BODY');
+    setMake(prefill?.make ?? '');
+    setModel(prefill?.model ?? '');
+    setSerialNumber(prefill?.serialNumber ?? '');
+    setCondition(prefill?.condition ?? 'NEW');
     setPurchasePrice('');
     setPurchasedAt(today());
     setVendor('');
@@ -79,10 +105,11 @@ export function NewAssetModal({
     setSalvageValue('0');
     setWarrantyUntil('');
     setBillUrl('');
-    setNotes('');
+    setNotes(prefill?.notes ?? '');
     setCreateCost(true);
     setError(null);
     setWarnings([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only; the prefill is read then.
   }, [open]);
 
   // The category decides three defaults at once — the tag, how long it is
@@ -115,7 +142,7 @@ export function NewAssetModal({
     setSaving(true);
     setError(null);
     try {
-      const res = await api.assets.create({
+      const body = {
         name: name.trim(),
         category,
         make: make.trim() || null,
@@ -132,8 +159,10 @@ export function NewAssetModal({
         warrantyUntil: warrantyUntil || null,
         billUrl: billUrl.trim() || null,
         notes: notes.trim() || null,
+        photoUrl: prefill?.photoUrl || null,
         createCost,
-      });
+      };
+      const res = save ? await save(body) : await api.assets.create(body);
       // A duplicate serial is a warning, not a refusal — two identical bodies
       // bought together genuinely exist. It is shown and the asset is created.
       if (res.warnings?.length) {
@@ -150,7 +179,7 @@ export function NewAssetModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Enter a piece of kit" size="lg">
+    <Modal open={open} onClose={onClose} title={title} size="lg">
       <form onSubmit={submit} className="flex h-full flex-col">
         <ScrollingModalBody>
           {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
@@ -251,7 +280,7 @@ export function NewAssetModal({
             Cancel
           </Button>
           <Button type="submit" variant="primary" loading={saving} disabled={!canSave}>
-            Add to the register
+            {saveLabel}
           </Button>
         </ModalFooter>
       </form>

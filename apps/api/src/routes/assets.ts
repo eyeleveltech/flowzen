@@ -11,10 +11,7 @@ import {
 import {
   AssetCategory,
   AssetCondition,
-  AssetMaintenanceKind,
   AssetStatus,
-  CostTreatment,
-  CostType,
   Prisma,
 } from '@prisma/client';
 import { ASSET_USEFUL_LIFE, ASSET_CATEGORY_LABEL, ASSET_STATUS_LABEL } from '@flowzen/shared';
@@ -36,10 +33,22 @@ import {
   assignCustody,
   checkOut,
   openMovementFor,
-  returnAsset,
-  transfer,
 } from '../services/assetMovement.js';
 import { daysLate } from '../utils/assetDue.js';
+import {
+  AssetActionError,
+  asDate,
+  assetCreateSchema,
+  assignAsset,
+  createAsset,
+  holderSelect,
+  logAsset,
+  maintenanceSchema,
+  openMaintenance,
+  returnAssetIn,
+  transferAsset,
+} from '../services/assetActions.js';
+import { currentStockCheck, stockCheckPending } from '../services/assetRequests.js';
 
 /**
  * The company's kit, and who is holding it.
@@ -144,7 +153,6 @@ function present(asset: AssetRow, canSeeFigures: boolean, asOf = new Date()) {
   };
 }
 
-const holderSelect = { select: { id: true, name: true, active: true } } as const;
 
 
 // ─── The register ────────────────────────────────────────────────────────────
@@ -210,6 +218,17 @@ assetsRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunction
       ];
       where.OR = search;
       facetWhere.OR = search;
+    }
+
+    /*
+     * The stock check (assets self-service plan): for the asset managers, how
+     * many held items are not ticked yet, and `notConfirmed=1` lists just those.
+     */
+    const canManage = hasPermission(req.user!, 'asset.manage');
+    const check = canManage ? await currentStockCheck(orgId) : null;
+    const unticked = check ? await stockCheckPending(orgId, check) : [];
+    if (req.query.notConfirmed === '1' && canManage) {
+      where.id = { in: unticked.map((a) => a.id) };
     }
 
     const [rows, total] = await Promise.all([
@@ -303,7 +322,8 @@ assetsRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunction
       data: withDue,
       assets: withDue,
       counts,
-      access: { canManage: hasPermission(req.user!, 'asset.manage'), canSeeFigures },
+      access: { canManage, canSeeFigures },
+      check: check ? { open: true, startDay: check.startDay, notConfirmed: unticked.length } : { open: false, notConfirmed: 0 },
       meta: {
         page,
         limit,
@@ -650,50 +670,6 @@ assetsRouter.post(
 
 // ─── Entering kit ────────────────────────────────────────────────────────────
 
-const createSchema = z.object({
-  name: z.string().min(1, 'Give it a name'),
-  category: z.nativeEnum(AssetCategory),
-  make: z.string().optional().nullable(),
-  model: z.string().optional().nullable(),
-  serialNumber: z.string().optional().nullable(),
-  condition: z.nativeEnum(AssetCondition).default(AssetCondition.GOOD),
-  bookable: z.boolean().optional(),
-  purchasePrice: z.number().nonnegative(),
-  purchasedAt: z.string(),
-  vendor: z.string().optional().nullable(),
-  invoiceNumber: z.string().optional().nullable(),
-  usefulLifeMonths: z.number().int().positive().optional(),
-  salvageValue: z.number().nonnegative().default(0),
-  warrantyUntil: z.string().optional().nullable(),
-  insuredUntil: z.string().optional().nullable(),
-  billUrl: z.string().optional().nullable(),
-  photoUrl: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-  /** Link to the CAPITAL cost that already recorded this spend. */
-  costId: z.string().optional().nullable(),
-  /** Or raise that cost here, in the same transaction, so it is typed once. */
-  createCost: z.boolean().optional(),
-});
-
-const asDate = (v: string | null | undefined): Date | null => {
-  if (!v) return null;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
-
-/** Every mutation writes one of these, so the audit trail comes free. */
-async function logAsset(
-  organizationId: string,
-  actorId: string,
-  assetId: string,
-  verb: string,
-  payload: Prisma.InputJsonValue,
-): Promise<void> {
-  await prisma.activity.create({
-    data: { organizationId, actorId, entityType: 'Asset', entityId: assetId, verb, payload },
-  });
-}
-
 /**
  * GET /api/assets/next-tag?category=LENS — what the sticker will say.
  *
@@ -732,99 +708,19 @@ assetsRouter.post(
   requirePermission('asset.manage'),
   async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-      const parsed = createSchema.safeParse(req.body);
+      const parsed = assetCreateSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const orgId = req.user!.organizationId;
-      const d = parsed.data;
-
-      const purchasedAt = asDate(d.purchasedAt);
-      if (!purchasedAt) {
-        res.status(400).json({ success: false, error: 'Give a valid purchase date' });
-        return;
-      }
-
-      const warnings: string[] = [];
-      if (d.serialNumber?.trim()) {
-        const twin = await prisma.asset.findFirst({
-          where: { organizationId: orgId, serialNumber: d.serialNumber.trim(), deletedAt: null },
-          select: { tag: true, name: true },
-        });
-        if (twin) {
-          warnings.push(
-            `Serial ${d.serialNumber.trim()} is already on ${twin.tag} — "${twin.name}". Two identical bodies is fine; a typo is not.`,
-          );
-        }
-      }
-
-      const created = await tagWithRetry(orgId, d.category, async (tag) =>
-        prisma.$transaction(async (tx) => {
-          let costId = d.costId ?? null;
-
-          // Raise the CAPITAL cost here so the amount is typed once and the
-          // register and the P&L can never disagree about what was paid.
-          if (!costId && d.createCost) {
-            const cost = await tx.cost.create({
-              data: {
-                organizationId: orgId,
-                type: CostType.CAPITAL,
-                category: 'Equipment',
-                vendor: d.vendor?.trim() || 'Unknown',
-                amount: d.purchasePrice,
-                incurredAt: purchasedAt,
-                paidBy: 'Company',
-                treatment: CostTreatment.COMPANY_EXPENSE,
-                enteredById: req.user!.userId,
-                notes: `${tag} — ${d.name}`,
-              },
-            });
-            costId = cost.id;
-          }
-
-          return tx.asset.create({
-            data: {
-              organizationId: orgId,
-              tag,
-              name: d.name.trim(),
-              category: d.category,
-              make: d.make?.trim() || null,
-              model: d.model?.trim() || null,
-              serialNumber: d.serialNumber?.trim() || null,
-              condition: d.condition,
-              bookable: d.bookable ?? false,
-              costId,
-              purchasePrice: d.purchasePrice,
-              purchasedAt,
-              vendor: d.vendor?.trim() || null,
-              invoiceNumber: d.invoiceNumber?.trim() || null,
-              usefulLifeMonths: d.usefulLifeMonths ?? ASSET_USEFUL_LIFE[d.category] ?? 60,
-              salvageValue: d.salvageValue,
-              warrantyUntil: asDate(d.warrantyUntil),
-              insuredUntil: asDate(d.insuredUntil),
-              billUrl: d.billUrl?.trim() || null,
-              photoUrl: d.photoUrl?.trim() || null,
-              notes: d.notes?.trim() || null,
-            },
-            include: { currentHolder: holderSelect },
-          });
-        }),
-      );
-
-      await logAsset(orgId, req.user!.userId, created.id, 'asset.created', {
-        tag: created.tag,
-        name: created.name,
-        category: created.category,
-      });
-
+      const { created, warnings } = await createAsset(req.user!.organizationId, req.user!.userId, parsed.data);
       res.status(201).json({
         success: true,
         data: present(created, hasPermission(req.user!, 'money.figures')),
         warnings,
       });
     } catch (e) {
-      next(e);
+      sendActionError(e, res, next);
     }
   },
 );
@@ -852,28 +748,132 @@ assetsRouter.post(
 
       const parsedRows = parseCsv(csv);
       const problems: { row: number; reason: string }[] = [];
-      const ready: { row: number; name: string; category: AssetCategory; purchasePrice: number; purchasedAt: Date; serialNumber: string | null; make: string | null; model: string | null; vendor: string | null; bookable: boolean }[] = [];
+      type ReadyRow = {
+        row: number;
+        name: string;
+        category: AssetCategory;
+        purchasePrice: number;
+        purchasedAt: Date;
+        serialNumber: string | null;
+        make: string | null;
+        model: string | null;
+        vendor: string | null;
+        bookable: boolean;
+        condition: AssetCondition;
+        invoiceNumber: string | null;
+        usefulLifeMonths: number;
+        salvageValue: number;
+        warrantyUntil: Date | null;
+        insuredUntil: Date | null;
+        billUrl: string | null;
+        photoUrl: string | null;
+        notes: string | null;
+        holderId: string | null;
+        heldBy: string | null;
+      };
+      const ready: ReadyRow[] = [];
+
+      /*
+       * "Held by" is matched against the active team by email or by full name.
+       * Two people with the same name is a real case, so a shared name is
+       * refused with a pointer to use the email rather than guessed at.
+       */
+      const team = await prisma.user.findMany({
+        where: { organizationId: orgId, active: true },
+        select: { id: true, name: true, email: true },
+      });
+      const byEmail = new Map(team.map((u) => [u.email.trim().toLowerCase(), u]));
+      const byName = new Map<string, (typeof team)[number][]>();
+      for (const u of team) {
+        const k = u.name.trim().toLowerCase().replace(/\s+/g, ' ');
+        byName.set(k, [...(byName.get(k) ?? []), u]);
+      }
+
+      const money = (v: string) => Number(v.replace(/[^\d.]/g, ''));
 
       parsedRows.forEach((raw, i) => {
         const line = i + 2; // 1-indexed, plus the header
+        // A spreadsheet saved as CSV writes its formatted-but-empty rows as a
+        // line of commas. Those are not devices with a missing name.
+        if (Object.keys(raw).length === 0) return;
         // parseCsv already keys rows by normalised header, so the lookup only
         // has to normalise the name being asked for: "Purchase Price",
         // "purchase_price" and "purchaseprice" all land on the same cell.
-        const get = (k: string) => String(raw[normaliseHeader(k)] ?? '').trim();
+        const get = (...keys: string[]) => {
+          for (const k of keys) {
+            const v = String(raw[normaliseHeader(k)] ?? '').trim();
+            if (v) return v;
+          }
+          return '';
+        };
 
         const name = get('name');
-        const categoryRaw = get('category').toUpperCase().replace(/[\s-]+/g, '_');
-        const priceRaw = get('purchase price') || get('price');
-        const dateRaw = get('purchased at') || get('purchase date');
+        // Either the code (CAMERA_BODY) or the label the app shows
+        // ("Camera body", "Tripods & support") — the template's dropdown uses labels.
+        const wantedCategory = normaliseHeader(get('category'));
+        const categoryRaw =
+          Object.keys(ASSET_CATEGORY_LABEL).find(
+            (k) => normaliseHeader(k) === wantedCategory || normaliseHeader(ASSET_CATEGORY_LABEL[k]) === wantedCategory,
+          ) ?? '';
+        const priceRaw = get('purchase price', 'price');
+        const dateRaw = get('purchased at', 'purchase date');
 
         if (!name) return problems.push({ row: line, reason: 'No name' });
         if (!(categoryRaw in AssetCategory)) {
           return problems.push({ row: line, reason: `Unknown category "${get('category')}"` });
         }
-        const price = Number(priceRaw.replace(/[^\d.]/g, ''));
-        if (!Number.isFinite(price)) return problems.push({ row: line, reason: 'No purchase price' });
-        const purchasedAt = asDate(dateRaw);
-        if (!purchasedAt) return problems.push({ row: line, reason: 'No valid purchase date' });
+        // Price and date may be left out: the office inventory is usually
+        // taken by people who know what a device is, not what it cost or when
+        // it was bought. Blank → 0 and today, both fixable on the asset later.
+        // A value that IS given but cannot be read is still refused.
+        const price = priceRaw ? money(priceRaw) : 0;
+        if (!Number.isFinite(price)) return problems.push({ row: line, reason: `Purchase price "${priceRaw}" is not a number` });
+        const purchasedAt = dateRaw ? asDate(dateRaw) : new Date(new Date().toISOString().slice(0, 10));
+        if (!purchasedAt) return problems.push({ row: line, reason: `Purchase date "${dateRaw}" is not a date — use 2024-03-15` });
+
+        const conditionRaw = get('condition').toUpperCase();
+        if (conditionRaw && !(conditionRaw in AssetCondition)) {
+          return problems.push({ row: line, reason: `Unknown condition "${get('condition')}" — use New, Good, Fair or Damaged` });
+        }
+
+        const lifeRaw = get('write off months', 'useful life months', 'useful life');
+        const life = lifeRaw ? Number(lifeRaw.replace(/[^\d]/g, '')) : ASSET_USEFUL_LIFE[categoryRaw] ?? 60;
+        if (!Number.isInteger(life) || life <= 0) {
+          return problems.push({ row: line, reason: `Write-off months "${lifeRaw}" is not a whole number of months` });
+        }
+
+        const salvageRaw = get('salvage value', 'salvage');
+        const salvage = salvageRaw ? money(salvageRaw) : 0;
+        if (!Number.isFinite(salvage)) return problems.push({ row: line, reason: 'Salvage value is not a number' });
+
+        const datesOk: Record<string, Date | null> = {};
+        for (const [label, keys] of [
+          ['Warranty until', ['warranty until', 'warranty']],
+          ['Insured until', ['insured until', 'insurance']],
+        ] as const) {
+          const v = get(...keys);
+          const d = v ? asDate(v) : null;
+          if (v && !d) return problems.push({ row: line, reason: `${label} "${v}" is not a date` });
+          datesOk[label] = d;
+        }
+
+        const heldBy = get('held by', 'holder', 'assigned to');
+        let holderId: string | null = null;
+        if (heldBy) {
+          const key = heldBy.toLowerCase().replace(/\s+/g, ' ');
+          const named = byName.get(key) ?? [];
+          const person = byEmail.get(key) ?? (named.length === 1 ? named[0] : undefined);
+          if (!person) {
+            return problems.push({
+              row: line,
+              reason:
+                named.length > 1
+                  ? `Two people are called "${heldBy}" — put their email instead`
+                  : `Nobody on the team called "${heldBy}" — use their full name or email as it is in Flowzen`,
+            });
+          }
+          holderId = person.id;
+        }
 
         ready.push({
           row: line,
@@ -881,23 +881,48 @@ assetsRouter.post(
           category: categoryRaw as AssetCategory,
           purchasePrice: price,
           purchasedAt,
-          serialNumber: get('serial') || get('serial number') || null,
+          serialNumber: get('serial', 'serial number') || null,
           make: get('make') || null,
           model: get('model') || null,
           vendor: get('vendor') || null,
           bookable: /^(y|yes|true|1)$/i.test(get('bookable')),
+          condition: (conditionRaw || AssetCondition.GOOD) as AssetCondition,
+          invoiceNumber: get('invoice number', 'invoice') || null,
+          usefulLifeMonths: life,
+          salvageValue: salvage,
+          warrantyUntil: datesOk['Warranty until'],
+          insuredUntil: datesOk['Insured until'],
+          billUrl: get('bill link', 'bill url', 'bill') || null,
+          photoUrl: get('photo link', 'photo url', 'photo') || null,
+          notes: get('notes', 'note') || null,
+          holderId,
+          heldBy: holderId ? team.find((u) => u.id === holderId)!.name : null,
         });
       });
 
       if (!commit) {
-        res.json({ success: true, data: { dryRun: true, willCreate: ready.length, problems, preview: ready.slice(0, 10) } });
+        res.json({
+          success: true,
+          data: {
+            dryRun: true,
+            willCreate: ready.length,
+            problems,
+            preview: ready.slice(0, 10).map((r) => ({
+              row: r.row,
+              name: r.name,
+              category: r.category,
+              purchasePrice: r.purchasePrice,
+              heldBy: r.heldBy,
+            })),
+          },
+        });
         return;
       }
 
       let created = 0;
       for (const row of ready) {
-        await tagWithRetry(orgId, row.category, async (tag) => {
-          const asset = await prisma.asset.create({
+        const asset = await tagWithRetry(orgId, row.category, async (tag) =>
+          prisma.asset.create({
             data: {
               organizationId: orgId,
               tag,
@@ -906,16 +931,46 @@ assetsRouter.post(
               make: row.make,
               model: row.model,
               serialNumber: row.serialNumber,
+              condition: row.condition,
               bookable: row.bookable,
               purchasePrice: row.purchasePrice,
               purchasedAt: row.purchasedAt,
               vendor: row.vendor,
-              usefulLifeMonths: ASSET_USEFUL_LIFE[row.category] ?? 60,
+              invoiceNumber: row.invoiceNumber,
+              usefulLifeMonths: row.usefulLifeMonths,
+              salvageValue: row.salvageValue,
+              warrantyUntil: row.warrantyUntil,
+              insuredUntil: row.insuredUntil,
+              billUrl: row.billUrl,
+              photoUrl: row.photoUrl,
+              notes: row.notes,
             },
-          });
-          created++;
-          return asset;
+          }),
+        );
+        created++;
+        await logAsset(orgId, req.user!.userId, asset.id, 'asset.created', {
+          tag: asset.tag,
+          name: asset.name,
+          category: asset.category,
+          via: 'import',
         });
+
+        // Handed over through the same path as the Issue button, so status,
+        // holder and the custody history all agree from day one.
+        if (row.holderId) {
+          try {
+            await assignCustody({
+              assetId: asset.id,
+              organizationId: orgId,
+              userId: row.holderId,
+              issuedById: req.user!.userId,
+            });
+            await logAsset(orgId, req.user!.userId, asset.id, 'asset.assigned', { tag: asset.tag, to: row.holderId });
+          } catch (err) {
+            if (!(err instanceof MovementConflict)) throw err;
+            problems.push({ row: row.row, reason: `Added as ${asset.tag}, but not handed to ${row.heldBy}: ${err.message}` });
+          }
+        }
       }
 
       res.json({ success: true, data: { dryRun: false, created, problems } });
@@ -1013,7 +1068,7 @@ assetsRouter.get('/:id', async (req: AuthRequest, res: Response, next: NextFunct
   }
 });
 
-const patchSchema = createSchema
+const patchSchema = assetCreateSchema
   .partial()
   .omit({ createCost: true })
   .extend({ category: z.nativeEnum(AssetCategory).optional() });
@@ -1259,6 +1314,15 @@ assetsRouter.post(
 // ─── Custody and booking ─────────────────────────────────────────────────────
 
 /** A MovementConflict is a 409 with its own code, never a 500. */
+/** A refusal from services/assetActions, answered with its own status. */
+function sendActionError(err: unknown, res: Response, next: NextFunction): void {
+  if (err instanceof AssetActionError) {
+    res.status(err.status).json({ success: false, error: err.message, ...(err.code ? { code: err.code } : {}) });
+    return;
+  }
+  sendMovementError(err, res, next);
+}
+
 function sendMovementError(err: unknown, res: Response, next: NextFunction): void {
   if (err instanceof MovementConflict) {
     const status = err.code === 'ASSET_NOT_FOUND' || err.code === 'HOLDER_NOT_FOUND' ? 404 : 409;
@@ -1284,15 +1348,11 @@ assetsRouter.post(
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const { asset, movement } = await assignCustody({
+      const { movement } = await assignAsset({
         assetId: String(req.params.id),
         organizationId: req.user!.organizationId,
-        issuedById: req.user!.userId,
+        actorId: req.user!.userId,
         ...parsed.data,
-      });
-      await logAsset(req.user!.organizationId, req.user!.userId, asset.id, 'asset.assigned', {
-        tag: asset.tag,
-        to: parsed.data.userId,
       });
       res.status(201).json({ success: true, data: { movement } });
     } catch (e) {
@@ -1379,15 +1439,11 @@ assetsRouter.post(
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const { asset, movement } = await returnAsset({
+      const { asset, movement } = await returnAssetIn({
         assetId: String(req.params.id),
         organizationId: req.user!.organizationId,
-        receivedById: req.user!.userId,
+        actorId: req.user!.userId,
         ...parsed.data,
-      });
-      await logAsset(req.user!.organizationId, req.user!.userId, asset.id, 'asset.returned', {
-        tag: asset.tag,
-        condition: parsed.data.conditionIn,
       });
       res.json({ success: true, data: { movement, status: asset.status } });
     } catch (e) {
@@ -1406,16 +1462,11 @@ assetsRouter.post(
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const { asset, movement } = await transfer({
+      const { movement } = await transferAsset({
         assetId: String(req.params.id),
         organizationId: req.user!.organizationId,
-        issuedById: req.user!.userId,
-        receivedById: req.user!.userId,
+        actorId: req.user!.userId,
         ...parsed.data,
-      });
-      await logAsset(req.user!.organizationId, req.user!.userId, asset.id, 'asset.transferred', {
-        tag: asset.tag,
-        to: parsed.data.userId,
       });
       res.status(201).json({ success: true, data: { movement } });
     } catch (e) {
@@ -1425,16 +1476,6 @@ assetsRouter.post(
 );
 
 // ─── Maintenance ─────────────────────────────────────────────────────────────
-
-const maintenanceSchema = z.object({
-  kind: z.nativeEnum(AssetMaintenanceKind).default(AssetMaintenanceKind.REPAIR),
-  vendor: z.string().optional().nullable(),
-  amount: z.number().nonnegative().optional(),
-  sentAt: z.string().optional(),
-  notes: z.string().optional().nullable(),
-  /** Off by default: small repairs are noise in the P&L. */
-  recordCost: z.boolean().optional(),
-});
 
 assetsRouter.post(
   '/:id/maintenance',
@@ -1446,73 +1487,10 @@ assetsRouter.post(
         res.status(400).json({ success: false, error: parsed.error.issues[0].message });
         return;
       }
-      const orgId = req.user!.organizationId;
-      const id = String(req.params.id);
-      const asset = await prisma.asset.findFirst({
-        where: { id, organizationId: orgId, deletedAt: null },
-      });
-      if (!asset) {
-        res.status(404).json({ success: false, error: 'Asset not found' });
-        return;
-      }
-
-      const open = await openMovementFor(id);
-      if (open) {
-        res.status(409).json({
-          success: false,
-          error: `${asset.tag} is out with somebody. Check it in before sending it for repair.`,
-          code: 'ASSET_STILL_OUT',
-        });
-        return;
-      }
-
-      const d = parsed.data;
-      const sentAt = asDate(d.sentAt) ?? new Date();
-
-      const record = await prisma.$transaction(async (tx) => {
-        let costId: string | null = null;
-        if (d.recordCost && d.amount) {
-          const cost = await tx.cost.create({
-            data: {
-              organizationId: orgId,
-              type: CostType.COMPANY,
-              category: 'Equipment repair',
-              vendor: d.vendor?.trim() || 'Unknown',
-              amount: d.amount,
-              incurredAt: sentAt,
-              paidBy: 'Company',
-              treatment: CostTreatment.COMPANY_EXPENSE,
-              enteredById: req.user!.userId,
-              notes: `${asset.tag} — ${asset.name}`,
-            },
-          });
-          costId = cost.id;
-        }
-
-        const maintenance = await tx.assetMaintenance.create({
-          data: {
-            assetId: id,
-            kind: d.kind,
-            vendor: d.vendor?.trim() || null,
-            amount: d.amount ?? null,
-            costId,
-            sentAt,
-            notes: d.notes?.trim() || null,
-            createdById: req.user!.userId,
-          },
-        });
-
-        await tx.asset.update({ where: { id }, data: { status: AssetStatus.IN_REPAIR } });
-        return maintenance;
-      });
-
-      await logAsset(orgId, req.user!.userId, id, 'asset.maintenance_opened', {
-        tag: asset.tag,
-        kind: d.kind,
-      });
+      const record = await openMaintenance(req.user!.organizationId, req.user!.userId, String(req.params.id), parsed.data);
       res.status(201).json({ success: true, data: record });
     } catch (e) {
-      next(e);
+      sendActionError(e, res, next);
     }
   },
 );

@@ -53,6 +53,16 @@ export const USAGE_REVIEW_RULE = 'USAGE_REVIEW';
  */
 export const PUSH_TURN_ON_AGAIN_RULE = 'PUSH_TURN_ON_AGAIN';
 
+/**
+ * Kit people report (assets self-service plan). ASSET_REQUESTS_OPEN is the
+ * asset managers' one "4 asset requests waiting" per organisation, kept in
+ * step by the request routes; ASSET_REQUEST_ANSWERED is the person's "refused /
+ * return confirmed / not received" bell, closed after two weeks by the daily
+ * usage clean-up. (The stock-check bell, ASSET_STOCK_CHECK, is the scanner's.)
+ */
+export const ASSET_REQUESTS_RULE = 'ASSET_REQUESTS_OPEN';
+export const ASSET_REPLY_RULE = 'ASSET_REQUEST_ANSWERED';
+
 export const EXTERNAL_RULES = [
   ...EVENT_RULES,
   REVIEW_RULE,
@@ -62,4 +72,6 @@ export const EXTERNAL_RULES = [
   FEEDBACK_REPLY_RULE,
   USAGE_REVIEW_RULE,
   PUSH_TURN_ON_AGAIN_RULE,
+  ASSET_REQUESTS_RULE,
+  ASSET_REPLY_RULE,
 ];

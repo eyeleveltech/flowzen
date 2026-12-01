@@ -97,6 +97,9 @@ export const RULE_PERMISSION: Record<string, PermissionKey | readonly Permission
   ASSET_HELD_BY_INACTIVE_USER: undefined,
   ASSET_REPAIR_STALE: undefined,
   ASSET_WARRANTY_EXPIRING: undefined,
+  // Kit people reported, waiting to be confirmed (assets self-service plan):
+  // the asset managers' to answer, unlike the register's other alerts.
+  ASSET_REQUESTS_OPEN: 'asset.manage',
 };
 
 /**
@@ -308,8 +311,14 @@ export async function alertClausesFor(user: UserSession): Promise<Prisma.AlertWh
   const myFeedback: Prisma.AlertWhereInput = { rule: 'FEEDBACK_LOOKED_AT', entityType: 'FeedbackReply', entityId: userId };
   // "Turn phone notifications on again" (Notifications Plan 1): to the person whose device it was.
   const myPhone: Prisma.AlertWhereInput = { rule: 'PUSH_TURN_ON_AGAIN', entityType: 'PushDevices', entityId: userId };
+  // The kit they hold (assets self-service plan): "check the kit you hold", and their requests answered.
+  const myKit: Prisma.AlertWhereInput = {
+    rule: { in: ['ASSET_STOCK_CHECK', 'ASSET_REQUEST_ANSWERED'] },
+    entityType: { in: ['AssetCheck', 'AssetRequestReply'] },
+    entityId: userId,
+  };
 
-  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback, myPhone];
+  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback, myPhone, myKit];
 }
 
 /**
@@ -352,6 +361,9 @@ const SOURCE: Record<string, string> = {
   FeedbackReply: 'Feedback',
   PushDevices: 'Phone',
   UsageReview: 'Usage',
+  AssetRequest: 'Assets',
+  AssetRequestReply: 'Assets',
+  AssetCheck: 'Assets',
 };
 
 /** Where a row opens: utils/recordLink, shared with the calendar. */
@@ -385,6 +397,9 @@ const linkFor = (
   if (rule === 'FEEDBACK_LOOKED_AT') return null;
   // "Turn phone notifications on again" opens where they are turned on.
   if (rule === 'PUSH_TURN_ON_AGAIN') return '/profile#phone-notifications';
+  // Kit requests open on the Assets tabs: the managers' list, or the person's own kit.
+  if (rule === 'ASSET_REQUESTS_OPEN') return '/assets?tab=requests';
+  if (rule === 'ASSET_STOCK_CHECK' || rule === 'ASSET_REQUEST_ANSWERED') return '/assets?tab=mine';
   return linkForUser(entityType, entityId, user);
 };
 

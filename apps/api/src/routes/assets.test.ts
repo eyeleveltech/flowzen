@@ -530,6 +530,8 @@ describe('the offboarding gate', () => {
       name: 'Dave',
       organizationId: 'org-1',
       active: true,
+      permissions: [],
+      extraDepartments: [],
     });
     (prisma.asset.findMany as any).mockResolvedValue([
       { ...CAMERA, currentHolderId: 'usr-emp' },
@@ -552,6 +554,8 @@ describe('the offboarding gate', () => {
       name: 'Dave',
       organizationId: 'org-1',
       active: true,
+      permissions: [],
+      extraDepartments: [],
     });
     (prisma.asset.findMany as any).mockResolvedValue([{ ...CAMERA, currentHolderId: 'usr-emp' }]);
     (prisma.user.update as any).mockResolvedValue({
@@ -562,6 +566,7 @@ describe('the offboarding gate', () => {
       permissions: [],
       monthlyCost: 0,
     });
+    (prisma.userDepartment.findMany as any).mockResolvedValue([]);
 
     const res = await request(app)
       .patch('/api/users/usr-emp')
