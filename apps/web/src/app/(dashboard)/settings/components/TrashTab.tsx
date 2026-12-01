@@ -217,7 +217,7 @@ export function TrashTab() {
         {withheld
           .map((s, i) => `${i === 0 ? s.heading : s.heading.toLowerCase()} (${s.needs} access)`)
           .join(', ')}{' '}
-        {withheld.length === 1 ? 'is' : 'are'} not shown here — putting one back needs the access in brackets.
+        {withheld.length === 1 ? 'is' : 'are'} not shown here. Putting one back needs the access in brackets.
       </p>
     );
 

@@ -18,7 +18,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ApiError } from '@/lib/api-v2';
 
-export const CHANGED_BACK = 'Couldn’t save — changed back';
+export const CHANGED_BACK = 'Couldn’t save, so it was changed back';
 
 /** The toast's words: the fixed phrase, then the server's reason when there is one. */
 export function changedBackMessage(e: unknown): string {

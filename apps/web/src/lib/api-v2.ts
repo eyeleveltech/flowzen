@@ -2583,6 +2583,29 @@ export const api = {
       post<AssetRequestRow>(`/assets/requests/${id}/done`, body),
     checkSettings: () => apiFull<{ months: number; current: { startDay: string } | null }>('GET', '/assets/check-settings'),
     setCheckMonths: (months: number) => patch<{ months: number }>('/assets/check-settings', { months }),
+
+    /**
+     * Small items, counted not stickered (small items and scan plan). Anyone
+     * signed in reads them and takes / puts back for themselves; the rest is
+     * asset.manage.
+     */
+    small: {
+      list: (archived = false) =>
+        apiFull<{ data: StockItemRow[]; canManage: boolean; limits: { qty: number; name: number; note: number } }>(
+          'GET',
+          `/assets/small${archived ? '?archived=1' : ''}`,
+        ),
+      get: (id: string) =>
+        apiFull<{ data: StockItemDetail; canManage: boolean; limits: { qty: number; note: number } }>('GET', `/assets/small/${id}`),
+      take: (id: string, qty: number, note?: string | null) => post<StockItemRow>(`/assets/small/${id}/take`, { qty, note }),
+      putBack: (id: string, qty: number, note?: string | null) => post<StockItemRow>(`/assets/small/${id}/put-back`, { qty, note }),
+      create: (body: StockItemInput & { onHand?: number }) => post<StockItemRow>('/assets/small', body),
+      update: (id: string, body: Partial<StockItemInput> & { archived?: boolean }) => patch<StockItemRow>(`/assets/small/${id}`, body),
+      add: (id: string, qty: number, note?: string | null) => post<StockItemRow>(`/assets/small/${id}/add`, { qty, note }),
+      count: (id: string, onHand: number, note: string) => post<StockItemRow>(`/assets/small/${id}/count`, { onHand, note }),
+      record: (id: string, body: { userId: string; kind: 'TAKE' | 'PUT_BACK' | 'LOST'; qty: number; note?: string | null }) =>
+        post<StockItemRow>(`/assets/small/${id}/record`, body),
+    },
   },
 
   notifications: {
@@ -2771,6 +2794,19 @@ export const api = {
       patch<{ success: boolean; apiKey: ApiKeyRow }>(`/api-keys/${id}`, body),
     revoke: (id: string) => post<{ success: boolean; apiKey: ApiKeyRow }>(`/api-keys/${id}/revoke`),
     usage: (id: string) => get<{ success: boolean; calls: ApiKeyCall[] }>(`/api-keys/${id}/usage`),
+  },
+
+  /** Settings → API → Webhooks (API Plan 3). Management only. */
+  webhooks: {
+    list: () => get<{ success: boolean; webhooks: WebhookRow[]; events: WebhookEventInfo[]; max: number; apiEnabled: boolean }>('/webhooks'),
+    /** The answer carries the signing secret, once. */
+    create: (body: { name: string; url: string; format: 'JSON' | 'SLACK'; events: string[] }) =>
+      post<{ success: boolean; webhook: WebhookRow; secret: string }>('/webhooks', body),
+    update: (id: string, body: { name?: string; url?: string; format?: 'JSON' | 'SLACK'; events?: string[]; active?: boolean }) =>
+      patch<{ success: boolean; webhook: WebhookRow }>(`/webhooks/${id}`, body),
+    remove: (id: string) => del<{ success: boolean }>(`/webhooks/${id}`),
+    test: (id: string) => post<{ success: boolean; ok: boolean; statusCode: number | null; error: string | null }>(`/webhooks/${id}/test`),
+    deliveries: (id: string) => get<{ success: boolean; deliveries: WebhookDeliveryRow[] }>(`/webhooks/${id}/deliveries`),
   },
 
   calendar: {
@@ -3969,6 +4005,44 @@ export interface ApiScopeInfo {
   group: string;
   label: string;
   description: string;
+  /** The day a later box first existed (YYYY-MM-DD); keys made before it never have it ticked. */
+  added: string | null;
+}
+
+/** Settings → API → Webhooks (API Plan 3). Management only. */
+export interface WebhookRow {
+  id: string;
+  name: string;
+  url: string;
+  format: 'JSON' | 'SLACK';
+  events: string[];
+  active: boolean;
+  pausedAt: string | null;
+  failStreak: number;
+  createdBy: { id: string; name: string };
+  createdAt: string;
+  /** The last 30 days. */
+  sent?: number;
+  failed?: number;
+  last?: { status: 'SENT' | 'FAILED'; at: string } | null;
+}
+
+export interface WebhookEventInfo {
+  key: string;
+  group: 'Sales' | 'Work' | 'Clients' | 'Money';
+  label: string;
+}
+
+export interface WebhookDeliveryRow {
+  id: string;
+  event: string;
+  status: 'PENDING' | 'SENT' | 'FAILED';
+  tries: number;
+  lastStatusCode: number | null;
+  lastError: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  nextTryAt: string;
 }
 
 export interface ApiKeyRow {
@@ -4222,9 +4296,55 @@ export type MyKitItem = {
   openRequests: AssetRequestKind[];
 };
 
+export type StockKind = 'RETURNS' | 'USED_UP';
+export type StockMoveKind = 'ADD' | 'TAKE' | 'PUT_BACK' | 'USED' | 'LOST' | 'COUNT_FIX';
+
+export type StockItemInput = {
+  name: string;
+  category: string;
+  kind: StockKind;
+  location?: string | null;
+  photoUrl?: string | null;
+  notes?: string | null;
+  warnBelow?: number | null;
+};
+
+export type StockItemRow = {
+  id: string;
+  name: string;
+  category: string;
+  kind: StockKind;
+  location: string | null;
+  photoUrl: string | null;
+  notes: string | null;
+  /** In the cupboard now. */
+  onHand: number;
+  warnBelow: number | null;
+  low: boolean;
+  archived: boolean;
+  /** With people, in total. */
+  held: number;
+  holders: { id: string; name: string; qty: number }[];
+};
+
+export type StockMoveRow = {
+  id: string;
+  kind: StockMoveKind;
+  qty: number;
+  note: string | null;
+  createdAt: string;
+  user: { id: string; name: string } | null;
+  by: { id: string; name: string };
+};
+
+export type StockItemDetail = StockItemRow & { mine: number; moves: StockMoveRow[] };
+
+export type MyKitSmallItem = { id: string; name: string; kind: StockKind; category: string; location: string | null; qty: number };
+
 export type MyKit = {
   success: boolean;
   held: MyKitItem[];
+  smallItems: MyKitSmallItem[];
   check: { open: boolean; startDay?: string; months?: number; pending: number };
   requests: AssetRequestRow[];
   limits: { maxOpen: number; name: number; note: number };

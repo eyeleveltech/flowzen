@@ -38,8 +38,8 @@ export const BILLING_LABEL: Record<RetainerBilling, string> = {
 };
 
 export const BILLING_OPTIONS: { value: RetainerBilling; label: string }[] = [
-  { value: 'IN_ADVANCE', label: 'In advance — proforma at the start of the month' },
-  { value: 'IN_ARREARS', label: 'After the month — billed once it is over' },
+  { value: 'IN_ADVANCE', label: 'In advance: proforma at the start of the month' },
+  { value: 'IN_ARREARS', label: 'After the month: billed once it is over' },
 ];
 
 /** "2026-10" → "October 2026". */

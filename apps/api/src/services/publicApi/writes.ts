@@ -8,6 +8,7 @@ import { calendarRouter } from '../../routes/calendar.js';
 import { companiesRouter } from '../../routes/companies.js';
 import { retainersRouter } from '../../routes/retainers.js';
 import { projectsRouter } from '../../routes/projects.js';
+import { retainerHealthRouter } from '../../routes/retainerHealth.js';
 import { localDayAndTime } from '../../utils/zonedTime.js';
 import { checkForDuplicates } from '../duplicateCheck.js';
 import { ApiError, day, notFound, type ApiContext } from './core.js';
@@ -44,6 +45,8 @@ import type {
   dealWinSchema,
   eventCreateSchema,
   eventMoveSchema,
+  eventUpdateSchema,
+  healthSetSchema,
   leadCreateSchema,
   leadUpdateSchema,
   milestoneCreateSchema,
@@ -163,6 +166,11 @@ export async function createTask(ctx: ApiContext, body: In<typeof taskCreateSche
       ...(body.priority ? { priority: body.priority } : {}),
       ...(body.notes !== undefined ? { notes: body.notes } : {}),
       ...(body.taskType !== undefined ? { taskType: body.taskType } : {}),
+      // The route checks these: the department somebody on it works in, and a
+      // deliverable on the retainer the task sits on (deliverableRefusal).
+      ...(body.departmentId !== undefined ? { departmentId: body.departmentId } : {}),
+      ...(body.deliverableId !== undefined ? { deliverableId: body.deliverableId } : {}),
+      ...(body.deliverableQty !== undefined ? { deliverableQty: body.deliverableQty } : {}),
     },
   });
   return getTask(ctx, created.task.id);
@@ -638,6 +646,26 @@ export async function createEvent(ctx: ApiContext, body: In<typeof eventCreateSc
   return { event: await getEvent(ctx, out.event.id), clashes: out.clashes ?? [] };
 }
 
+/**
+ * Any of an event's details, through the calendar's own edit route — which
+ * checks who may change it, the clashes and the gear. Cancelling is not offered.
+ */
+export async function updateEvent(ctx: ApiContext, id: string, body: In<typeof eventUpdateSchema>): Promise<EventSaved> {
+  const { timezone } = await orgCalendar(ctx.user.organizationId);
+  const fields = sent(body);
+  const allDay = fields.allDay ?? (fields.startsAt || fields.endsAt ? (await getEvent(ctx, id)).allDay : false);
+  const out = await dispatchOk(calendarRouter, ctx.req, {
+    method: 'PATCH',
+    url: `/events${path(id)}`,
+    body: {
+      ...fields,
+      ...(fields.startsAt ? { startsAt: officeTime(fields.startsAt, allDay, timezone) } : {}),
+      ...(fields.endsAt ? { endsAt: officeTime(fields.endsAt, allDay, timezone) } : {}),
+    },
+  });
+  return { event: await getEvent(ctx, id), clashes: out.clashes ?? [] };
+}
+
 /** Moving is the one change: when it starts and ends. Cancelling is not offered. */
 export async function moveEvent(ctx: ApiContext, id: string, body: In<typeof eventMoveSchema>): Promise<EventSaved> {
   const { timezone } = await orgCalendar(ctx.user.organizationId);
@@ -652,4 +680,26 @@ export async function moveEvent(ctx: ApiContext, id: string, body: In<typeof eve
     },
   });
   return { event: await getEvent(ctx, id), clashes: out.clashes ?? [] };
+}
+
+// ── Client health ────────────────────────────────────────────────────────────
+
+/**
+ * A retainer month's health, through the app's own route: the same log line,
+ * and the same scan straight after, so a Red month's CLIENT_HEALTH_RED alert
+ * appears exactly as when it is set on the retainer page.
+ */
+export async function setClientHealth(
+  ctx: ApiContext,
+  retainerId: string,
+  month: string,
+  body: In<typeof healthSetSchema>,
+): Promise<RetainerOut> {
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new ApiError(400, 'invalid_request', 'Give the month as YYYY-MM.');
+  await dispatchOk(retainerHealthRouter, ctx.req, {
+    method: 'PATCH',
+    url: `${path(retainerId)}/month-cards/${month}/health`,
+    body: { health: body.health, ...(body.note !== undefined ? { note: body.note } : {}) },
+  });
+  return getRetainer(ctx, retainerId);
 }

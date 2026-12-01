@@ -318,7 +318,7 @@ proformasRouter.post('/retainer-months', requireAnyPermission('pipeline.write', 
         skipped.push({
           monthCardId: id,
           companyName: company.name,
-          reason: `The retainer's GST rate is ${rate}% — a proforma carries 28% at most. Raise it by hand.`,
+          reason: `The retainer's GST rate is ${rate}%. A proforma carries 28% at most. Raise it by hand.`,
         });
         continue;
       }
@@ -342,7 +342,7 @@ proformasRouter.post('/retainer-months', requireAnyPermission('pipeline.write', 
           gstRatePercent: rate,
           lineItems: [
             {
-              particulars: `Retainer fee — ${monthName(card.month)}`,
+              particulars: `Retainer fee for ${monthName(card.month)}`,
               units: 1,
               unitCost: fee,
               hsnSac: sac || null,

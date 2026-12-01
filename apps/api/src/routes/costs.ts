@@ -182,7 +182,7 @@ const createCostSchema = z.object({
    *
    * Null means nobody said, which is not the same as 0%.
    */
-  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
   treatment: z.nativeEnum(CostTreatment).default(CostTreatment.COMPANY_EXPENSE),
   recurring: z.boolean().default(false),
   notes: z.string().optional().nullable(),
@@ -428,7 +428,7 @@ const editCostSchema = z.object({
   incurredAt: z.string().optional(),
   committedNotPaid: z.boolean().optional(),
   paidBy: z.string().trim().min(1).max(80).optional(),
-  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
   treatment: z.nativeEnum(CostTreatment).optional(),
   recurring: z.boolean().optional(),
   notes: z.string().optional().nullable(),

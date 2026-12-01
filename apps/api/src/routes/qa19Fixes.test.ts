@@ -293,14 +293,14 @@ describe('F06 — on hold asks what it is waiting on', () => {
 // ── F07: what search says a task belongs to ─────────────────────────────────
 
 describe('F07 — every task in search says what it belongs to', () => {
-  it('client and work, internal project, or Internal — no project; never empty', () => {
+  it('client and work, internal project, or Internal (no project); never empty', () => {
     expect(taskSearchContext({ project: { name: 'Website build', company: { name: 'Acme' } } })).toBe('Acme · Website build');
     expect(
       taskSearchContext({ monthCard: { retainer: { company: { name: 'Acme' } } }, retainerProject: { name: 'Monthly delivery' } }),
     ).toBe('Acme · Monthly delivery');
     expect(taskSearchContext({ monthCard: { retainer: { company: { name: 'Acme' } } } })).toBe('Acme · Retainer');
     expect(taskSearchContext({ internalProject: { name: 'Office move' } })).toBe('Internal · Office move');
-    expect(taskSearchContext({})).toBe('Internal — no project');
+    expect(taskSearchContext({})).toBe('Internal (no project)');
   });
 
   it('the search route sends it', async () => {
@@ -310,7 +310,7 @@ describe('F07 — every task in search says what it belongs to', () => {
     ]);
     const res = await request(app).get('/api/search?q=wi').set(...auth('boss'));
     expect(res.status).toBe(200);
-    expect(res.body.tasks[0].context).toBe('Internal — no project');
+    expect(res.body.tasks[0].context).toBe('Internal (no project)');
   });
 });
 

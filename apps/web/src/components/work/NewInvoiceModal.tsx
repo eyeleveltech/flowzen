@@ -83,7 +83,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
             .sort((a: any, b: any) => (a.month < b.month ? -1 : 1));
           for (const m of unbilled) {
             list.push({
-              label: `Retainer — ${monthLabel(m.month)}${r.status !== 'ACTIVE' ? ' (ended)' : ''}`,
+              label: `Retainer · ${monthLabel(m.month)}${r.status !== 'ACTIVE' ? ' (ended)' : ''}`,
               workType: 'RETAINER',
               monthCardId: m.id,
             });
@@ -91,7 +91,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
         }
         for (const p of company.projects ?? []) {
           if (p.status !== 'LIVE') continue;
-          list.push({ label: `Project — ${p.name}`, workType: 'PROJECT', projectId: p.id });
+          list.push({ label: `Project · ${p.name}`, workType: 'PROJECT', projectId: p.id });
         }
         setTargets(list);
       })
@@ -163,7 +163,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Record an invoice" description="Mirrors the tax invoice already raised in Tally — this doesn't issue anything.">
+    <Modal open onClose={onClose} title="Record an invoice" description="Mirrors the tax invoice already raised in Tally. This doesn't issue anything.">
       <form onSubmit={submit}>
         <ModalBody className="space-y-4">
           <FieldSelect
@@ -191,7 +191,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
               value={milestoneId}
               onChange={setMilestoneId}
               options={[
-                { value: '', label: 'None — not for a milestone' },
+                { value: '', label: 'None (not for a milestone)' },
                 ...openMilestones.map((m) => ({
                   value: m.id,
                   label: `${m.label} — ${m.percent}%${m.amount != null ? `, ${formatMoney(m.amount)} before GST` : ''}${m.status === 'PROFORMA_RAISED' ? ' · proforma raised' : ''}`,
@@ -210,7 +210,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
               />
               <span>
                 Link proforma <span className="font-mono">{proformaToLink.number}</span>
-                {proformaToLink.amount != null ? ` (${formatMoney(proformaToLink.total ?? proformaToLink.amount)})` : ''} — this
+                {proformaToLink.amount != null ? ` (${formatMoney(proformaToLink.total ?? proformaToLink.amount)})` : ''}. This
                 invoice is what it became, so it stops showing as unpaid.
               </span>
             </label>

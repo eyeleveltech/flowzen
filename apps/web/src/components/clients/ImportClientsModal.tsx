@@ -166,7 +166,7 @@ export function ImportClientsModal({
               </div>
             ))}
             <p className="border-t border-border pt-2 text-secondary">
-              Retainers, project values, fees and dates are not imported — add those in the app.
+              Retainers, project values, fees and dates are not imported. Add those in the app.
             </p>
           </dl>
         )}

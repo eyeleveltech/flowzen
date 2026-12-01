@@ -73,11 +73,11 @@ export function NewCostModal({ onClose, onCreated }: { onClose: () => void; onCr
         for (const r of company.retainers ?? []) {
           if (r.status !== 'ACTIVE') continue;
           const currentMonth = (r.monthCards ?? [])[0];
-          if (currentMonth) list.push({ label: `Retainer — ${currentMonth.month}`, workType: 'RETAINER', monthCardId: currentMonth.id });
+          if (currentMonth) list.push({ label: `Retainer · ${currentMonth.month}`, workType: 'RETAINER', monthCardId: currentMonth.id });
         }
         for (const p of company.projects ?? []) {
           if (p.status !== 'LIVE') continue;
-          list.push({ label: `Project — ${p.name}`, workType: 'PROJECT', projectId: p.id });
+          list.push({ label: `Project · ${p.name}`, workType: 'PROJECT', projectId: p.id });
         }
         setTargets(list);
       })
@@ -140,8 +140,8 @@ export function NewCostModal({ onClose, onCreated }: { onClose: () => void; onCr
             onChange={(v) => setType(v as CostType)}
             required
             options={[
-              { value: 'DIRECT', label: 'Yes — against a client or project' },
-              { value: 'COMPANY', label: 'No — a company cost' },
+              { value: 'DIRECT', label: 'Yes, against a client or project' },
+              { value: 'COMPANY', label: 'No, a company cost' },
               { value: 'CAPITAL', label: 'Capital or loan' },
             ]}
           />

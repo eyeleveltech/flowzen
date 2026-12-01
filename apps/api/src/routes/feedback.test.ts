@@ -188,7 +188,7 @@ describe('closing the loop', () => {
       severity: 'LOW',
       entityType: 'FeedbackReply',
       entityId: 'usr-emp',
-      message: 'Thanks — your note about Money was looked at: Billing is the second tab now.',
+      message: 'Thanks. Your note about Money was looked at: Billing is the second tab now.',
     });
   });
 

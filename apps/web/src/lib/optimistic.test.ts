@@ -22,7 +22,7 @@ describe('optimistic', () => {
     expect(qc.getQueryData<List>(['tasks', 'my'])?.tasks[0].status).toBe('DONE');
   });
 
-  it('puts the cache back and says "Couldn’t save — changed back" with the server’s reason', async () => {
+  it('puts the cache back and says "Couldn’t save, so it was changed back" with the server’s reason', async () => {
     const qc = new QueryClient();
     qc.setQueryData(['tasks', 'my'], list);
     const notify = vi.fn();

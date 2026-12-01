@@ -223,7 +223,7 @@ moneyRouter.get('/profit', requirePermission('money.figures'), async (req: AuthR
     const overheads = overheadRows.filter((c) => !salaryLike.includes(c));
     if (salaryLike.length > 0) {
       warnings.push(
-        `${salaryLike.length} company ${salaryLike.length === 1 ? 'cost looks' : 'costs look'} like salaries (${rupeesText(sumPaise(salaryLike))}) and ${salaryLike.length === 1 ? 'is' : 'are'} left out — people cost already counts salaries.`,
+        `${salaryLike.length} company ${salaryLike.length === 1 ? 'cost looks' : 'costs look'} like salaries (${rupeesText(sumPaise(salaryLike))}) and ${salaryLike.length === 1 ? 'is' : 'are'} left out, because people cost already counts salaries.`,
       );
     }
     const drafts = overheads.filter((c) => !c.confirmed).length;

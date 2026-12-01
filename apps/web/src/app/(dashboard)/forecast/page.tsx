@@ -148,13 +148,13 @@ export default function ForecastPage() {
       {deals.length > 0 && (
         <div className="border border-border bg-white rounded-xl p-5 mb-8">
           <p className="text-sm font-bold text-primary mb-1">What if this deal closes?</p>
-          <p className="text-micro text-secondary mb-3">Treats one deal as signed — its full value moves into cash in, carrying the direct spend it would bring with it.</p>
+          <p className="text-micro text-secondary mb-3">Treats one deal as signed: its full value moves into cash in, carrying the direct spend it would bring with it.</p>
           <div className="max-w-md">
             <Select
               value={scenarioDealId}
               onChange={setScenarioDealId}
               placeholder="Pick a deal…"
-              options={[{ value: '', label: 'None — show the base forecast' }, ...deals.map((d) => ({ value: d.id, label: `${d.companyName} — ${formatMoney(d.value)} (${d.stage.replace(/_/g, ' ').toLowerCase()})` }))]}
+              options={[{ value: '', label: 'None (show the base forecast)' }, ...deals.map((d) => ({ value: d.id, label: `${d.companyName}: ${formatMoney(d.value)} (${d.stage.replace(/_/g, ' ').toLowerCase()})` }))]}
             />
           </div>
           {scenarioDealId && (
@@ -258,7 +258,7 @@ export default function ForecastPage() {
                       <span className="text-sm text-secondary">Pipeline (weighted)</span>
                       <span className="text-sm font-semibold text-warning-ink">{formatMoney(m.inflows.pipelineWeighted)}</span>
                     </div>
-                    <p className="text-micro text-secondary">Not counted above — nobody has signed it.</p>
+                    <p className="text-micro text-secondary">Not counted above. Nobody has signed it.</p>
                   </div>
                 </div>
 

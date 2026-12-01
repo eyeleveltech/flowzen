@@ -542,7 +542,7 @@ export default function RetainerMonthCardPage() {
       const res = await api.retainers.resume(retainer.id);
       toast.success(
         res.thisMonthClosed
-          ? 'Retainer resumed. This month was closed when it stopped — an admin can reopen it.'
+          ? 'Retainer resumed. This month was closed when it stopped. An admin can reopen it.'
           : 'Retainer resumed',
       );
       await Promise.all([reloadRetainer(), reloadMonthCard()]);
@@ -763,7 +763,7 @@ export default function RetainerMonthCardPage() {
 
   const reopenMonth = async () => {
     const why = window.prompt(
-      `Reopen ${monthLabel(month)}?\n\nIts profit has already been reported. Say what needs to change — it goes on the record.`,
+      `Reopen ${monthLabel(month)}?\n\nIts profit has already been reported. Say what needs to change. It goes on the record.`,
     );
     if (why === null) return;
     if (why.trim().length < 3) {
@@ -819,7 +819,7 @@ export default function RetainerMonthCardPage() {
           <div>
             <h2 className="text-sm font-semibold text-primary">Projects</h2>
             <p className="mt-0.5 text-micro text-secondary">
-              Covered by the monthly fee — nothing here is billed separately. Open one to see its work.
+              Covered by the monthly fee. Nothing here is billed separately. Open one to see its work.
             </p>
           </div>
           <Button size="sm" icon={Plus} onClick={() => setProjectForm({})}>
@@ -835,7 +835,7 @@ export default function RetainerMonthCardPage() {
 
         {projects.length === 0 && (
           <p className="mt-4 text-sm text-secondary">
-            No projects on this retainer yet — which should not happen, since one is created with every
+            No projects on this retainer yet. That should not happen, since one is created with every
             retainer. Add one and its monthly work will have somewhere to go.
           </p>
         )}
@@ -1131,7 +1131,7 @@ export default function RetainerMonthCardPage() {
                       monthCard.invoice
                         ? invoicedAndDue(monthCard.invoice, date)
                         : Number(revenue ?? 0) <= 0
-                          ? 'no fee this month — nothing to bill'
+                          ? 'no fee this month, nothing to bill'
                           : 'not invoiced yet',
                     ]
                       .filter(Boolean)
@@ -1153,7 +1153,7 @@ export default function RetainerMonthCardPage() {
                 onClick={() => setEditing(true)}
                 className="col-span-full -mt-1 text-left text-micro text-warning-ink hover:underline"
               >
-                No GST rate recorded for this retainer — set one
+                No GST rate recorded for this retainer. Set one
               </button>
             )}
             {/*
@@ -1190,7 +1190,7 @@ export default function RetainerMonthCardPage() {
                 !canEnterMoney
                   ? 'management only'
                   : noCostBasis
-                    ? 'the whole fee — nothing costed against this month yet'
+                    ? 'the whole fee, nothing costed against this month yet'
                     : profit != null && revenue
                       ? `${((profit / Number(revenue)) * 100).toFixed(1)}% margin`
                       : 'management only'
@@ -1390,7 +1390,7 @@ export default function RetainerMonthCardPage() {
               <CardBody className="p-0!">
                 {monthCard.allocations.length === 0 ? (
                   <div className="p-6">
-                    <EmptyState title="Nothing allocated yet" hint="Heads confirm each person's split for the month on the monthly time split screen — it isn't set from here." />
+                    <EmptyState title="Nothing allocated yet" hint="Heads confirm each person's split for the month on the monthly time split screen. It isn't set from here." />
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1702,7 +1702,7 @@ function StopRetainerModal({
       // Say what actually happened to the months, rather than "done" — the
       // difference between a month kept and a month dropped is a bill.
       const kept = res.closedMonths?.length ? ` ${res.closedMonths.join(', ')} closed and still to invoice.` : '';
-      const gone = res.removedMonths?.length ? ` ${res.removedMonths.join(', ')} removed — nothing had happened on it.` : '';
+      const gone = res.removedMonths?.length ? ` ${res.removedMonths.join(', ')} removed, as nothing had happened on it.` : '';
       toast.success(`${retainer.company.name}'s retainer stopped.${kept}${gone}`);
       onStopped();
     } catch (err) {

@@ -240,7 +240,7 @@ export function EditProformaModal({ proforma, onConfirm, onCancel }: Props) {
               checked={gstApplicable}
               onChange={setGstApplicable}
               disabled={busy}
-              hint="Turn off for a GST-exempt client or an export invoice — the tax rows disappear from the document entirely, not just show as 0%."
+              hint="Turn off for a GST-exempt client or an export invoice. The tax rows disappear from the document entirely, not just show as 0%."
             />
             {gstApplicable && (
               <Field

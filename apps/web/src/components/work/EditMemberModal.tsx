@@ -107,7 +107,7 @@ export function EditMemberModal({
   };
 
   return (
-    <Modal open title={`Edit ${member.name}`} description="Their own details — access is set separately." onClose={onCancel} size="md">
+    <Modal open title={`Edit ${member.name}`} description="Their own details. Access is set separately." onClose={onCancel} size="md">
       <form
         onSubmit={(e) => {
           e.preventDefault();

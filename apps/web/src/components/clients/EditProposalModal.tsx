@@ -207,7 +207,7 @@ export function EditProposalModal({ proposal, companyName, onSaved, onClose }: P
                 disabled={busy || closed}
               />
               <p className="mt-1 text-micro text-secondary">
-                {closed ? 'Settled when it closed — it decided what was built.' : 'Decides what winning this creates.'}
+                {closed ? 'Settled when it closed. It decided what was built.' : 'Decides what winning this creates.'}
               </p>
             </div>
 
@@ -230,8 +230,8 @@ export function EditProposalModal({ proposal, companyName, onSaved, onClose }: P
                 </p>
                 <p className="mt-1 text-micro text-secondary">
                   {proposal.outcome === 'WON'
-                    ? 'Corrects what was won. The retainer or project built from it keeps its own fee — change that on its own page.'
-                    : 'Corrects this version in place. To send the client a revised quote, use Add version instead — both are kept.'}
+                    ? 'Corrects what was won. The retainer or project built from it keeps its own fee. Change that on its own page.'
+                    : 'Corrects this version in place. To send the client a revised quote, use Add version instead. Both are kept.'}
                 </p>
               </div>
 
@@ -270,7 +270,7 @@ export function EditProposalModal({ proposal, companyName, onSaved, onClose }: P
             </div>
           ) : (
             <p className="border-t border-border pt-5 text-micro text-secondary">
-              Nothing has been quoted on this deal yet. Write the proposal from the card first — then its value,
+              Nothing has been quoted on this deal yet. Write the proposal from the card first. Then its value,
               scope and link can be corrected here.
             </p>
           )}

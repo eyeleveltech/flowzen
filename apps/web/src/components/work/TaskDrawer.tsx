@@ -599,7 +599,7 @@ export function TaskDrawer({
                   label="Client it is about"
                   value={clientId || 'none'}
                   onChange={(v) => setClientId(v === 'none' ? '' : v)}
-                  options={[{ value: 'none', label: 'None — studio work' }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
+                  options={[{ value: 'none', label: 'None (studio work)' }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
                   hint="A follow-up or pitch shows on that client's page. Not billed to them."
                 />
               )}

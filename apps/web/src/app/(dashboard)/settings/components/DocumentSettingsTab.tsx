@@ -155,7 +155,7 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
       return;
     }
     if (file.size > MAX_SIGNATURE_BYTES) {
-      setError('That signature image is too large — use one under about 300 KB.');
+      setError('That signature image is too large. Use one under about 300 KB.');
       return;
     }
     const reader = new FileReader();
@@ -236,18 +236,18 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
             <dl className="mt-2 space-y-1 text-sm">
               <div className="flex gap-3">
                 <dt className="w-24 shrink-0 text-secondary">Address</dt>
-                <dd className="whitespace-pre-line text-body">{form.address || <span className="text-secondary">Not set — Organisation tab</span>}</dd>
+                <dd className="whitespace-pre-line text-body">{form.address || <span className="text-secondary">Not set. Add it on the Organisation tab</span>}</dd>
               </div>
               <div className="flex gap-3">
                 <dt className="w-24 shrink-0 text-secondary">State</dt>
                 <dd className="text-body">
-                  {form.stateName || <span className="text-secondary">Not set — Tax &amp; numbering tab</span>}
+                  {form.stateName || <span className="text-secondary">Not set. Add it on the Tax &amp; numbering tab</span>}
                   {form.gstStateCode ? ` (${form.gstStateCode})` : ''}
                 </dd>
               </div>
               <div className="flex gap-3">
                 <dt className="w-24 shrink-0 text-secondary">GSTIN</dt>
-                <dd className="text-body">{form.gstNumber || <span className="text-secondary">Not set — Tax &amp; numbering tab</span>}</dd>
+                <dd className="text-body">{form.gstNumber || <span className="text-secondary">Not set. Add it on the Tax &amp; numbering tab</span>}</dd>
               </div>
             </dl>
           </div>
@@ -316,7 +316,7 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
             hint={
               form.showSignatureBlock
                 ? 'Every proforma and invoice ends with “For <your registered name>” above “Authorised Signatory”. Turn it off and the bank details take the full width.'
-                : 'Off — documents end at the bank details. Nothing in GST law requires the printed box; a document emailed under your own covering note is signed in practice.'
+                : 'Off: documents end at the bank details. Nothing in GST law requires the printed box; a document emailed under your own covering note is signed in practice.'
             }
           />
         </SectionCard>
@@ -391,7 +391,7 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
 
       <SectionCard
         title="HSN / SAC codes"
-        description={<>The codes you bill under. Every line item on a document offers this list, so a code is picked rather than remembered — which is the difference between the same service carrying the same code every month and carrying four spellings of it.</>}
+        description={<>The codes you bill under. Every line item on a document offers this list, so a code is picked rather than remembered. That is the difference between the same service carrying the same code every month and carrying four spellings of it.</>}
         bodyClassName="space-y-3"
       >
           {form.sacCodes.length === 0 && (

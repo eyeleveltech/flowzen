@@ -296,7 +296,7 @@ export function InvoiceDocumentModal({ invoice, onSaved, onClose }: Props) {
             {differsFromRecorded && (
               <p className="text-micro text-warning-ink">
                 This document totals ₹{total.toLocaleString('en-IN')}, and ₹{recorded!.toLocaleString('en-IN')} was
-                recorded against {invoice.number}. Saving changes the recorded amount to match — check it against Tally
+                recorded against {invoice.number}. Saving changes the recorded amount to match. Check it against Tally
                 first.
               </p>
             )}

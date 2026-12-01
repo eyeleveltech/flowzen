@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
           <>
             <p className="mt-3 text-sm text-body">{sent}</p>
             <p className="mt-2 text-xs text-secondary">
-              The link works once and expires in an hour. If it does not arrive, check the spam folder — or ask an
+              The link works once and expires in an hour. If it does not arrive, check the spam folder, or ask an
               admin, who can issue one from the Team screen.
             </p>
             <Link

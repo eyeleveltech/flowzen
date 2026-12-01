@@ -345,7 +345,7 @@ export default function ProposalsPage() {
               {deleted.length === 0 ? (
                 <tr>
                   <td colSpan={showValues ? 6 : 5} className="px-5 py-12 text-center text-sm text-secondary">
-                    Nothing deleted. A proposal that has been won or lost cannot be deleted at all — only one nothing
+                    Nothing deleted. A proposal that has been won or lost cannot be deleted at all, only one nothing
                     has happened to yet.
                   </td>
                 </tr>

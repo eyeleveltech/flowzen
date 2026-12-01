@@ -85,7 +85,7 @@ export function AddVersionModal({ proposalId, nextVersionNumber, nextStep, nextS
             onChange={setValue}
             type="number"
             disabled={busy}
-            hint="Optional — leave blank for not yet quoted."
+            hint="Optional. Leave blank for not yet quoted."
           />
 
           <Field
@@ -95,7 +95,7 @@ export function AddVersionModal({ proposalId, nextVersionNumber, nextStep, nextS
             disabled={busy}
             textarea
             rows={3}
-            placeholder="Optional — what changed from the last version."
+            placeholder="Optional: what changed from the last version."
           />
 
           <Field
@@ -103,7 +103,7 @@ export function AddVersionModal({ proposalId, nextVersionNumber, nextStep, nextS
             value={fileUrl}
             onChange={setFileUrl}
             disabled={busy}
-            placeholder="Optional — link to the revised PDF/deck"
+            placeholder="Optional: link to the revised PDF/deck"
           />
 
           <NextStepFields value={step} onChange={setStep} disabled={busy} />

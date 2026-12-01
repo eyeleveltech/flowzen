@@ -131,7 +131,7 @@ function EditForm({ invoice, onClose, onSaved }: { invoice: Loaded; onClose: () 
         {invoice.hasDocument ? (
           <Note>
             {formatMoney(invoice.amount)}
-            {invoice.gstAmount ? ` incl. GST ${formatMoney(invoice.gstAmount)}` : ''} — this invoice has a printed
+            {invoice.gstAmount ? ` incl. GST ${formatMoney(invoice.gstAmount)}` : ''}. This invoice has a printed
             document, so its amount comes from the document&apos;s lines. Change it with Edit document.
           </Note>
         ) : (

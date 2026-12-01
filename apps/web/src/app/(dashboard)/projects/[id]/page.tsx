@@ -545,8 +545,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       title: `Move back to ${MSTATUS[back].label}?`,
       message:
         m.status === 'PAID'
-          ? 'It stops counting as collected, and the progress on this project moves with it. Nothing else changes — an invoice or a proforma raised against it stays as it is.'
-          : 'Nothing else changes — any document already raised against it stays as it is.',
+          ? 'It stops counting as collected, and the progress on this project moves with it. Nothing else changes: an invoice or a proforma raised against it stays as it is.'
+          : 'Nothing else changes: any document already raised against it stays as it is.',
       confirmText: `Move to ${MSTATUS[back].label.toLowerCase()}`,
       variant: 'info',
     });
@@ -621,7 +621,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
     const ok = await confirm({
       title: 'Delete this project?',
       message:
-        'It will be removed from every list immediately. If any tasks, costs, or billing are attached the server will refuse — set it to Cancelled instead, which stops it counting as live work and keeps the record.',
+        'It will be removed from every list immediately. If any tasks, costs, or billing are attached the server will refuse. Set it to Cancelled instead, which stops it counting as live work and keeps the record.',
       confirmText: 'Delete project',
       variant: 'danger',
       requireText: project.name,
@@ -789,9 +789,9 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             }
             note={
               noCostBasis
-                ? 'the whole quote — no costs recorded against it yet'
+                ? 'the whole quote, with no costs recorded against it yet'
                 : headingForLoss
-                  ? 'projected — see the warning below'
+                  ? 'projected (see the warning below)'
                   : project.profit.marginPercent === null
                     ? 'no quoted value to measure against'
                     : `${project.profit.marginPercent}% margin`
@@ -1693,7 +1693,7 @@ function EditProjectModal({
               )}
               {!isSample && project.isSample && (
                 <span className="mt-1.5 block text-xs font-medium text-warning-ink">
-                  It becomes ordinary work. Give it a value when there is one — it need not be now.
+                  It becomes ordinary work. Give it a value when there is one. It need not be now.
                 </span>
               )}
             </span>
@@ -1703,7 +1703,7 @@ function EditProjectModal({
           <div className={`space-y-2 ${isSample ? 'hidden' : ''}`}>
             <span className="eyebrow block">Billing milestones</span>
             {rows.length === 0 && (
-              <p className="text-xs text-secondary">No milestones — this project bills in one go.</p>
+              <p className="text-xs text-secondary">No milestones. This project bills in one go.</p>
             )}
             {rows.map((row, idx) => (
               <div key={row.id ?? `new-${idx}`} className="flex items-center gap-2">
@@ -1764,7 +1764,7 @@ function EditProjectModal({
             {rows.length > 0 && (
               <p className={`text-xs ${rowsAddUp ? 'text-secondary' : 'text-danger font-medium'}`}>
                 {formatMoney(rowAmountTotal)} of {formatMoney(quotedNumber)} allocated
-                {!rowsAddUp && ' — the milestones must add up to the quoted value'}
+                {!rowsAddUp && '. The milestones must add up to the quoted value'}
               </p>
             )}
           </div>

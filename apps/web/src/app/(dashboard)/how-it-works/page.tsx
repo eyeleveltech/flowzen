@@ -64,7 +64,7 @@ function Go({ href, children }: { href: string; children: ReactNode }) {
   const can = !item || (user != null && offered(item, user));
   if (!can) {
     return (
-      <span className="font-medium text-secondary" title="Not on your sidebar — ask Management if you need it">
+      <span className="font-medium text-secondary" title="Not on your sidebar. Ask Management if you need it">
         {children}
       </span>
     );
@@ -86,6 +86,8 @@ const STAGES: {
   n: number;
   anchor: HowItWorksSection;
   title: string;
+  /** The step's name in the strip at the top, when the title is longer. */
+  short?: string;
   icon: Icon;
   what: ReactNode;
   example: ReactNode;
@@ -118,8 +120,8 @@ const STAGES: {
     what: (
       <>
         “Promote to company” turns the lead into a <b>Prospect</b> in <Go href="/companies">Companies</Go>. From the
-        company’s Proposals tab, “New proposal” names the kind — a <b>Retainer</b> (monthly) or a <b>Project</b> (one
-        time) — the value and the scope. The deal then sits on the <Go href="/pipeline">Pipeline</Go>: Proposal Sent, In
+        company’s Proposals tab, “New proposal” names the kind (a <b>Retainer</b>, monthly, or a <b>Project</b>, one
+        time), the value and the scope. The deal then sits on the <Go href="/pipeline">Pipeline</Go>: Proposal Sent, In
         Negotiation, Proforma Issued, Won or Lost.
       </>
     ),
@@ -134,7 +136,8 @@ const STAGES: {
   {
     n: 3,
     anchor: 'stage-won',
-    title: 'The deal is won — the Prospect becomes a Client',
+    title: 'The deal is won: the Prospect becomes a Client',
+    short: 'The deal is won',
     icon: Handshake,
     what: (
       <>
@@ -161,7 +164,7 @@ const STAGES: {
         studio job. Each person sees their own on <Go href="/my-work">My Work</Go>; a Head sees their department on{' '}
         <Go href="/my-department">My department</Go>; everything is on <Go href="/all-work">All tasks</Go> and{' '}
         <Go href="/live-work">Live work</Go>. A task has a due date, a type of work, a priority and a status: To do,
-        In progress, On hold (waiting on the client — that time is not counted against you), Done.
+        In progress, On hold (waiting on the client; that time is not counted against you), Done.
       </>
     ),
     example: (
@@ -184,7 +187,7 @@ const STAGES: {
         <b>invoice</b> is the tax invoice raised in Tally and recorded here by number. A <b>payment</b> is recorded
         against the invoice, and when payments reach the amount it is Paid. All of it is on{' '}
         <Go href="/money?tab=billing">Money → Billing</Go>, which lists every month and milestone waiting for its next
-        document. A project bills by milestones instead of months — Advance 40%, Phase 1 sign-off 30%, Final 30% by
+        document. A project bills by milestones instead of months: Advance 40%, Phase 1 sign-off 30%, Final 30% by
         default.
       </>
     ),
@@ -274,7 +277,7 @@ const DAYS: { role: string; anchor: HowItWorksSection; lines: ReactNode[] }[] = 
         <Go href="/money?tab=billing">Money → Billing</Go>: every retainer month and project milestone waiting for a proforma,
         an invoice or a payment. “Raise all proformas” on the 1st.
       </>,
-      <>“+ Record a cost” for vendor bills — never salaries, those come from Team and the time split.</>,
+      <>“+ Record a cost” for vendor bills, never salaries. Those come from Team and the time split.</>,
       <>Chase what the Overdue tile says. Confirm the time split from the 25th.</>,
     ],
   },
@@ -312,7 +315,7 @@ const RULES: { title: string; body: ReactNode }[] = [
   },
   {
     title: 'Three documents, in order',
-    body: 'Proforma, then invoice, then payment. A milestone or a month moves only when its document is recorded — there is no “mark paid” button.',
+    body: 'Proforma, then invoice, then payment. A milestone or a month moves only when its document is recorded. There is no “mark paid” button.',
   },
   {
     title: 'Salaries are never a cost you type in',
@@ -320,7 +323,7 @@ const RULES: { title: string; body: ReactNode }[] = [
   },
   {
     title: 'Figures you may not see read “Hidden”',
-    body: 'Never ₹0. If a number is blank or “—”, it is not yours to see, or it has not been entered — it is not zero.',
+    body: 'Never ₹0. If a number is blank or “—”, it is not yours to see, or it has not been entered. It is not zero.',
   },
   {
     title: 'The bell clears itself',
@@ -379,7 +382,7 @@ export default function HowItWorksPage() {
             </p>
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              You: {me.name} — your part is {me.stages.length === 6 ? 'every stage' : `stage ${me.stages.join(', ')}`}, marked below
+              You: {me.name}. Your part is {me.stages.length === 6 ? 'every stage' : `stage ${me.stages.join(', ')}`}, marked below
             </p>
           </div>
         </div>
@@ -396,7 +399,7 @@ export default function HowItWorksPage() {
                 {s.n}
               </span>
               <s.icon className="h-4 w-4 shrink-0 text-white/70" />
-              <span className="truncate text-xs font-medium">{s.title.split(' — ')[0]}</span>
+              <span className="truncate text-xs font-medium">{s.short ?? s.title}</span>
             </li>
           ))}
         </ol>

@@ -154,12 +154,12 @@ function InvoiceForm({
   usdInrRate: number | null;
 }) {
   const set = (k: keyof FormValues) => (v: string) => onChange({ ...values, [k]: v });
-  const unsure = (k: string) => (uncertain.includes(k) ? 'Check this — the reader was not sure.' : undefined);
+  const unsure = (k: string) => (uncertain.includes(k) ? 'Check this. The reader was not sure.' : undefined);
   const ring = (k: string) => (uncertain.includes(k) ? 'rounded-xl ring-2 ring-warning/50' : undefined);
   const estimate =
     values.currency.toUpperCase() === 'USD' && !values.inrCharged.trim() && values.total.trim()
       ? usdInrRate
-        ? `About ${formatMoney(Number(values.total) * usdInrRate)} at the Settings rate — estimated until the INR charged is entered.`
+        ? `About ${formatMoney(Number(values.total) * usdInrRate)} at the Settings rate, estimated until the INR charged is entered.`
         : 'No USD→INR rate in Settings → Money, so the INR charged is needed to save.'
       : values.currency.toUpperCase() !== 'INR' && values.currency.toUpperCase() !== 'USD' && !values.inrCharged.trim()
         ? `Enter the INR charged: there is no rate to estimate ${values.currency.toUpperCase() || 'this'} from.`
@@ -243,7 +243,7 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
     >
       <FileUp className="h-6 w-6 text-secondary" />
       <p className="text-sm font-medium text-primary">Drop platform invoices here, or click to choose</p>
-      <p className="text-xs text-secondary">PDF, PNG or JPG, up to 10 MB each. Several at once is fine — each gets its own card to check.</p>
+      <p className="text-xs text-secondary">PDF, PNG or JPG, up to 10 MB each. Several at once is fine. Each gets its own card to check.</p>
       <input
         ref={input}
         type="file"
@@ -299,7 +299,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
           <p className="text-xs text-secondary">
             {card.status === 'reading' && 'Reading the invoice…'}
             {card.status === 'failed' && 'Could not be uploaded'}
-            {card.status === 'ready' && (read?.aiUsed ? 'Read by the AI — check every field before saving.' : 'Fill in the fields, then save.')}
+            {card.status === 'ready' && (read?.aiUsed ? 'Read by the AI. Check every field before saving.' : 'Fill in the fields, then save.')}
           </p>
         </div>
         <button type="button" onClick={onDiscard} className="rounded-lg p-1.5 text-secondary hover:bg-subtle hover:text-primary" aria-label="Discard this invoice">
@@ -324,7 +324,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
           </div>
           <div className="space-y-4">
             {!read.aiUsed && read.reason && <Note tone="info">{read.reason}</Note>}
-            {read.uncertain.length > 0 && <Note tone="warn">The reader was not sure of {read.uncertain.length === 1 ? 'one field' : `${read.uncertain.length} fields`} — they are marked. Check them against the file.</Note>}
+            {read.uncertain.length > 0 && <Note tone="warn">The reader was not sure of {read.uncertain.length === 1 ? 'one field' : `${read.uncertain.length} fields`}, and they are marked. Check them against the file.</Note>}
             {read.duplicate && <Note tone="warn">{read.duplicate.message}. Saving this again will be refused unless the number is different.</Note>}
             {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
 
@@ -492,7 +492,7 @@ function PlatformDrawer({ id, platforms, onClose }: { id: string; platforms: { i
     try {
       await api.subscriptions.updatePlatform(id, { status });
       await refresh();
-      toast.success(status === 'CANCELLED' ? 'Marked cancelled — no more reminders' : 'Active again');
+      toast.success(status === 'CANCELLED' ? 'Marked cancelled. No more reminders' : 'Active again');
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not change that');
     } finally {

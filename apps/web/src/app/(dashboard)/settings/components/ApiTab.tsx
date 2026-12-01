@@ -48,6 +48,8 @@ import { Table, THead, TH, TBody, TR, TD } from '@/components/ui/table';
 import { PageSkeleton } from '@/components/ui/skeleton-loaders';
 import { useConfirmStore } from '@/stores/confirm';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores';
+import { WebhooksCard } from './WebhooksCard';
 
 const KEY = ['api-keys'] as const;
 
@@ -98,6 +100,7 @@ function AdminApiTab({ when, dayOf }: { when: (iso: string) => string; dayOf: (i
   const [shown, setShown] = useState<{ key: string; name: string } | null>(null);
   const [editing, setEditing] = useState<ApiKeyRow | null>(null);
   const [usage, setUsage] = useState<ApiKeyRow | null>(null);
+  const management = useAuthStore((s) => s.user?.preset === 'MANAGEMENT');
 
   if (isPending) return <PageSkeleton />;
   if (error || !data) return <ErrorNote>{error instanceof ApiError ? error.message : 'Could not load the API keys.'}</ErrorNote>;
@@ -155,6 +158,8 @@ function AdminApiTab({ when, dayOf }: { when: (iso: string) => string; dayOf: (i
           </div>
         )}
       </SectionCard>
+
+      {management && <WebhooksCard when={when} />}
 
       <ConnectCard data={data} />
 
@@ -315,6 +320,10 @@ function ConnectedAppItem({
 }
 
 /** For somebody without setup access: how to connect their own Claude or ChatGPT. */
+/** What a connected app can do beyond tasks and deals (API Plan 3), said where people connect one. */
+const WHAT_CLAUDE_CAN_DO =
+  'It can also see departments, a client’s health and deliverables (“Posts 9 / 12”), the gear on a shoot, the equipment register and small items. With the boxes ticked, it can set client health, take and put back small items, and report or hand back kit; asset managers can check kit out and in.';
+
 function SignInCard() {
   const base = publicApiBase();
   const steps = examples(base);
@@ -323,6 +332,7 @@ function SignInCard() {
       <div className="space-y-4">
         <p className="text-sm text-secondary">{steps.claudeAi.intro}</p>
         <CodeBlock code={steps.claudeAi.code} />
+        <p className="text-sm text-secondary">{WHAT_CLAUDE_CAN_DO}</p>
         <p className="text-sm text-secondary">{steps.chatgpt.intro}</p>
         <CodeBlock code={steps.chatgpt.code} />
       </div>
@@ -343,7 +353,7 @@ function MasterSwitch({ enabled }: { enabled: boolean }) {
     try {
       await api.apiKeys.setEnabled(next);
       await queryClient.invalidateQueries({ queryKey: KEY });
-      toast.success(next ? 'API keys on' : 'API keys off — every key is refused');
+      toast.success(next ? 'API keys on' : 'API keys off: every key is refused');
     } catch (e) {
       setOn(!next);
       toast.error(e instanceof ApiError ? e.message : 'Could not change that');
@@ -357,7 +367,7 @@ function MasterSwitch({ enabled }: { enabled: boolean }) {
       title="Allow API keys"
       description={
         <>
-          Lets AI agents (Claude, ChatGPT) and automation tools (n8n, Make, Zapier) read and update Flowzen — signed in, or
+          Lets AI agents (Claude, ChatGPT) and automation tools (n8n, Make, Zapier) read and update Flowzen, signed in or
           with a key made below. Off refuses every key and every connected app at once; they are kept, so turning it back on
           needs nothing re-issued.
         </>
@@ -398,6 +408,10 @@ function KeyItem({
   const status = STATUS[row.status];
   const active = row.status === 'active';
   const labelOf = (key: string) => scopes.find((s) => s.key === key)?.label ?? key;
+  // Boxes added after this key was made, that its creator could tick: never ticked for it (API Plan 3).
+  const fresh = scopes.filter(
+    (s) => s.added && row.createdAt.slice(0, 10) < s.added && row.allowedScopes.includes(s.key) && !row.scopes.includes(s.key),
+  );
 
   const revoke = async () => {
     const ok = await confirm({
@@ -433,6 +447,15 @@ function KeyItem({
               </span>
             ))}
           </div>
+          {active && fresh.length > 0 && (
+            <p className="text-xs text-body" data-testid="new-boxes">
+              <span className="font-medium text-primary">New boxes available:</span> {fresh.map((s) => s.label).join(', ')}.{' '}
+              <button type="button" onClick={onEdit} className="font-medium text-primary underline underline-offset-2">
+                Edit scopes
+              </button>{' '}
+              to add them.
+            </p>
+          )}
           <p className="text-xs text-secondary">
             Made by {row.createdBy.name}
             {!row.createdBy.active && ' (no longer here, so it does not work)'} on {dayOf(row.createdAt)}
@@ -566,7 +589,7 @@ function CreateKeyModal({
           <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-info">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              This key acts as you, {data.me.name}. It can never see or do more than you can — and if your access changes,
+              This key acts as you, {data.me.name}. It can never see or do more than you can, and if your access changes,
               so does the key&rsquo;s.
             </p>
           </div>
@@ -593,7 +616,7 @@ function ShowKeyModal({ shown, onClose }: { shown: { key: string; name: string }
       setCopied(true);
       toast.success('Key copied');
     } catch {
-      toast.error('Could not copy — select the key and copy it by hand');
+      toast.error('Could not copy. Select the key and copy it by hand.');
     }
   };
   return (
@@ -607,7 +630,7 @@ function ShowKeyModal({ shown, onClose }: { shown: { key: string; name: string }
           </Button>
         </div>
         <p className="text-xs text-secondary">
-          Send it as the header <code className="font-mono">Authorization: Bearer &lt;key&gt;</code> — never in a link. If it
+          Send it as the header <code className="font-mono">Authorization: Bearer &lt;key&gt;</code>, never in a link. If it
           is ever pasted somewhere it should not be, revoke it and make a new one.
         </p>
       </ModalBody>
@@ -749,7 +772,7 @@ function examples(base: string): Record<Example, { intro: string; code: string }
   return {
     claudeAi: {
       intro:
-        'Claude.ai, Claude Desktop and Claude mobile sign in with Flowzen — no key. Each person connects their own account and ticks what Claude may do; it shows under Connected apps, where it can be disconnected.',
+        'Claude.ai, Claude Desktop and Claude mobile sign in with Flowzen, with no key. Each person connects their own account and ticks what Claude may do; it shows under Connected apps, where it can be disconnected.',
       code: [
         'Claude.ai → Customize → Connectors → Add custom connector',
         '  Name:            Flowzen',
@@ -926,12 +949,13 @@ function ConnectCard({ data }: { data: ApiKeysPage }) {
           </div>
           <p className="mb-2 text-sm text-secondary">{current.intro}</p>
           <CodeBlock code={current.code} />
+          <p className="mt-2 text-sm text-secondary">{WHAT_CLAUDE_CAN_DO}</p>
         </div>
 
         <div className="space-y-2 text-sm text-secondary">
           <p>
             <span className="font-medium text-primary">Every request:</span> the key as{' '}
-            <code className="font-mono text-xs">Authorization: Bearer …</code>, over HTTPS — a key in the address is refused.
+            <code className="font-mono text-xs">Authorization: Bearer …</code>, over HTTPS. A key in the address is refused.
             Lists answer <code className="font-mono text-xs">{'{ data, nextCursor }'}</code>; pass{' '}
             <code className="font-mono text-xs">?cursor=</code> for the next page, and{' '}
             <code className="font-mono text-xs">?updatedSince=</code> or <code className="font-mono text-xs">?createdSince=</code>{' '}
@@ -970,7 +994,7 @@ function ConnectCard({ data }: { data: ApiKeysPage }) {
             {data.tools.map((t) => (
               <span
                 key={t.name}
-                title={`${t.title} — needs ${scopeLabel(t.scopes)}`}
+                title={`${t.title} (needs ${scopeLabel(t.scopes)})`}
                 className={cn(
                   'rounded-md border px-1.5 py-0.5 font-mono text-micro',
                   t.writes ? 'border-warning/30 bg-warning-tint text-warning-ink' : 'border-line bg-subtle text-body-soft',

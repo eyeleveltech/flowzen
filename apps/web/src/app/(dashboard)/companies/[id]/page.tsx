@@ -378,7 +378,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
   const handleMarkWon = async (proposalId: string, versionId: string, versionN: number, value: number) => {
     const ok = await confirm({
       title: 'Mark this proposal won?',
-      message: `Won on v${versionN}${canSeeDealValues ? ` (${formatMoney(value)})` : ''}. ${company.name} moves to Client and this proposal locks — no more versions.`,
+      message: `Won on v${versionN}${canSeeDealValues ? ` (${formatMoney(value)})` : ''}. ${company.name} moves to Client and this proposal locks: no more versions.`,
       confirmText: 'Mark won',
       variant: 'info',
     });
@@ -421,7 +421,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
       title: `Cancel proforma ${pi.number}?`,
       message:
         'It stops counting as raised, and the milestone it was raised against goes back to Pending so it can be changed or removed. ' +
-        'The document and its number are kept — a gap in the series means one was cancelled, which is expected.',
+        'The document and its number are kept. A gap in the series means one was cancelled, which is expected.',
       confirmText: 'Cancel it',
       variant: 'danger',
     });
@@ -803,7 +803,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                   onClick={() => setActiveTab('WORK')}
                   className="mt-3 rounded-sm text-xs font-medium text-secondary underline underline-offset-2 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  {plural(pastProjects.length, 'finished project')} — see all work
+                  {plural(pastProjects.length, 'finished project')}. See all work
                 </button>
               )}
 
@@ -839,7 +839,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 <span className="text-xs text-body">
                   {company.stateName
                     ? `${company.stateName}${company.stateCode ? ` (${company.stateCode})` : ''}`
-                    : 'Not set — Edit to add it; it decides the GST'}
+                    : 'Not set. Edit to add it; it decides the GST'}
                 </span>
               </div>
               <div>
@@ -991,7 +991,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 <p className="text-sm text-secondary">
                   {company.status === 'CLIENT'
                     ? 'No one-off work for this client yet.'
-                    : 'A project belongs to a client. Win a proposal for them first — sample work can be added now.'}
+                    : 'A project belongs to a client. Win a proposal for them first. Sample work can be added now.'}
                 </p>
                 {canAddWork && (
                   <Button
@@ -1048,7 +1048,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
             <div className="flex items-center justify-between rounded-t-card border-b border-border bg-primary/80 px-5 py-4">
               <div>
                 <h3 className="text-sm font-semibold text-white">Sample work</h3>
-                <p className="text-micro text-white/80 mt-0.5">Given away — nothing billed, cost still counted</p>
+                <p className="text-micro text-white/80 mt-0.5">Given away: nothing billed, cost still counted</p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-micro text-white/80">{plural(sampleProjects.length, 'sample')}</span>
@@ -1065,7 +1065,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
             {sampleProjects.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <p className="text-sm text-secondary">
-                  Nothing given away to {company.name} yet. A sample reel, a pilot design, a trial piece — record it
+                  Nothing given away to {company.name} yet. A sample reel, a pilot design, a trial piece: record it
                   here and what it costs shows up against them.
                 </p>
                 {canAddSample && (
@@ -1117,7 +1117,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
             <div className="flex items-center justify-between rounded-t-card border-b border-border bg-primary/80 px-5 py-4">
               <div>
                 <h3 className="text-sm font-semibold text-white">Follow-ups</h3>
-                <p className="text-micro text-white/80 mt-0.5">Chasing them — not billed, not delivered</p>
+                <p className="text-micro text-white/80 mt-0.5">Chasing them: not billed, not delivered</p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-micro text-white/80">
@@ -1332,7 +1332,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                           className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                         >
                           <FolderOpen className="w-3.5 h-3.5" />
-                          {linkedProject.name} — open project
+                          Open project: {linkedProject.name}
                         </Link>
                       ) : (
                         <button
@@ -1414,7 +1414,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                           type="button"
                           onClick={() => setDealAction({ action: 'LAST_CONTACT', target: dealTarget(prop) })}
                           className="px-3 py-1.5 text-xs font-medium text-secondary hover:text-primary border border-border rounded-lg hover:bg-subtle transition-colors"
-                          title="When you were last really in touch — for correcting imported dates"
+                          title="When you were last really in touch (for correcting imported dates)"
                         >
                           Set last contact date
                         </button>

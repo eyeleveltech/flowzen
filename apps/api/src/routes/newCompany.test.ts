@@ -174,7 +174,7 @@ describe('the fields the form actually asks for', () => {
     const res = await create({ followUpDate: '2026-10-01' });
     expect(res.status).toBe(201);
     expect(written.task).toBeDefined();
-    expect(written.task.title).toBe('Follow up — Acme Foods');
+    expect(written.task.title).toBe('Follow up: Acme Foods');
     expect(written.task.assigneeId).toBe(BD.id);
     expect(new Date(written.task.dueDate).toISOString().slice(0, 10)).toBe('2026-10-01');
     // Without the join row the task belongs to nobody and never reaches My Work.

@@ -144,7 +144,7 @@ export function RemoveCompanyModal({
         >
           {alreadyPast
             ? 'They are already a past client.'
-            : `They come out of the active lists and the pipeline. Nothing is destroyed — ${line} stays exactly where it is, and they can be made a client again.`}
+            : `They come out of the active lists and the pipeline. Nothing is destroyed: ${line} stays exactly where it is, and they can be made a client again.`}
         </Option>
 
         {canDeletePermanently && (
@@ -157,8 +157,8 @@ export function RemoveCompanyModal({
             onSelect={() => setChoice('PERMANENT')}
           >
             {hasBilling
-              ? 'This client has billing history, so it can\u2019t be deleted. Make them a past client instead — that keeps everything.'
-              : `The company and everything on it — ${line} — is destroyed. There is no undo, and it is not in Trash afterwards. For a company entered twice, or one that was never real.`}
+              ? 'This client has billing history, so it can\u2019t be deleted. Make them a past client instead. That keeps everything.'
+              : `The company and everything on it (${line}) is destroyed. There is no undo, and it is not in Trash afterwards. For a company entered twice, or one that was never real.`}
           </Option>
         )}
 

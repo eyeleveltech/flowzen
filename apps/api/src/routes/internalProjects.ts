@@ -411,7 +411,7 @@ internalProjectsRouter.delete(
       if (existing._count.tasks > 0) {
         res.status(400).json({
           success: false,
-          error: `${existing.name} has ${existing._count.tasks} task(s) under it. Mark it done instead — deleting it would unfile them with no record of where they had been.`,
+          error: `${existing.name} has ${existing._count.tasks} task(s) under it. Mark it done instead. Deleting it would unfile them with no record of where they had been.`,
         });
         return;
       }

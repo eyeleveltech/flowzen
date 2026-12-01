@@ -159,7 +159,7 @@ export function UsageTab({
                           e.stopPropagation();
                           onOpenPerson(p.user.id);
                         }}
-                        title={`What ${p.user.name} did — the Activity tab`}
+                        title={`What ${p.user.name} did, on the Activity tab`}
                         className="whitespace-nowrap rounded-sm text-left font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         {p.user.name}

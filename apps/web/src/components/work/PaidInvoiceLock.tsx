@@ -43,7 +43,7 @@ export function PaidInvoiceLock({
   if (!admin) {
     return (
       <Note tone="warn">
-        This invoice is paid, so it is locked. Ask an admin if it really needs to change.
+        This invoice is paid, so it is locked. Ask an admin if it needs to change.
       </Note>
     );
   }

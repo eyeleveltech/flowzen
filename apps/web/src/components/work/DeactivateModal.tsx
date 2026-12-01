@@ -25,6 +25,7 @@
  */
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api-v2';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
@@ -34,6 +35,8 @@ import { rupees } from '@/lib/assets';
 
 type Person = { id: string; name: string };
 type Held = { id: string; tag: string; name: string };
+/** Small items they took and have not put back (small items and scan plan). */
+type HeldSmall = { id: string; name: string; qty: number };
 
 export function DeactivateModal({
   person,
@@ -45,6 +48,7 @@ export function DeactivateModal({
   onDone: () => void;
 }) {
   const [held, setHeld] = useState<Held[] | null>(null);
+  const [heldSmall, setHeldSmall] = useState<HeldSmall[]>([]);
   const [bookValue, setBookValue] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +61,9 @@ export function DeactivateModal({
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ASSETS_STILL_HELD') {
-        const data = err.data as { assets?: Held[]; totalBookValue?: number } | undefined;
+        const data = err.data as { assets?: Held[]; smallItems?: HeldSmall[]; totalBookValue?: number } | undefined;
         setHeld(data?.assets ?? []);
+        setHeldSmall(data?.smallItems ?? []);
         setBookValue(data?.totalBookValue ?? null);
       } else {
         setError(err instanceof ApiError ? err.message : 'Could not switch this account off');
@@ -81,15 +86,16 @@ export function DeactivateModal({
         {held === null ? (
           <Note>
             Nothing is deleted. Their tasks, the work they closed and everything they entered stay on
-            the record — this only stops the account signing in.
+            the record. This only stops the account signing in.
           </Note>
-        ) : held.length === 0 ? (
+        ) : held.length === 0 && heldSmall.length === 0 ? (
           <Note>They are not holding any company equipment.</Note>
         ) : (
           <div className="rounded-xl border border-warning/30 bg-warning-tint p-4">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-warning-ink">
               <AlertTriangle className="h-4 w-4" strokeWidth={2} />
-              Still holding {held.length} item{held.length === 1 ? '' : 's'}
+              Still holding {held.length + heldSmall.reduce((n, s) => n + s.qty, 0)} item
+              {held.length + heldSmall.reduce((n, s) => n + s.qty, 0) === 1 ? '' : 's'}
               {bookValue ? ` worth ${rupees(bookValue)}` : ''}
             </p>
             <ul className="mt-2 space-y-1">
@@ -98,9 +104,17 @@ export function DeactivateModal({
                   <span className="font-mono">{a.tag}</span> — {a.name}
                 </li>
               ))}
+              {heldSmall.map((s) => (
+                <li key={s.id} className="text-xs text-warning-ink">
+                  {s.qty} × {s.name} —{' '}
+                  <Link href={`/assets/small/${s.id}`} className="underline underline-offset-2">
+                    record put back or lost
+                  </Link>
+                </li>
+              ))}
             </ul>
             <p className="mt-3 text-xs text-warning-ink">
-              Check these back in first if you can. Switching them off anyway records the truth — the
+              Check these back in first if you can. Switching them off anyway records the truth: the
               kit stays logged out to them and gets flagged until somebody brings it back.
             </p>
           </div>
@@ -117,7 +131,7 @@ export function DeactivateModal({
           loading={saving}
           onClick={() => void deactivate(held !== null)}
         >
-          {held && held.length > 0 ? 'Switch off anyway' : 'Switch off'}
+          {held && (held.length > 0 || heldSmall.length > 0) ? 'Switch off anyway' : 'Switch off'}
         </Button>
       </ModalFooter>
     </Modal>

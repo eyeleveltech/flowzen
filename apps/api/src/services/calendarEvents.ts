@@ -218,7 +218,7 @@ export async function findClashes(opts: {
         kind: 'assigned',
         assetId: a.id,
         subject,
-        message: `Held by ${a.currentHolder?.name ?? 'somebody'} — check with them`,
+        message: `Held by ${a.currentHolder?.name ?? 'somebody'}. Check with them`,
       });
     } else if (a.status === AssetStatus.IN_REPAIR) {
       out.push({ kind: 'repair', assetId: a.id, subject, message: 'In repair' });

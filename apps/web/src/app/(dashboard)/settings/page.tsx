@@ -517,7 +517,7 @@ export default function SettingsPage() {
           <form onSubmit={save} className="space-y-10">
             <SectionCard
               title="Working calendar"
-              description="What counts as working time. Every elapsed figure in the app — how long a task took, your average close, the medians the aging alert compares against — is measured against this."
+              description="What counts as working time. Every elapsed figure in the app is measured against this: how long a task took, your average close, and the medians the aging alert compares against."
             >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
@@ -575,7 +575,7 @@ export default function SettingsPage() {
                   type="date"
                   addLabel="Add a holiday"
                   disabled={!canEdit}
-                  empty="No holidays yet — only the days off above."
+                  empty="No holidays yet, only the days off above."
                   format={(d) => formatDate(d, tz, locale)}
                   hint="A day here is not counted as working time, the same way a Sunday is not."
                 />
@@ -610,15 +610,15 @@ export default function SettingsPage() {
                   <Field label="Verbal yes (%)" value={form.stageProbVerbalYes} onChange={(v) => set('stageProbVerbalYes', v)} type="number" disabled={!canEdit} />
                 </div>
                 <p className="text-micro text-secondary">
-                  Won is always 100% and lost is always nothing — neither is a prediction.
+                  Won is always 100% and lost is always nothing. Neither is a prediction.
                 </p>
             </SectionCard>
             <SectionCard
               title="Going stale"
               description={
                 <>
-                  How long since the last real contact — a logged call or message, a version sent, a stage
-                  change — before something counts as going stale. Deals feed the Pipeline board&apos;s
+                  How long since the last real contact (a logged call or message, a version sent, a stage
+                  change) before something counts as going stale. Deals feed the Pipeline board&apos;s
                   &ldquo;Going stale&rdquo; count; leads in follow-up, meeting or interested are flagged on the
                   Outreach list.
                 </>
@@ -680,8 +680,8 @@ export default function SettingsPage() {
               title="Provider and key"
               description={
                 <>
-                  A key turns on Zen. It is asked with the month&apos;s real figures — client names, fees,
-                  costs, margins, the pipeline and who is carrying what — so those are sent to whichever
+                  A key turns on Zen. It is asked with the month&apos;s real figures (client names, fees,
+                  costs, margins, the pipeline and who is carrying what), so those are sent to whichever
                   provider you choose in order to answer a question. Salaries never are. Only Management can
                   ask it, and every question is recorded in the activity log.
                 </>
@@ -728,7 +728,7 @@ export default function SettingsPage() {
                     placeholder={config?.organization.aiConfigured ? '•••••••• (a key is set)' : 'Paste a key to turn it on'}
                     hint={
                       config?.organization.aiConfigured
-                        ? 'A key is on file. Type a new one to replace it — leaving this blank keeps the one you have.'
+                        ? 'A key is on file. Type a new one to replace it, or leave this blank to keep the one you have.'
                         : `${chosen?.label ?? 'The provider'}'s key. Stored on the server, never sent to the browser.`
                     }
                     disabled={!canEdit}
@@ -927,7 +927,7 @@ export default function SettingsPage() {
         {tab === 'team' && (
           <SectionCard
             title="The people here"
-            description="Read-only — inviting somebody, resending an invitation, switching somebody back on, editing their details and changing what they can reach all happen on the Team screen."
+            description="Read-only. Inviting somebody, resending an invitation, switching somebody back on, editing their details and changing what they can reach all happen on the Team screen."
             aside={
               <Link href="/members">
                 <Button size="sm">Open Team</Button>

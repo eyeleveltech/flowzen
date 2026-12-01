@@ -854,7 +854,7 @@ invoicesRouter.post(
          * side effect of billing it.
          */
         if (project.isSample) {
-          res.status(400).json({ success: false, error: 'Sample work is not billed — there is nothing to raise against it. Move it off sample work first if it is being charged for.' });
+          res.status(400).json({ success: false, error: 'Sample work is not billed, so there is nothing to raise against it. Move it off sample work first if it is being charged for.' });
           return;
         }
       }
@@ -873,7 +873,7 @@ invoicesRouter.post(
           return;
         }
         if (proforma.status === 'CANCELLED') {
-          res.status(400).json({ success: false, error: `Proforma ${proforma.number} was cancelled — there is nothing to invoice.` });
+          res.status(400).json({ success: false, error: `Proforma ${proforma.number} was cancelled, so there is nothing to invoice.` });
           return;
         }
         /*
@@ -1055,7 +1055,7 @@ invoicesRouter.post(
         if (typed && (e as { code?: string }).code === 'P2002') {
           res.status(409).json({
             success: false,
-            error: `Invoice number ${typed} is already used — a cancelled invoice keeps its number. Use the number Tally gave this one.`,
+            error: `Invoice number ${typed} is already used. A cancelled invoice keeps its number. Use the number Tally gave this one.`,
           });
           return;
         }
@@ -1337,10 +1337,10 @@ function paidLockRefusal(
 ): { status: number; error: string } | null {
   if (status !== InvoiceStatus.PAID) return null;
   if (!hasPermission(req.user!, 'setup.admin')) {
-    return { status: 403, error: 'This invoice is paid, so it is locked. Ask an admin if it really needs to change.' };
+    return { status: 403, error: 'This invoice is paid, so it is locked. Ask an admin if it needs to change.' };
   }
   if (!reason || reason.trim().length < 3) {
-    return { status: 400, error: 'This invoice is paid. Say why it needs to change — the reason is kept with the edit.' };
+    return { status: 400, error: 'This invoice is paid. Say why it needs to change. The reason is kept with the edit.' };
   }
   return null;
 }

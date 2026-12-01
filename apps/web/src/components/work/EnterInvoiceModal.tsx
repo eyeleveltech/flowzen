@@ -86,8 +86,8 @@ export function EnterInvoiceModal({ companyId, monthCardId, monthLabel, defaultA
       title={proforma ? `Invoice for ${proforma.number}` : 'Enter invoice'}
       description={
         proforma
-          ? `The tax invoice raised in Tally for this proforma${monthLabel ? ` — ${monthLabel}` : ''}. It is linked to both.`
-          : `Mirrors the tax invoice already raised in Tally${monthLabel ? ` for ${monthLabel}` : ''} — this doesn't issue anything.`
+          ? `The tax invoice raised in Tally for this proforma${monthLabel ? ` (${monthLabel})` : ''}. It is linked to both.`
+          : `Mirrors the tax invoice already raised in Tally${monthLabel ? ` for ${monthLabel}` : ''}. This doesn't issue anything.`
       }
     >
       <form onSubmit={submit}>

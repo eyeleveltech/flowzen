@@ -340,7 +340,7 @@ describe('several new tasks at once', () => {
       assigneeId: 'u-ravik',
       priority: 'HIGH',
     });
-    expect(step.items[2].detail).toBe('Ravi · due Fri 9 Oct · Acme · Social — 2026-10 · high priority');
+    expect(step.items[2].detail).toBe('Ravi · due Fri 9 Oct · Acme · Social · 2026-10 · high priority');
     for (const item of step.items) {
       expect(item.options![1]).toEqual({ label: 'Leave out', request: null });
       expect(item.choice).toBe(0);

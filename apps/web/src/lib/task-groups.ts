@@ -39,7 +39,7 @@ export type GroupableTask = {
   assignees: { id: string; name: string }[];
 };
 
-export const NO_PROJECT_LABEL = 'Internal — no project';
+export const NO_PROJECT_LABEL = 'Internal (no project)';
 
 /** Groups in a fixed order: `rank` first, then the label. */
 function collect<T>(
@@ -70,7 +70,7 @@ export function workOf(t: GroupableTask): { key: string; label: string; sub?: st
   if (t.retainerProjectId) return { key: `RP:${t.retainerProjectId}`, label: t.projectName ?? 'Retainer work', sub: `${client} · retainer`, rank: 0 };
   if (t.retainerId || t.monthCardMonth) return { key: `R:${t.retainerId ?? client}`, label: `${client} retainer`, rank: 0 };
   if (t.internalProjectId) return { key: `IP:${t.internalProjectId}`, label: t.projectName ?? 'Internal project', sub: 'Internal', rank: 2 };
-  if (t.companyId) return { key: `C:${t.companyId}`, label: `${client} — no project`, rank: 1 };
+  if (t.companyId) return { key: `C:${t.companyId}`, label: `${client} (no project)`, rank: 1 };
   return { key: 'NO_PROJECT', label: NO_PROJECT_LABEL, rank: 3 };
 }
 
@@ -143,6 +143,6 @@ export function byDue<T extends GroupableTask>(tasks: T[], today: string) {
     if (due > sunday) return [{ key: 'later', label: 'Later', rank: 3 }];
     // Past its date and on hold: waiting, not finished and not overdue.
     if (t.status === 'ON_HOLD') return [{ key: 'held', label: 'On hold, past its date', rank: 1.5 }];
-    return [{ key: 'earlier', label: 'Earlier — finished', rank: 4 }];
+    return [{ key: 'earlier', label: 'Earlier (finished)', rank: 4 }];
   });
 }

@@ -127,7 +127,7 @@ export function DetailsDrawer({
         ) : metric === "tasks" ? (
           <div>
             <p className="mb-3 text-xs text-secondary">
-              By department only — who did which task is not shown here.
+              By department only. Who did which task is not shown here.
             </p>
             <ul className="divide-y divide-border">
               {rows.map((r) => (

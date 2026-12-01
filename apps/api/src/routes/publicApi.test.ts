@@ -213,10 +213,12 @@ describe('a key that does not work gets a 401 with its reason', () => {
 
 describe('scopes, narrowed by what the creator can do', () => {
   it('a creator can only give what they hold', () => {
-    expect(scopesFor(session('employee'))).toEqual(['tasks:read', 'tasks:write', 'calendar:read', 'calendar:write']);
+    expect(scopesFor(session('employee'))).toEqual(['tasks:read', 'tasks:write', 'calendar:read', 'calendar:write', 'assets:read', 'assets:write']);
+    // Setting client health needs work.all (API Plan 3): never an employee's.
+    expect(scopesFor(session('employee'))).not.toContain('health:write');
     expect(scopesFor(session('bd'))).not.toContain('work:read');
     expect(scopesFor(session('bd'))).toContain('leads:write');
-    expect(scopesFor(session('admin'))).toHaveLength(14);
+    expect(scopesFor(session('admin'))).toHaveLength(17);
   });
 
   it('a scope whose permission the creator has lost stops working', () => {
@@ -694,16 +696,16 @@ describe('running the pipeline through a key', () => {
 
 describe('the MCP server', () => {
   it('lists only the tools the key’s scopes allow', () => {
-    expect(toolsFor(['tasks:read']).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_tasks', 'get_task', 'list_projects']);
+    expect(toolsFor(['tasks:read']).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_tasks', 'get_task', 'list_projects', 'list_departments']);
     expect(toolsFor(['tasks:read', 'tasks:write']).map((t) => t.name)).toContain('create_task');
     expect(toolsFor(['tasks:read']).map((t) => t.name)).not.toContain('create_task');
-    expect(toolsFor(['money:read']).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_invoices', 'get_receivables']);
-    expect(toolsFor([]).map((t) => t.name)).toEqual(['search_flowzen', 'list_people']);
+    expect(toolsFor(['money:read']).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_invoices', 'get_receivables', 'list_departments', 'list_proformas', 'list_payments']);
+    expect(toolsFor([]).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_departments']);
   });
 
   it('marks reads read-only and writes as non-destructive writes', () => {
     for (const t of TOOLS) {
-      const writes = /^(create|update|log|move|add|promote)_/.test(t.name);
+      const writes = /^(create|update|log|move|add|promote|set|take|put|report|hand|still|check|assign|transfer|record)_/.test(t.name);
       expect([t.name, t.annotations.readOnlyHint]).toEqual([t.name, !writes]);
       if (writes) expect((t.annotations as any).destructiveHint).toBe(false);
     }
@@ -790,14 +792,17 @@ describe('the request log', () => {
     (prisma.oAuthCode.deleteMany as any).mockResolvedValue({ count: 2 });
     (prisma.oAuthToken.deleteMany as any).mockResolvedValue({ count: 4 });
     (prisma.oAuthClient.deleteMany as any).mockResolvedValue({ count: 1 });
+    (prisma.webhookDelivery.deleteMany as any).mockResolvedValue({ count: 5 });
     const now = new Date('2026-11-03T00:00:00Z');
     const out = await cleanUpApi(now);
+    // Webhook delivery logs too, after 30 days (API Plan 3).
+    expect((prisma.webhookDelivery.deleteMany as any).mock.calls[0][0].where.createdAt.lt).toEqual(new Date('2026-10-04T00:00:00Z'));
     expect((prisma.apiRequestLog.deleteMany as any).mock.calls[0][0].where.at.lt).toEqual(new Date('2026-10-04T00:00:00Z'));
     expect((prisma.apiIdempotency.deleteMany as any).mock.calls[0][0].where.createdAt.lt).toEqual(new Date('2026-11-02T00:00:00Z'));
     expect((prisma.oAuthCode.deleteMany as any).mock.calls[0][0].where.expiresAt.lt).toEqual(new Date('2026-10-27T00:00:00Z'));
     // A client only goes once nobody is connected through it.
     expect((prisma.oAuthClient.deleteMany as any).mock.calls[0][0].where).toMatchObject({ grants: { none: {} } });
-    expect(out).toMatchObject({ codes: 2, tokens: 4, clients: 1 });
+    expect(out).toMatchObject({ codes: 2, tokens: 4, clients: 1, deliveries: 5 });
   });
 });
 

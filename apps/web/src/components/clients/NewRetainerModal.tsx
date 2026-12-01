@@ -209,7 +209,7 @@ export function NewRetainerModal({ open, onClose, onCreated, prefill, initial, d
        */
       description={
         prefill?.sourceProposalId
-          ? 'Value carries over from the won version — adjust anything before saving.'
+          ? 'Value carries over from the won version. Adjust anything before saving.'
           : 'What they pay each month, and what the work is called.'
       }
     >
@@ -259,7 +259,7 @@ export function NewRetainerModal({ open, onClose, onCreated, prefill, initial, d
             gstPercent={gstPercent}
             onGstChange={setGstPercent}
             required
-            hint="Before GST — what each month earns."
+            hint="Before GST: what each month earns."
           />
           <FieldSelect
             label="Bills"
@@ -305,7 +305,7 @@ export function NewRetainerModal({ open, onClose, onCreated, prefill, initial, d
               value={termMonths}
               onChange={setTermMonths}
               type="number"
-              hint="Leave blank for no fixed term — flagged as a contract risk."
+              hint="Leave blank for no fixed term. It is flagged as a contract risk."
             />
           </div>
           <FieldSelect

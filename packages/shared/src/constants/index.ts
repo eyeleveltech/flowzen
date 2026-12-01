@@ -120,6 +120,16 @@ export const ASSET_USEFUL_LIFE: Record<string, number> = {
   GIMBAL_DRONE: 36,
   SUPPORT: 60,
   ACCESSORY: 24,
+  COMPUTER_ACCESSORY: 24,
+  PRINTER: 60,
+  TV_PROJECTOR: 60,
+  FIELD_MONITOR: 60,
+  DRONE: 36,
+  GRIP: 84,
+  POWER: 36,
+  STUDIO: 36,
+  FURNITURE: 120,
+  APPLIANCE: 96,
   OTHER: 60,
 };
 
@@ -144,6 +154,16 @@ export const ASSET_CATEGORY_CODE: Record<string, string> = {
   GIMBAL_DRONE: 'GMB',
   SUPPORT: 'SUP',
   ACCESSORY: 'ACC',
+  COMPUTER_ACCESSORY: 'PER',
+  PRINTER: 'PRN',
+  TV_PROJECTOR: 'TVP',
+  FIELD_MONITOR: 'VID',
+  DRONE: 'DRN',
+  GRIP: 'GRP',
+  POWER: 'POW',
+  STUDIO: 'STD',
+  FURNITURE: 'FUR',
+  APPLIANCE: 'APL',
   OTHER: 'GEN',
 };
 
@@ -151,16 +171,28 @@ export const ASSET_CATEGORY_LABEL: Record<string, string> = {
   LAPTOP: 'Laptop',
   DESKTOP: 'Desktop',
   MONITOR: 'Monitor',
+  COMPUTER_ACCESSORY: 'Computer accessories',
   PHONE: 'Phone',
   STORAGE: 'Storage',
   NETWORK: 'Network',
+  PRINTER: 'Printer & scanner',
+  TV_PROJECTOR: 'TV & projector',
+  FURNITURE: 'Furniture',
+  APPLIANCE: 'Appliance',
   CAMERA_BODY: 'Camera body',
   LENS: 'Lens',
+  FIELD_MONITOR: 'Field monitor & recorder',
   LIGHTING: 'Lighting',
   AUDIO: 'Audio',
-  GIMBAL_DRONE: 'Gimbal / drone',
+  // Drones have their own category now; the old ones keep this one (and
+  // their GMB tag) until somebody moves them.
+  GIMBAL_DRONE: 'Gimbal',
+  DRONE: 'Drone',
   SUPPORT: 'Tripods & support',
-  ACCESSORY: 'Accessory',
+  GRIP: 'Grip & rigging',
+  POWER: 'Power',
+  STUDIO: 'Studio & backdrops',
+  ACCESSORY: 'Shoot accessory',
   OTHER: 'Other',
 };
 
@@ -173,6 +205,10 @@ export const ASSET_BOOKABLE_BY_DEFAULT: string[] = [
   'GIMBAL_DRONE',
   'SUPPORT',
   'ACCESSORY',
+  'FIELD_MONITOR',
+  'DRONE',
+  'GRIP',
+  'POWER',
 ];
 
 export const ASSET_STATUS_LABEL: Record<string, string> = {

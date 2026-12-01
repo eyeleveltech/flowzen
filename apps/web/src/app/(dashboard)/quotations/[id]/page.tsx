@@ -184,7 +184,7 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
     setReviewing(true);
     try {
       changed(await api.proposalDocs.withdraw(docIdToTake));
-      toast.success('Back to a draft — change it and send it again');
+      toast.success('Back to a draft. Change it and send it again');
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not take it back.');
     } finally {

@@ -304,7 +304,7 @@ export default function MembersPage() {
               <th className="eyebrow text-center">Waiting</th>
               <th
                 className="eyebrow text-center px-4 py-3"
-                title="Working hours between a task being assigned and finished, waiting time removed — averaged over every task this person has ever completed. 10:00–19:00, Monday to Saturday, so 9h is one working day."
+                title="Working hours between a task being assigned and finished, waiting time removed, averaged over every task this person has ever completed. 10:00–19:00, Monday to Saturday, so 9h is one working day."
               >
                 Avg close
               </th>

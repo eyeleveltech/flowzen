@@ -773,7 +773,7 @@ describe('drafting a task', () => {
     // another.
     expect(res.body.draft.shows).toMatchObject({
       client: 'VOSO Sports',
-      belongsTo: 'Monthly Retainer Work — 2026-09',
+      belongsTo: 'Monthly Retainer Work · 2026-09',
       assignedTo: 'Akmal — Management',
       due: '2026-09-26',
     });

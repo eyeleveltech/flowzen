@@ -170,7 +170,7 @@ export default function InternalProjectPage() {
                 </Badge>
               </div>
               <p className="mt-1 text-sm text-secondary">
-                {project.description || 'The studio’s own work — no client, no billing.'}
+                {project.description || 'The studio’s own work: no client, no billing.'}
               </p>
               {/* Who, which team, and when — each said once. */}
               {(() => {

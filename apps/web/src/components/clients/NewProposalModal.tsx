@@ -94,7 +94,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
           fileUrl: fileUrl.trim() || undefined,
           ...nextStepBody(step),
         });
-        toast.success('Proposal written — the deal moves to Proposal Sent');
+        toast.success('Proposal written. The deal moves to Proposal Sent');
         onConfirm({ id: proposalId });
       } else {
         const res = await api.proposals.create({
@@ -107,7 +107,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
           ...nextStepBody(step),
         });
         const created = (res as { proposal?: { id: string } }).proposal;
-        toast.success('Proposal created — v1 is live');
+        toast.success('Proposal created. v1 is live');
         if (created?.id) onConfirm(created);
       }
     } catch (e) {
@@ -153,8 +153,8 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
             onChange={(v) => setKind(v as 'RETAINER' | 'PROJECT')}
             required
             options={[
-              { value: 'RETAINER', label: 'Retainer — ongoing monthly work' },
-              { value: 'PROJECT', label: 'Project — one time, start and end' },
+              { value: 'RETAINER', label: 'Retainer (ongoing monthly work)' },
+              { value: 'PROJECT', label: 'Project (one time, start and end)' },
             ]}
           />
 
@@ -164,7 +164,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
             onChange={setInitialValue}
             type="number"
             disabled={busy}
-            hint={`Optional — leave blank for not yet quoted. ${kind === 'RETAINER' ? 'Monthly value.' : 'Total quoted value for the job.'}`}
+            hint={`Optional. Leave blank for not yet quoted. ${kind === 'RETAINER' ? 'Monthly value.' : 'Total quoted value for the job.'}`}
           />
 
           <Field
@@ -174,7 +174,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
             disabled={busy}
             textarea
             rows={3}
-            placeholder="Optional — what this version covers."
+            placeholder="Optional: what this version covers."
           />
 
           <Field
@@ -182,7 +182,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
             value={fileUrl}
             onChange={setFileUrl}
             disabled={busy}
-            placeholder="Optional — link to the PDF/deck sent to the client"
+            placeholder="Optional: link to the PDF/deck sent to the client"
           />
 
           <FieldSelect

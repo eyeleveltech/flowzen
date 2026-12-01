@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, hasPermission, type AuthRequest } from '../middleware/auth.js';
-import { API_SCOPES, SCOPE_KEYS } from '../services/apiKeys.js';
+import { API_SCOPES, SCOPE_KEYS, scopeInfo } from '../services/apiKeys.js';
 import {
   OAuthError,
   authorizationServerMetadata,
@@ -288,7 +288,7 @@ oauthRouter.get('/grants', authenticate, async (req: AuthRequest, res, next) => 
       canConnect: !cannotConnect(req.user!),
       cannotConnectWhy: cannotConnect(req.user!),
       mcpUrl: mcpUrl(),
-      scopes: API_SCOPES.map((s) => ({ key: s.key, group: s.group, label: s.label, description: s.description })),
+      scopes: scopeInfo(),
       grants: rows.map(grantView),
     });
   } catch (e) {

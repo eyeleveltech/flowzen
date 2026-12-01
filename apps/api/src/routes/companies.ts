@@ -618,7 +618,7 @@ export const IMPORT_COLUMNS = [
   { accepts: ['status'], required: false,
     note: 'Prospect (default), Client for somebody you already work with, or Past client. A Client or Past client row is recorded as a migration, never as a won deal.' },
   { accepts: ['city'], required: false,
-    note: 'Defaults to Chennai if left blank — fill it in rather than letting it.' },
+    note: 'Defaults to Chennai if left blank, so fill it in rather than letting it.' },
   { accepts: ['industry', 'vertical'], required: false,
     note: 'One of the industries on the lead form, written out: Technology & SaaS, Healthcare & Wellness, Real Estate & Infrastructure, E-commerce & D2C… Short words work too (SaaS, D2C, hotel, clinic, fintech). Anything unrecognised becomes Corporate & B2B.' },
   { accepts: ['source'], required: false,
@@ -626,10 +626,10 @@ export const IMPORT_COLUMNS = [
   { accepts: ['contactname', 'contact'], required: false,
     note: 'The person at the company. With an email or phone, this becomes their first contact.' },
   { accepts: ['email'], required: false,
-    note: 'An email that already exists on another company means the same customer — that row is never imported, whatever you tick.' },
+    note: 'An email that already exists on another company means the same customer. That row is never imported, whatever you tick.' },
   { accepts: ['phone', 'mobile', 'contactnumber'], required: false,
     note: 'Same rule as email: an exact match is never imported.' },
-  { accepts: ['website'], required: false, note: 'With or without https:// — it is added if missing.' },
+  { accepts: ['website'], required: false, note: 'With or without https://. It is added if missing.' },
   { accepts: ['gstin', 'gst'], required: false,
     note: 'Its first two digits set the place of supply, so an imported client is billable without retyping the state.' },
   { accepts: ['address'], required: false,
@@ -691,7 +691,7 @@ companiesRouter.get(
      * template unchanged imports the two example rows and nothing else.
      */
     const rules = [
-      '# Flowzen — company import template',
+      '# Flowzen company import template',
       '# Fill in one row per COMPANY, not per project or retainer.',
       '# Delete these # lines and the two example rows before importing.',
       '#',
@@ -703,7 +703,7 @@ companiesRouter.get(
       }),
       '#',
       '# Retainers, project values, fees and dates are NOT imported. Add those in the app.',
-      '# Run a dry run first — it reports every row before anything is written.',
+      '# Run a dry run first. It reports every row before anything is written.',
     ];
 
     /*
@@ -816,7 +816,7 @@ companiesRouter.post('/import', requirePermission('company.write'), async (req: 
             row: rowNum,
             name,
             action: 'SKIPPED',
-            reason: `A company with a similar name already exists — "${matches[0].name}"`,
+            reason: `A company with a similar name already exists: "${matches[0].name}"`,
             matches,
           });
           return;
@@ -1196,7 +1196,7 @@ companiesRouter.post('/', requirePermission('company.write'), async (req: AuthRe
         const followUp = await tx.task.create({
           data: {
             organizationId: orgId,
-            title: `Follow up — ${company.name}`,
+            title: `Follow up: ${company.name}`,
             workType: TaskWorkType.INTERNAL,
             taskType: FOLLOW_UP_TASK_TYPE,
             // Linked, not just named. Before this the client lived in the
@@ -1738,8 +1738,8 @@ companiesRouter.delete('/:id', requirePermission('company.write'), async (req: A
       res.status(400).json({
         success: false,
         error:
-          `${company.name} has ${list}. A company with work on it is not removed — ` +
-          `mark them a past client instead, which keeps all of it and takes them out of the active list.`,
+          `${company.name} has ${list}. A company with work on it is not removed. ` +
+          `Mark them a past client instead, which keeps all of it and takes them out of the active list.`,
         code: 'HAS_WORK',
         held: Object.fromEntries(held.map(([n, word]) => [word, n])),
       });

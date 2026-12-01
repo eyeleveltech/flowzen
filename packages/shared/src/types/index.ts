@@ -477,6 +477,16 @@ export type AssetCategory =
   | 'GIMBAL_DRONE'
   | 'SUPPORT'
   | 'ACCESSORY'
+  | 'COMPUTER_ACCESSORY'
+  | 'PRINTER'
+  | 'TV_PROJECTOR'
+  | 'FIELD_MONITOR'
+  | 'DRONE'
+  | 'GRIP'
+  | 'POWER'
+  | 'STUDIO'
+  | 'FURNITURE'
+  | 'APPLIANCE'
   | 'OTHER';
 
 export type AssetStatus =

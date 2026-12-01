@@ -482,7 +482,7 @@ configRouter.post('/mail/test', requirePermission('setup.admin'), async (req: Au
 
     await sendMail(orgId, {
       to,
-      subject: 'Flowzen — this is a test',
+      subject: 'Flowzen: this is a test',
       html: `<p>If you're reading this, outbound mail from Flowzen works.</p><p>Sent to ${escapeHtml(to)}.</p>`,
       text: `If you're reading this, outbound mail from Flowzen works. Sent to ${to}.`,
     });
@@ -525,7 +525,7 @@ const documentSettingsSchema = z.object({
    */
   signatureImage: z
     .string()
-    .max(400_000, 'That signature image is too large — use one under about 300 KB')
+    .max(400_000, 'That signature image is too large. Use one under about 300 KB.')
     .regex(/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/, 'Upload a PNG, JPG or WebP image')
     .optional()
     .nullable(),

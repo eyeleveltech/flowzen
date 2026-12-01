@@ -43,6 +43,8 @@ const ASSET_LIFE: Record<AssetCategory, number> = {
   LAPTOP: 36, DESKTOP: 36, MONITOR: 60, PHONE: 24, STORAGE: 36, NETWORK: 36,
   CAMERA_BODY: 60, LENS: 84, LIGHTING: 60, AUDIO: 60, GIMBAL_DRONE: 36,
   SUPPORT: 60, ACCESSORY: 24, OTHER: 60,
+  COMPUTER_ACCESSORY: 24, PRINTER: 60, TV_PROJECTOR: 60, FIELD_MONITOR: 60, DRONE: 36,
+  GRIP: 84, POWER: 36, STUDIO: 36, FURNITURE: 120, APPLIANCE: 96,
 };
 
 const monthKeyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

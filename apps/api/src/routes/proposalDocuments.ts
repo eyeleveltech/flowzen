@@ -798,7 +798,7 @@ async function saveLines(doc: LoadedDocument, items: LineIn[], extra: Prisma.Pro
 }
 
 const overrideSchema = z.object({
-  reason: z.string().trim().min(20, 'Say why in a sentence — at least 20 characters').max(500),
+  reason: z.string().trim().min(20, 'Say why in a sentence of at least 20 characters').max(500),
 });
 
 proposalDocumentsRouter.post('/documents/:docId/floor-override', requireManagement, async (req: AuthRequest, res: Response, next) => {

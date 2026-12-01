@@ -280,7 +280,7 @@ describe('POST /calendar/clashes', () => {
       'reserved: Reserved for Zeta shoot, 10:00–14:00',
       'out: Out with Ravi, due back Sat 10 Oct',
       'out: Out with Akmal, was due back Thu 2 Jan',
-      'assigned: Held by Janani — check with them',
+      'assigned: Held by Janani. Check with them',
       'repair: In repair',
       'person: Ravi is on Acme meeting 11:00–12:00',
     ]);

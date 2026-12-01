@@ -1,13 +1,23 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { OutreachStatus, ProposalStage, TaskStatus } from '@prisma/client';
+import { AssetCategory, AssetStatus, OutreachStatus, ProposalStage, TaskStatus, TaskType } from '@prisma/client';
 import { apiCall } from '../apiCallContext.js';
 import type { ApiScope } from '../apiKeys.js';
 import { logger } from '../../utils/logger.js';
 import { ApiError, MCP_LIMIT, type ApiContext } from './core.js';
 import * as read from './records.js';
 import * as write from './writes.js';
+import * as kit from './assets.js';
 import {
+  assetAssignSchema,
+  assetCheckinSchema,
+  assetCheckoutSchema,
+  assetProblemSchema,
+  assetReturnSchema,
+  eventUpdateFields,
+  healthSetSchema,
+  smallItemQtySchema,
+  smallItemRecordSchema,
   companyCreateSchema,
   companyUpdateFields,
   contactCreateSchema,
@@ -111,7 +121,7 @@ export const TOOLS: Tool[] = [
     scopes: ['tasks:read'],
     title: 'List tasks',
     description:
-      'Tasks the key’s owner can see, newest first. Filter by status, person ("me" for the key’s owner), due dates, project or title words.',
+      'Tasks the key’s owner can see, newest first. Filter by status, person ("me" for the key’s owner), due dates, project, title words, department or type of work.',
     input: {
       ...paging,
       status: z.array(z.nativeEnum(TaskStatus)).optional().describe('e.g. ["TODO","IN_PROGRESS"] for open work.'),
@@ -120,6 +130,11 @@ export const TOOLS: Tool[] = [
       dueTo: daySchema.optional().describe('Due on or before, YYYY-MM-DD.'),
       projectId: z.string().optional().describe('Any kind of project’s id.'),
       q: z.string().max(100).optional().describe('Words in the title.'),
+      departmentId: z.array(z.string()).optional().describe('Department ids (list_departments).'),
+      taskType: z
+        .array(z.union([z.nativeEnum(TaskType), z.literal('NONE')]))
+        .optional()
+        .describe('Types of work; NONE for tasks with no type.'),
     },
     annotations: READ,
     run: (ctx, a) => read.listTasks(ctx, a),
@@ -138,7 +153,7 @@ export const TOOLS: Tool[] = [
     scopes: ['tasks:write'],
     title: 'Create a task',
     description:
-      'Creates a task, checked exactly as Flowzen’s New task form. assigneeIds puts one or several people on it (the first is the lead; list_people gives ids); with nobody named it goes to the key’s owner, and putting work on others needs the owner to be allowed to assign. File it under a one-time project (projectId), a retainer (retainerId, or one piece of its work: retainerProjectId), or an internal project. Writes to Flowzen.',
+      'Creates a task, checked exactly as Flowzen’s New task form. assigneeIds puts one or several people on it (the first is the lead; list_people gives ids); with nobody named it goes to the key’s owner, and putting work on others needs the owner to be allowed to assign. File it under a one-time project (projectId), a retainer (retainerId, or one piece of its work: retainerProjectId), or an internal project. departmentId chooses its department (list_departments). A deliverable (deliverableId, with deliverableQty) only fits a task on a retainer month card or a piece of a retainer’s work; get_retainer lists them. Writes to Flowzen.',
     input: taskCreateSchema.shape,
     annotations: WRITE,
     run: async (ctx, a) => ({ data: await write.createTask(ctx, a) }),
@@ -148,7 +163,7 @@ export const TOOLS: Tool[] = [
     scopes: ['tasks:write'],
     title: 'Update a task',
     description:
-      'Changes a task’s title, notes, due date or time, priority, people or status (TODO, IN_PROGRESS, ON_HOLD, DONE, CANCELLED). assigneeIds replaces who is on it: send everybody, the lead first. Cannot delete. Writes to Flowzen.',
+      'Changes a task’s title, notes, due date or time, priority, people, status (TODO, IN_PROGRESS, ON_HOLD, DONE, CANCELLED), department or deliverable (only on a retainer task). assigneeIds replaces who is on it: send everybody, the lead first. Cannot delete. Writes to Flowzen.',
     input: { id: idField('task'), ...taskUpdateFields.shape },
     annotations: WRITE,
     run: async (ctx, { id, ...fields }) => {
@@ -200,7 +215,8 @@ export const TOOLS: Tool[] = [
     name: 'get_retainer',
     scopes: ['work:read'],
     title: 'Get a retainer',
-    description: 'One retainer by id with its pieces of work and this month’s progress. Its fee only with money:read and money figures.',
+    description:
+      'One retainer by id: its pieces of work, this month’s progress and deliverables (promised vs delivered, "Posts 9 / 12"), the last six months of client health, and the contract link. Its fee only with money:read and money figures.',
     input: { id: idField('retainer') },
     annotations: READ,
     run: async (ctx, a) => ({ data: await read.getRetainer(ctx, a.id) }),
@@ -528,7 +544,7 @@ export const TOOLS: Tool[] = [
     scopes: ['calendar:write'],
     title: 'Book an event',
     description:
-      'Books a meeting, shoot or other event. Times are office time ("2026-11-05T10:00"; all day: "2026-11-05"). Clashes are reported but do not stop it. Writes to Flowzen.',
+      'Books a meeting, shoot or other event. Times are office time ("2026-11-05T10:00"; all day: "2026-11-05"). assetIds reserves kit for a shoot (list_assets); kit already out or booked is refused with the calendar’s message. People clashes are reported but do not stop it. Writes to Flowzen.',
     input: eventCreateSchema.shape,
     annotations: WRITE,
     run: async (ctx, a) => {
@@ -571,6 +587,233 @@ export const TOOLS: Tool[] = [
     annotations: READ,
     run: async (ctx) => ({ data: await read.receivables(ctx) }),
   },
+  // ── API Plan 3: departments, health, the REST gaps, the full event edit ──
+  {
+    name: 'list_departments',
+    scopes: [],
+    title: 'List the departments',
+    description:
+      'The departments with their ids and heads: what a task’s departmentId and list_tasks’ departmentId take. Empty unless the key’s owner may see the team.',
+    input: {},
+    annotations: READ,
+    run: async (ctx) => ({ data: await read.listDepartments(ctx) }),
+  },
+  {
+    name: 'set_client_health',
+    scopes: ['health:write'],
+    title: 'Set a client’s health for a month',
+    description:
+      'Marks a retainer client’s month GREEN, AMBER or RED with a one-line note (null health clears it). A RED month raises the same alert for Management as in Flowzen. get_retainer shows the last six months. Writes to Flowzen.',
+    input: {
+      retainerId: idField('retainer'),
+      month: z.string().regex(/^\d{4}-\d{2}$/, 'Give the month as YYYY-MM.').describe('YYYY-MM.'),
+      ...healthSetSchema.shape,
+    },
+    annotations: WRITE,
+    run: async (ctx, { retainerId, month, ...body }) => ({ data: await write.setClientHealth(ctx, retainerId, month, body) }),
+  },
+  {
+    name: 'get_lead',
+    scopes: ['leads:read'],
+    title: 'Get a lead',
+    description: 'One outreach lead by id, with its status, next step and contact details.',
+    input: { id: idField('lead') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await read.getLead(ctx, a.id) }),
+  },
+  {
+    name: 'get_event',
+    scopes: ['calendar:read'],
+    title: 'Get a calendar event',
+    description: 'One meeting or shoot by id, with its people, client and the gear reserved for it.',
+    input: { id: idField('event') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await read.getEvent(ctx, a.id) }),
+  },
+  {
+    name: 'update_event',
+    scopes: ['calendar:write'],
+    title: 'Change an event',
+    description:
+      'Changes an event’s title, kind, time, place, notes, people, client or gear. Send only what changes; attendeeIds, contactIds and assetIds replace the list. Checked as Flowzen’s edit form: who may change it, clashes and gear. Cannot cancel or delete. Writes to Flowzen.',
+    input: { id: idField('event'), ...eventUpdateFields.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...fields }) => {
+      const out = await write.updateEvent(ctx, id, changes(fields));
+      return { data: out.event, clashes: out.clashes };
+    },
+  },
+  {
+    name: 'list_proformas',
+    scopes: ['money:read'],
+    title: 'List proformas',
+    description: 'Proformas, newest first: unpaid, paid, expired or cancelled. Amounts only when the key’s owner may see money figures.',
+    input: {
+      ...paging,
+      status: z.enum(['UNPAID', 'PAID', 'EXPIRED', 'CANCELLED']).optional(),
+      companyId: z.string().optional(),
+    },
+    annotations: READ,
+    run: (ctx, a) => read.listProformas(ctx, a),
+  },
+  {
+    name: 'list_payments',
+    scopes: ['money:read'],
+    title: 'List payments received',
+    description: 'Payments received against invoices, newest first. Amounts only when the key’s owner may see money figures.',
+    input: { ...paging, companyId: z.string().optional() },
+    annotations: READ,
+    run: (ctx, a) => read.listPayments(ctx, a),
+  },
+
+  // ── Assets and small items (API Plan 3, Part C) ──
+  {
+    name: 'list_assets',
+    scopes: ['assets:read'],
+    title: 'List the equipment register',
+    description:
+      'Company kit: cameras, lenses, laptops and so on, who holds each and when it is due back. Ask "who has the Sony A7?" with q. Filter by status, category or holderId ("me"). Prices only when the key’s owner may see money figures.',
+    input: {
+      limit: z.number().int().min(1).max(MCP_LIMIT).default(25),
+      cursor: z.string().optional().describe('nextCursor from the previous answer.'),
+      status: z.nativeEnum(AssetStatus).optional(),
+      category: z.nativeEnum(AssetCategory).optional(),
+      holderId: z.string().optional().describe('A person’s id, or "me".'),
+      q: z.string().max(100).optional().describe('Words in the tag, name, make or serial.'),
+    },
+    annotations: READ,
+    run: (ctx, a) => kit.listAssets(ctx, a),
+  },
+  {
+    name: 'get_asset',
+    scopes: ['assets:read'],
+    title: 'Get an item of kit',
+    description: 'One item by id: who has it, when it is due back, and the shoots it is booked for.',
+    input: { id: idField('asset') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await kit.getAsset(ctx, a.id) }),
+  },
+  {
+    name: 'my_kit',
+    scopes: ['assets:read'],
+    title: 'My kit',
+    description: 'What the key’s owner holds: their kit, their small items, their requests to the asset manager, and whether a stock check is asking about any of it.',
+    input: {},
+    annotations: READ,
+    run: async (ctx) => ({ data: await kit.myKit(ctx) }),
+  },
+  {
+    name: 'list_small_items',
+    scopes: ['assets:read'],
+    title: 'List small items',
+    description:
+      'SD cards, batteries, cables, tape: how many are in the cupboard, who has how many, where they are kept and whether they are running low. Use q to find one by name before taking or putting back.',
+    input: { q: z.string().max(100).optional().describe('Words in the name.') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await kit.listSmallItems(ctx, a.q ? { q: a.q } : {}) }),
+  },
+  {
+    name: 'take_small_item',
+    scopes: ['assets:write'],
+    title: 'I took some small items',
+    description:
+      'Records that the key’s owner took some (1 to 50): out of the cupboard, and for things that come back, now theirs to hold. Never more than is in the cupboard. Writes to Flowzen.',
+    input: { id: idField('small item'), ...smallItemQtySchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.takeSmallItem(ctx, id, body) }),
+  },
+  {
+    name: 'put_back_small_item',
+    scopes: ['assets:write'],
+    title: 'I put some small items back',
+    description: 'Records that the key’s owner put some back. Only for things that come back, never more than they hold. Writes to Flowzen.',
+    input: { id: idField('small item'), ...smallItemQtySchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.putBackSmallItem(ctx, id, body) }),
+  },
+  {
+    name: 'report_asset_problem',
+    scopes: ['assets:write'],
+    title: 'Report a problem with kit I hold',
+    description: 'Tells the asset manager that kit the key’s owner holds is DAMAGED or NOT_WORKING, with what is wrong. Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetProblemSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.reportAssetProblem(ctx, id, body) }),
+  },
+  {
+    name: 'hand_asset_back',
+    scopes: ['assets:write'],
+    title: 'Say I handed kit back',
+    description: 'Tells the asset manager the key’s owner has handed kit back. It stays with them until the manager confirms it is back. Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetReturnSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.handAssetBack(ctx, id, body) }),
+  },
+  {
+    name: 'still_with_me',
+    scopes: ['assets:write'],
+    title: 'Tick kit during a stock check',
+    description: 'Answers the stock check for one item the key’s owner holds: it is still with them. my_kit shows which items need it. Writes to Flowzen.',
+    input: { id: idField('asset') },
+    annotations: WRITE,
+    run: async (ctx, a) => ({ data: await kit.stillWithMe(ctx, a.id) }),
+  },
+  {
+    name: 'check_out_asset',
+    scopes: ['assets:write'],
+    title: 'Check kit out for a shoot',
+    description:
+      'For asset managers: checks an item out to somebody (list_people) with the day it is due back and what it is for. Refused unless the key’s owner may issue equipment. Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetCheckoutSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.checkOutAsset(ctx, id, body) }),
+  },
+  {
+    name: 'check_in_asset',
+    scopes: ['assets:write'],
+    title: 'Check kit back in',
+    description: 'For asset managers: checks an item back in, with the condition it came back in. Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetCheckinSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.checkInAsset(ctx, id, body) }),
+  },
+  {
+    name: 'assign_asset',
+    scopes: ['assets:write'],
+    title: 'Give kit to somebody to keep',
+    description: 'For asset managers: assigns an item in the cupboard to somebody long term (a laptop, a phone). Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetAssignSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.assignAsset(ctx, id, body) }),
+  },
+  {
+    name: 'transfer_asset',
+    scopes: ['assets:write'],
+    title: 'Hand kit straight to somebody else',
+    description: 'For asset managers: moves an item from whoever has it to somebody else in one step. Writes to Flowzen.',
+    input: { id: idField('asset'), ...assetAssignSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.transferAsset(ctx, id, body) }),
+  },
+  {
+    name: 'add_small_item_stock',
+    scopes: ['assets:write'],
+    title: 'Add small items bought',
+    description: 'For asset managers: adds stock to the cupboard ("Bought 10"). Writes to Flowzen.',
+    input: { id: idField('small item'), ...smallItemQtySchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.addSmallItemStock(ctx, id, body) }),
+  },
+  {
+    name: 'record_small_item',
+    scopes: ['assets:write'],
+    title: 'Record small items for somebody',
+    description:
+      'For asset managers: records that somebody (list_people) TAKE-s some, PUT_BACK-s some, or LOST some, which lowers what they hold and does not go back to the cupboard. Writes to Flowzen.',
+    input: { id: idField('small item'), ...smallItemRecordSchema.shape },
+    annotations: WRITE,
+    run: async (ctx, { id, ...body }) => ({ data: await kit.recordSmallItem(ctx, id, body) }),
+  },
 ];
 
 /** The tools this key may use. */
@@ -591,7 +834,7 @@ const refusal = (e: unknown) => {
 /** A fresh server for one request, holding only this key's tools. */
 export function buildMcpServer(ctx: ApiContext): McpServer {
   const server = new McpServer(
-    { name: 'flowzen', version: '1.0.0' },
+    { name: 'flowzen', version: '1.1.0' },
     {
       instructions:
         'Flowzen is an agency’s project, client and money app. These tools act as the person who made this API key, with only the scopes it was given. ' +

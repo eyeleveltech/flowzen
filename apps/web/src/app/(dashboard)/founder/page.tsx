@@ -89,7 +89,7 @@ export default function FounderPage() {
     try {
       const fresh = await api.founder.get(true);
       qc.setQueryData(['founder'], fresh);
-      if (!fresh.refreshed) toast('Worked out under a minute ago — these are the latest figures.');
+      if (!fresh.refreshed) toast('Worked out under a minute ago. These are the latest figures.');
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not refresh the figures.');
     } finally {
@@ -350,7 +350,7 @@ function ClientsCard({ data, className }: { data: FounderStats; className?: stri
                     <span className="truncate text-body">{r.companyName}</span>
                     <span className="flex gap-1.5">
                       {r.months.map((m) => {
-                        const words = `${monthTick(m.month)}: ${m.health ? HEALTH[m.health].label : 'not set'}${m.note ? ` — ${m.note}` : ''}`;
+                        const words = `${monthTick(m.month)}: ${m.health ? HEALTH[m.health].label : 'not set'}${m.note ? `. ${m.note}` : ''}`;
                         return (
                           <span
                             key={m.month}

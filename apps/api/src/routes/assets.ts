@@ -826,10 +826,12 @@ assetsRouter.post(
         // Either the code (CAMERA_BODY) or the label the app shows
         // ("Camera body", "Tripods & support") — the template's dropdown uses labels.
         const wantedCategory = normaliseHeader(get('category'));
+        // Old labels still read, so a template filled in before a rename loads.
+        const OLD_LABELS: Record<string, string> = { 'gimbal/drone': 'GIMBAL_DRONE', accessory: 'ACCESSORY' };
         const categoryRaw =
           Object.keys(ASSET_CATEGORY_LABEL).find(
             (k) => normaliseHeader(k) === wantedCategory || normaliseHeader(ASSET_CATEGORY_LABEL[k]) === wantedCategory,
-          ) ?? '';
+          ) ?? OLD_LABELS[wantedCategory] ?? '';
         const priceRaw = get('purchase price', 'price');
         const dateRaw = get('purchased at', 'purchase date');
 
@@ -844,11 +846,11 @@ assetsRouter.post(
         const price = priceRaw ? money(priceRaw) : 0;
         if (!Number.isFinite(price)) return problems.push({ row: line, reason: `Purchase price "${priceRaw}" is not a number` });
         const purchasedAt = dateRaw ? asDate(dateRaw) : new Date(new Date().toISOString().slice(0, 10));
-        if (!purchasedAt) return problems.push({ row: line, reason: `Purchase date "${dateRaw}" is not a date — use 2024-03-15` });
+        if (!purchasedAt) return problems.push({ row: line, reason: `Purchase date "${dateRaw}" is not a date. Use 2024-03-15` });
 
         const conditionRaw = get('condition').toUpperCase();
         if (conditionRaw && !(conditionRaw in AssetCondition)) {
-          return problems.push({ row: line, reason: `Unknown condition "${get('condition')}" — use New, Good, Fair or Damaged` });
+          return problems.push({ row: line, reason: `Unknown condition "${get('condition')}". Use New, Good, Fair or Damaged` });
         }
 
         const lifeRaw = get('write off months', 'useful life months', 'useful life');
@@ -883,8 +885,8 @@ assetsRouter.post(
               row: line,
               reason:
                 named.length > 1
-                  ? `Two people are called "${heldBy}" — put their email instead`
-                  : `Nobody on the team called "${heldBy}" — use their full name or email as it is in Flowzen`,
+                  ? `Two people are called "${heldBy}". Put their email instead`
+                  : `Nobody on the team called "${heldBy}". Use their full name or email as it is in Flowzen`,
             });
           }
           holderId = person.id;

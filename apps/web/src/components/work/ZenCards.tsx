@@ -182,7 +182,7 @@ export function ZenPlanCard({
                   {/* What happened, in the server's own words when it refused. */}
                   {state === 'done' && <p className="mt-1 text-micro text-success">{stepRun?.state === 'done' ? stepRun.result : recorded || 'Done'}</p>}
                   {state === 'failed' && stepRun?.state === 'failed' && <p className="mt-1 text-micro text-danger">{stepRun.error}</p>}
-                  {state === 'opened' && <p className="mt-1 text-micro text-secondary">Opened — check the form and press its Save.</p>}
+                  {state === 'opened' && <p className="mt-1 text-micro text-secondary">Opened. Check the form and press its Save.</p>}
                   {locked && (
                     <p className="mt-1 flex items-center gap-1 text-micro text-secondary">
                       <Lock className="h-3 w-3" /> After step {(step.kind === 'post' || step.kind === 'form' ? step.after ?? [] : []).map((n) => n + 1).join(', ')}

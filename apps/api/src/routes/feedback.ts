@@ -58,7 +58,7 @@ feedbackRouter.post('/', async (req: AuthRequest, res: Response, next: NextFunct
     if (sentToday >= DAILY_LIMIT) {
       res.status(429).json({
         success: false,
-        error: `Thank you — that's ${DAILY_LIMIT} notes today, the most for one day. Please send the rest tomorrow.`,
+        error: `Thank you. That's ${DAILY_LIMIT} notes today, the most for one day. Please send the rest tomorrow.`,
       });
       return;
     }

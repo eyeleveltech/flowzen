@@ -308,7 +308,7 @@ export async function composeForecast(orgId: string, assumeWonId: string | null 
   }
   if (costsOut.salaryLike > 0) {
     warnings.push(
-      `${costsOut.salaryLike} recurring or owed ${costsOut.salaryLike === 1 ? 'cost looks' : 'costs look'} like salaries and ${costsOut.salaryLike === 1 ? 'is' : 'are'} left out — payroll already counts salaries, from Team.`,
+      `${costsOut.salaryLike} recurring or owed ${costsOut.salaryLike === 1 ? 'cost looks' : 'costs look'} like salaries and ${costsOut.salaryLike === 1 ? 'is' : 'are'} left out. Payroll already counts salaries, from Team.`,
     );
   }
   if ((costsOut.recurring.get(months[0].key) ?? 0) === 0) {

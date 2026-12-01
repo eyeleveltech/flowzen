@@ -43,13 +43,13 @@ const KINDS: { key: keyof PushPreferences; label: string; hint: string; manageme
   {
     key: 'pushDueSoon',
     label: 'Due soon & overdue',
-    hint: 'For a task with a time: two hours before it, in working hours — and once if it passes still open.',
+    hint: 'For a task with a time: two hours before it, in working hours, and once if it passes still open.',
   },
   { key: 'pushFinished', label: 'Tasks I gave that are finished', hint: 'When somebody finishes a task you handed them.' },
   {
     key: 'pushCalendar',
     label: 'Calendar',
-    hint: 'When somebody books, moves, removes or cancels you — and the morning of.',
+    hint: 'When somebody books, moves, removes or cancels you, and on the morning of the event.',
   },
   {
     key: 'pushImportant',
@@ -242,17 +242,17 @@ export function PhoneNotificationsCard() {
           ) : device.android ? (
             <p className="text-sm text-body">
               In Chrome, tap <span className="font-medium">⋮</span> (top right), then{' '}
-              <span className="font-medium">Install app</span> — or <span className="font-medium">Add to Home screen</span>.
+              <span className="font-medium">Install app</span>, or <span className="font-medium">Add to Home screen</span>.
             </p>
           ) : null}
           {!phone && (
             <p className="text-sm text-secondary">
               On your phone, open <span className="font-medium text-primary">{device.host}</span>, then:
               <br />
-              Android — in Chrome, tap <span className="font-medium">⋮</span> then{' '}
+              Android: in Chrome, tap <span className="font-medium">⋮</span> then{' '}
               <span className="font-medium">Install app</span>.
               <br />
-              iPhone — in Safari, tap <span className="font-medium">Share</span> then{' '}
+              iPhone: in Safari, tap <span className="font-medium">Share</span> then{' '}
               <span className="font-medium">Add to Home Screen</span>, and open Flowzen from there.
             </p>
           )}
@@ -266,7 +266,7 @@ export function PhoneNotificationsCard() {
           ) : (
             <>
               <p className="text-sm text-body">
-                Bookings and task changes on your phone, even when Flowzen is closed. Only in working hours — anything
+                Bookings and task changes on your phone, even when Flowzen is closed. Only in working hours. Anything
                 outside them waits for the next working morning.
               </p>
 

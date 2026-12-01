@@ -14,13 +14,24 @@
  * client re-deriving it out of `user.permissions`. Two copies of a permission
  * decision are two things to keep in step, which is the failure the sidebar
  * rewrite was about.
+ *
+ * It is also what a scanned QR sticker opens (small items and scan plan), so
+ * the buttons are for the person holding the phone: an asset manager gets the
+ * register's own actions, the person holding it gets Report a problem / Hand
+ * it back (the self-service requests), anyone else sees who has it. On a phone
+ * they sit in a two-column grid, wide enough to hit with a thumb.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { plural } from '@/lib/utils';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ArrowLeftRight, LogIn, LogOut, Package, Pencil, RotateCcw, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, LogIn, LogOut, Package, Pencil, Printer, RotateCcw, ScanLine, Trash2, Undo2, Wrench } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { ReportModal, type ReportMode } from '@/components/assets/MyKit';
+import { ScreenMessage } from '@/components/ui/screen-message';
+import { isGone } from '@/components/ui/not-found-panel';
+import { useAuthStore } from '@/stores';
 import { EditAssetModal } from '@/components/assets/EditAssetModal';
 import {
   api,
@@ -57,6 +68,7 @@ type Dialog =
   | { kind: 'repair' }
   | { kind: 'closeRepair'; maintenanceId: string }
   | { kind: 'edit' }
+  | { kind: 'report'; mode: ReportMode }
   | null;
 
 export default function AssetDetailPage() {
@@ -71,6 +83,7 @@ export default function AssetDetailPage() {
   const [loadFailure, setLoadFailure] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const me = useAuthStore((s) => s.user?.id);
 
   const load = useCallback(async () => {
     try {
@@ -109,6 +122,18 @@ export default function AssetDetailPage() {
     return <p className="px-5 py-16 text-center text-sm text-secondary">Loading…</p>;
   }
 
+  if (!asset && isGone(loadFailure)) {
+    // What an old or wrong sticker opens: calm, and nothing else.
+    return (
+      <ScreenMessage
+        icon={ScanLine}
+        title="This sticker isn’t in Flowzen any more"
+        message="The item it was for has been removed from the register."
+        actions={[{ label: 'Back to Assets', href: '/assets', primary: true }]}
+      />
+    );
+  }
+
   if (!asset) {
     return (
       <NotFoundPanel
@@ -123,7 +148,9 @@ export default function AssetDetailPage() {
   const isClosed = ['RETIRED', 'SOLD', 'LOST'].includes(asset.status);
   const isOut = Boolean(asset.openMovement);
   const openRepair = asset.maintenance.find((m) => !m.returnedAt) ?? null;
-  const label = `${asset.tag} — ${asset.name}`;
+  const label = `${asset.tag} · ${asset.name}`;
+  const holderId = asset.openMovement?.user.id ?? asset.currentHolder?.id ?? null;
+  const isHolder = Boolean(me) && holderId === me;
 
   /*
    * Back into use. Retired, sold and lost were final, so a camera that turned
@@ -178,18 +205,32 @@ export default function AssetDetailPage() {
             {asset.make ? ` · ${asset.make}` : ''}
             {asset.model ? ` ${asset.model}` : ''}
           </p>
-          {asset.openMovement && (
+          {asset.openMovement ? (
             <p className={`mt-2 text-sm ${asset.openMovement.overdue ? 'text-danger' : 'text-body'}`}>
-              With <span className="font-semibold">{asset.openMovement.user.name}</span> since{' '}
+              With <span className="font-semibold">{isHolder ? 'you' : asset.openMovement.user.name}</span> since{' '}
               {shortDate(asset.openMovement.outAt)}
-              {asset.openMovement.dueAt ? `, ${dueLabel(asset.openMovement.dueAt)}` : ' — no due date'}
+              {asset.openMovement.dueAt ? `, ${dueLabel(asset.openMovement.dueAt)}` : ' (no due date)'}
               {asset.openMovement.purpose ? ` · ${asset.openMovement.purpose}` : ''}
             </p>
-          )}
+          ) : asset.status === 'IN_STOCK' ? (
+            <p className="mt-2 text-sm text-body">In the cupboard</p>
+          ) : null}
         </div>
 
+        {/* The person holding it, on their phone: the self-service requests. */}
+        {isHolder && !access.canManage && !isClosed && (
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <Button icon={AlertTriangle} onClick={() => setDialog({ kind: 'report', mode: { kind: 'PROBLEM', item: asset } })}>
+              Report a problem
+            </Button>
+            <Button icon={Undo2} onClick={() => setDialog({ kind: 'report', mode: { kind: 'RETURN', item: asset } })}>
+              Hand it back
+            </Button>
+          </div>
+        )}
+
         {access.canManage && !isClosed && (
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="grid shrink-0 grid-cols-2 gap-2 max-sm:[&>button]:py-2.5 max-sm:[&>button]:text-sm sm:flex sm:flex-wrap">
             {!isOut && asset.status !== 'IN_REPAIR' && (
               <>
                 <Button size="sm" icon={LogOut} onClick={() => setDialog({ kind: 'issue', mode: 'CHECKOUT' })}>
@@ -238,6 +279,9 @@ export default function AssetDetailPage() {
             <Button size="sm" icon={Pencil} onClick={() => setDialog({ kind: 'edit' })}>
               Edit
             </Button>
+            <Button size="sm" icon={Printer} onClick={() => router.push(`/assets/stickers?assets=${asset.id}`)}>
+              Print sticker
+            </Button>
             <Button size="sm" variant="danger" icon={Trash2} onClick={remove} aria-label="Remove from the register" />
           </div>
         )}
@@ -257,7 +301,7 @@ export default function AssetDetailPage() {
         <div className="mb-6">
           <Note>
             {assetStatusLabel(asset.status)} on {shortDate(asset.disposedAt)}
-            {asset.disposalNote ? ` — ${asset.disposalNote}` : ''}
+            {asset.disposalNote ? `: ${asset.disposalNote}` : ''}
             {access.canSeeFigures && asset.disposalValue != null
               ? `. It fetched ${rupees(asset.disposalValue)}.`
               : ''}{' '}
@@ -394,7 +438,7 @@ export default function AssetDetailPage() {
                   value={rupees(asset.bookValue)}
                   note={
                     asset.fullyDepreciated
-                      ? 'Fully written off — it sits at salvage value now'
+                      ? 'Fully written off. It sits at salvage value now'
                       : `falling ${rupees(asset.monthlyDepreciation)} a month`
                   }
                 />
@@ -417,8 +461,8 @@ export default function AssetDetailPage() {
             <div className="rounded-xl border border-dashed border-border bg-surface p-5">
               <p className="eyebrow">Money</p>
               <p className="mt-2 text-sm text-secondary">
-                What it cost and what it is worth are hidden. Where it is and who has had it are not —
-                that part is yours to see.
+                What it cost and what it is worth are hidden. Where it is and who has had it are not.
+                That part is yours to see.
               </p>
             </div>
           )}
@@ -488,6 +532,18 @@ export default function AssetDetailPage() {
           }}
         />
       )}
+      {dialog?.kind === 'report' && (
+        <ReportModal
+          mode={dialog.mode}
+          limits={{ name: 120, note: 1000 }}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            toast.success('Sent to the asset manager');
+            void load();
+          }}
+        />
+      )}
       {dialog?.kind === 'closeRepair' && (
         <CloseMaintenanceModal
           open
@@ -530,7 +586,7 @@ function MovementRow({ movement: m }: { movement: AssetMovementRow }) {
         <p className="text-sm text-primary">
           <span className="font-semibold">{m.user.name}</span>{' '}
           {m.kind === 'BOOKING' ? 'took it out' : 'was given it'}
-          {m.returnedAt ? '' : ' — still with them'}
+          {m.returnedAt ? '' : ', still with them'}
         </p>
         <span className="text-micro text-secondary">
           {shortDate(m.outAt)}
@@ -546,7 +602,7 @@ function MovementRow({ movement: m }: { movement: AssetMovementRow }) {
       <p className={`mt-0.5 text-micro ${changed ? 'text-danger' : 'text-secondary'}`}>
         Out {m.conditionOut.toLowerCase()}
         {m.conditionIn ? ` · back ${m.conditionIn.toLowerCase()}` : ''}
-        {changed ? ' — condition changed' : ''}
+        {changed ? ' · condition changed' : ''}
       </p>
       {m.notes && <p className="mt-0.5 text-micro text-secondary">{m.notes}</p>}
     </li>

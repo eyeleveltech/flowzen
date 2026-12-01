@@ -62,7 +62,7 @@ export function ScheduleFollowUpModal({
     setError(null);
     try {
       await api.tasks.create({
-        title: `Follow up — ${company.name}`,
+        title: `Follow up: ${company.name}`,
         workType: 'INTERNAL',
         // Chasing a client is sales work — the type every follow-up carries.
         taskType: 'BUSINESS_DEVELOPMENT',
@@ -115,7 +115,7 @@ export function ScheduleFollowUpModal({
             textarea
             rows={3}
             disabled={busy}
-            placeholder="What was left open, what to ask next — whoever picks this up in a fortnight will not remember"
+            placeholder="What was left open, what to ask next. Whoever picks this up in a fortnight will not remember"
           />
         </ModalBody>
 

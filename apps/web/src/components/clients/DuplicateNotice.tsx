@@ -79,7 +79,7 @@ export function DuplicateNotice({
       {blocked ? (
         <p className="mt-2 text-xs">
           An exact email or phone match is the same company. Open the record above and add what you
-          need to it — or change the email and phone here, if this really is somebody else.
+          need to it, or change the email and phone here, if this really is somebody else.
         </p>
       ) : force ? (
         <p className="mt-2 text-xs font-medium">

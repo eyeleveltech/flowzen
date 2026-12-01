@@ -4,6 +4,7 @@ import { emitToOrganization } from '../sse.js';
 import { forgetAlertClauses } from '../services/alertClauseCache.js';
 import { EXTERNAL_RULES } from '../services/alertRules.js';
 import { stockCheckAlerts } from '../services/assetRequests.js';
+import { lowStockAlerts } from '../services/stockItems.js';
 import { FOLLOW_UP_TASK_TYPE, proposalFollowUpKey } from '../services/followUpTask.js';
 import { AlertSeverity, TaskWorkType, TaskStatus } from '@prisma/client';
 import { logger } from '../utils/logger.js';
@@ -73,7 +74,7 @@ export async function clientHealthAlerts(organizationId: string, today: string):
       severity: AlertSeverity.HIGH,
       entityType: 'Retainer',
       entityId: c.retainerId,
-      message: `${c.retainer.company.name}: client health is Red for ${monthWords(c.month)}${c.healthNote ? ` — ${c.healthNote}` : '.'}`,
+      message: `${c.retainer.company.name}: client health is Red for ${monthWords(c.month)}${c.healthNote ? `. ${c.healthNote}` : '.'}`,
     });
   }
   if (Number(today.slice(8, 10)) >= 25) {
@@ -132,7 +133,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       severity: escalated ? AlertSeverity.HIGH : AlertSeverity.MED,
       entityType: 'Proposal',
       entityId: p.id,
-      message: `Proposal for ${p.company.name} has had no contact for ${daysSince} days${escalated ? ' — escalated to management' : ''}.`,
+      message: `Proposal for ${p.company.name} has had no contact for ${daysSince} days${escalated ? '. Escalated to management' : ''}.`,
     });
 
     // One follow-up task per stall, not one every hourly tick.
@@ -156,7 +157,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       await prisma.task.create({
         data: {
           organizationId,
-          title: `Follow up — ${p.company.name} proposal`,
+          title: `Follow up: ${p.company.name} proposal`,
           workType: TaskWorkType.INTERNAL,
           workId: marker,
           taskType: FOLLOW_UP_TASK_TYPE,
@@ -174,7 +175,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
           dueDate: asStoredDay(stalledToday),
           assignedAt: now,
           status: TaskStatus.TODO,
-          notes: `No contact on this proposal for ${daysSince} days. Get in touch, then mark this done — that counts as the follow-up on the deal.`,
+          notes: `No contact on this proposal for ${daysSince} days. Get in touch, then mark this done. That counts as the follow-up on the deal.`,
         },
       });
     }
@@ -725,7 +726,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       severity: escalated ? AlertSeverity.HIGH : AlertSeverity.MED,
       entityType: 'Asset',
       entityId: m.asset.id,
-      message: `${m.asset.tag} — ${m.asset.name} was due back ${days} day${days === 1 ? '' : 's'} ago and is still with ${m.user.name}.`,
+      message: `${m.asset.tag} · ${m.asset.name} was due back ${days} day${days === 1 ? '' : 's'} ago and is still with ${m.user.name}.`,
     });
   }
 
@@ -747,7 +748,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       severity: AlertSeverity.HIGH,
       entityType: 'Asset',
       entityId: a.id,
-      message: `${a.tag} — ${a.name} is still logged out to ${a.currentHolder?.name ?? 'somebody'}, whose account is switched off.`,
+      message: `${a.tag} · ${a.name} is still logged out to ${a.currentHolder?.name ?? 'somebody'}, whose account is switched off.`,
     });
   }
 
@@ -769,7 +770,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       severity: AlertSeverity.MED,
       entityType: 'Asset',
       entityId: m.asset.id,
-      message: `${m.asset.tag} — ${m.asset.name} has been at ${m.vendor ?? 'the repair shop'} for ${days} days.`,
+      message: `${m.asset.tag} · ${m.asset.name} has been at ${m.vendor ?? 'the repair shop'} for ${days} days.`,
     });
   }
 
@@ -792,7 +793,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       severity: AlertSeverity.LOW,
       entityType: 'Asset',
       entityId: a.id,
-      message: `${a.tag} — ${a.name} is out of warranty on ${(a.warrantyUntil as Date).toISOString().slice(0, 10)}.`,
+      message: `${a.tag} · ${a.name} is out of warranty on ${(a.warrantyUntil as Date).toISOString().slice(0, 10)}.`,
     });
   }
 
@@ -833,6 +834,11 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   // they have not ticked. Evaluated here, so this scan's resolve pass closes a
   // person's bell once everything is ticked or reported "not with me".
   alerts.push(...(await stockCheckAlerts(organizationId, now)));
+
+  // RULE: SMALL_ITEMS_LOW (small items and scan plan, decision 3). One bell
+  // per org for the asset managers while any type is below its "warn me
+  // below"; this scan's resolve pass closes it once stock is added.
+  alerts.push(...(await lowStockAlerts(organizationId)));
 
   // Subscriptions (Subscriptions plan, decision 8): a renewal in the next
   // week, a price that went up, an invoice that should have arrived by now.

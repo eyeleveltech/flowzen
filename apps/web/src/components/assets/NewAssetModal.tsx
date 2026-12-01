@@ -207,7 +207,7 @@ export function NewAssetModal({
                   onCreated();
                 }}
               >
-                It is saved — close this
+                It is saved. Close this
               </button>
             </Note>
           )}
@@ -246,7 +246,7 @@ export function NewAssetModal({
               label="Held by"
               value={heldById}
               onChange={setHeldById}
-              options={[{ value: '', label: 'Nobody — it stays in stock' }, ...personOptions(team)]}
+              options={[{ value: '', label: 'Nobody (it stays in stock)' }, ...personOptions(team)]}
               hint="Who has it now. They will see it under My kit."
             />
           )}

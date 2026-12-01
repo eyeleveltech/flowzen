@@ -95,7 +95,7 @@ export function ContractLine({
         )}
       </span>
       {editing && (
-        <Modal open title="Contract link" description="The signed contract, as a link — a Google Drive address, for example. Flowzen does not keep the file." onClose={() => setEditing(false)}>
+        <Modal open title="Contract link" description="The signed contract, as a link (a Google Drive address, for example). Flowzen does not keep the file." onClose={() => setEditing(false)}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -246,7 +246,7 @@ export function MonthHealthPanel({
           <input
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 140))}
-            placeholder={health ? 'One line — “Unhappy with reel turnaround”' : 'Pick a colour, then a note if it helps'}
+            placeholder={health ? 'One line, like “Unhappy with reel turnaround”' : 'Pick a colour, then a note if it helps'}
             disabled={!health}
             aria-label="Health note"
             className="min-w-0 flex-1 rounded-lg border border-border bg-white px-3 py-1.5 text-xs text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 disabled:bg-subtle/40"
@@ -274,7 +274,7 @@ export function MonthHealthPanel({
           <p className="text-xs text-secondary">
             {promiseCount
               ? `Nothing promised for ${monthShort(month)}. New deliverables count from the month they are added.`
-              : 'No deliverables yet — say what the client gets each month (“Posts 12, Reels 4”), and tag tasks to count them.'}
+              : 'No deliverables yet. Say what the client gets each month (“Posts 12, Reels 4”), and tag tasks to count them.'}
           </p>
         ) : (
           <ul className="flex flex-wrap gap-x-5 gap-y-2" data-deliverables>
@@ -418,7 +418,7 @@ function DeliverableDetail({
           value={reason}
           onChange={(e) => setReason(e.target.value.slice(0, 200))}
           aria-label="Why"
-          placeholder="Why — done outside Flowzen, posted by the client…"
+          placeholder="Why (done outside Flowzen, posted by the client…)"
           className="min-w-0 flex-1 rounded-lg border border-border bg-white px-2 py-1 text-xs text-body outline-none focus-visible:border-primary"
         />
         <Button size="sm" variant="secondary" loading={busy === 'adjust'} disabled={!delta || reason.trim().length < 3} onClick={() => void adjust()}>
@@ -489,7 +489,7 @@ export function DeliverablesEditor({
     <Modal
       open
       title="What the client is promised"
-      description="Each month copies these when it opens. Changing a number here leaves months already open as they are — edit a month on its own card. Removing one keeps its history."
+      description="Each month copies these when it opens. Changing a number here leaves months already open as they are. Edit a month on its own card. Removing one keeps its history."
       onClose={onClose}
     >
       <form

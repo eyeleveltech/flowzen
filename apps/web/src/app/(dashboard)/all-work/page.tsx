@@ -504,7 +504,7 @@ export default function AllWorkPage() {
                 ...(data?.hasInternal ? [{ value: 'INTERNAL', label: 'Internal' }] : []),
                 // Internal work filed under no project — one-off studio jobs.
                 ...(data?.hasNoProject || clients.includes(NO_PROJECT)
-                  ? [{ value: NO_PROJECT, label: 'Internal — no project' }]
+                  ? [{ value: NO_PROJECT, label: 'Internal (no project)' }]
                   : []),
                 ...((data?.clients ?? []) as { id: string; name: string }[]).map((c) => ({
                   value: c.id,
@@ -571,7 +571,7 @@ export default function AllWorkPage() {
 
         {groups && tasks.length >= LIST_CAP && (
           <p className="border-b border-border bg-warning-tint/40 px-4 py-2 text-micro text-warning-ink">
-            Grouped within the {LIST_CAP} tasks shown — the list stops there. Narrow the filters to see the rest.
+            Grouped within the {LIST_CAP} tasks shown, and the list stops there. Narrow the filters to see the rest.
           </p>
         )}
 

@@ -18,13 +18,17 @@
  * who does not manage assets — and **Requests**, the asset managers' list of
  * what people have reported. `?tab=mine` / `?tab=requests` open them (the
  * bells link there).
+ *
+ * And **Small items** (small items and scan plan), for everyone: cards,
+ * batteries and cables counted rather than stickered, `?tab=small`. An asset
+ * manager can tick register rows and print QR stickers for them.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { plural } from '@/lib/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, Package, Plus } from 'lucide-react';
+import { AlertTriangle, Package, Plus, Printer } from 'lucide-react';
 import { api, fileUrl, type AssetAccess, type AssetListItem, type AssetMovementRow, type AssetSummary } from '@/lib/api-v2';
 import { usePageHeader } from '@/hooks/usePageHeader';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +42,7 @@ import { NewAssetModal } from '@/components/assets/NewAssetModal';
 import { ImportAssetsModal } from '@/components/assets/ImportAssetsModal';
 import { MyKit } from '@/components/assets/MyKit';
 import { AssetRequests } from '@/components/assets/AssetRequests';
+import { SmallItems } from '@/components/assets/SmallItems';
 import { useAuthStore } from '@/stores';
 import { canSee } from '@/config/navigation';
 import {
@@ -51,7 +56,7 @@ import {
 } from '@/lib/assets';
 
 type RegisterTab = 'ALL' | 'OUT' | 'REPAIR' | 'RETIRED';
-type Tab = RegisterTab | 'MINE' | 'REQUESTS';
+type Tab = RegisterTab | 'MINE' | 'REQUESTS' | 'SMALL';
 
 const TABS: { key: RegisterTab; label: string }[] = [
   { key: 'ALL', label: 'All' },
@@ -71,8 +76,19 @@ export default function AssetsPage() {
   // person arrives after the first render — fixed on that render, an asset
   // manager's ?tab=requests became My kit.
   const [picked, setTab] = useState<Tab | null>(null);
-  const tab: Tab = picked ?? (asked === 'requests' && manages ? 'REQUESTS' : asked === 'mine' || !manages ? 'MINE' : 'ALL');
-  const onRegister = tab !== 'MINE' && tab !== 'REQUESTS';
+  const tab: Tab =
+    picked ??
+    (asked === 'small' ? 'SMALL' : asked === 'requests' && manages ? 'REQUESTS' : asked === 'mine' || !manages ? 'MINE' : 'ALL');
+  const onRegister = tab !== 'MINE' && tab !== 'REQUESTS' && tab !== 'SMALL';
+  /** Register rows ticked for stickers (asset managers). */
+  const [forStickers, setForStickers] = useState<Set<string>>(new Set());
+  const tickForStickers = (id: string) =>
+    setForStickers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   /** The register's "Not confirmed in this check" filter (asset managers, during a stock check). */
   const [notConfirmed, setNotConfirmed] = useState(false);
   /** Tab counts, from the register rather than from the filtered rows. */
@@ -148,6 +164,11 @@ export default function AssetsPage() {
   return (
     <div className="page-shell">
       <div className="mb-8 flex flex-wrap items-center justify-end gap-2">
+        {access.canManage && onRegister && forStickers.size > 0 && (
+          <Button size="sm" icon={Printer} onClick={() => router.push(`/assets/stickers?assets=${[...forStickers].join(',')}`)}>
+            Print stickers ({forStickers.size})
+          </Button>
+        )}
         <ExportCsvButton href={fileUrl(`/assets?${csvParams}`)} />
         {access.canManage && (
           <>
@@ -251,6 +272,7 @@ export default function AssetsPage() {
                     ? counts.repair
                     : counts.retired,
           })),
+          { key: 'SMALL' as const, label: 'Small items' },
           ...(manages
             ? [
                 { key: 'REQUESTS' as const, label: 'Requests', count: data?.openRequests ?? 0 },
@@ -270,6 +292,8 @@ export default function AssetsPage() {
 
       {tab === 'MINE' ? (
         <MyKit />
+      ) : tab === 'SMALL' ? (
+        <SmallItems />
       ) : tab === 'REQUESTS' ? (
         <AssetRequests />
       ) : tab === 'OUT' ? (
@@ -280,6 +304,17 @@ export default function AssetsPage() {
             <table className="w-full data-table">
               <thead>
                 <tr className="border-b border-border">
+                  {access.canManage && (
+                    <th className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Pick every row shown for stickers"
+                        checked={rows.length > 0 && rows.every((a) => forStickers.has(a.id))}
+                        onChange={(e) => setForStickers(e.target.checked ? new Set(rows.map((a) => a.id)) : new Set())}
+                        className="h-4 w-4 rounded border-border"
+                      />
+                    </th>
+                  )}
                   <Th>Tag</Th>
                   <Th>Item</Th>
                   <Th>Status</Th>
@@ -292,13 +327,13 @@ export default function AssetsPage() {
               <tbody className="divide-y divide-border">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-sm text-secondary">
+                    <td colSpan={8} className="px-5 py-12 text-center text-sm text-secondary">
                       Loading…
                     </td>
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-5">
+                    <td colSpan={8} className="p-5">
                       <EmptyState
                         icon={Package}
                         title={tab === 'RETIRED' ? 'Nothing retired yet' : 'Nothing on the register yet'}
@@ -324,6 +359,17 @@ export default function AssetsPage() {
                       className="cursor-pointer transition-colors hover:bg-subtle"
                       onClick={() => router.push(`/assets/${a.id}`)}
                     >
+                      {access.canManage && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Pick ${a.tag} for stickers`}
+                            checked={forStickers.has(a.id)}
+                            onChange={() => tickForStickers(a.id)}
+                            className="h-4 w-4 rounded border-border"
+                          />
+                        </td>
+                      )}
                       <td className="font-mono text-xs text-secondary">{a.tag}</td>
                       <td className="">
                         <p className="text-sm font-semibold text-primary">{a.name}</p>

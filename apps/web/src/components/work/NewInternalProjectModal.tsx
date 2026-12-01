@@ -102,7 +102,7 @@ function Form({
       description={
         project
           ? undefined
-          : "The studio's own work — a hiring round, the website, compliance. No client and no money: it exists to group tasks."
+          : "The studio's own work: a hiring round, the website, compliance. No client and no money: it exists to group tasks."
       }
       size="md"
     >

@@ -280,7 +280,7 @@ export async function draftTask(
   const shows: TaskDraft['shows'] = {
     title: body.title,
     client: null,
-    belongsTo: 'Internal — no project (general internal task)',
+    belongsTo: 'Internal (no project)',
     assignedTo: `${assignee.name} — ${assignee.dept}`,
     due: dueDate,
     priority,
@@ -326,7 +326,7 @@ export async function draftTask(
       };
     }
     body.internalProjectId = named[0].id;
-    shows.belongsTo = `Internal — ${named[0].name}`;
+    shows.belongsTo = `Internal · ${named[0].name}`;
     return finish();
   }
 
@@ -427,7 +427,7 @@ export async function draftTask(
     body.workId = card.id;
     body.monthCardId = card.id;
     if (stream) body.retainerProjectId = stream.id;
-    shows.belongsTo = stream ? `${stream.name} — ${month}` : `Retainer — ${month}`;
+    shows.belongsTo = stream ? `${stream.name} · ${month}` : `Retainer · ${month}`;
     return finish();
   }
 

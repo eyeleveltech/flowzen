@@ -124,7 +124,7 @@ const CARRIES_ACTION: Partial<
     dateLabel: 'Next step by',
     dateRequired: false,
     remarksRequired: false,
-    remarksHint: 'What they asked for — a quotation, a deck, a call with the founder.',
+    remarksHint: 'What they asked for: a quotation, a deck, a call with the founder.',
   },
 };
 
@@ -415,7 +415,7 @@ export default function OutreachPage() {
     const ok = await confirm({
       title: `Delete ${entry.name}?`,
       message:
-        'It comes off the outreach list and out of every count. Nothing is destroyed — Trash, in your account menu, puts it back. ' +
+        'It comes off the outreach list and out of every count. Nothing is destroyed. Trash, in your account menu, puts it back. ' +
         'To record a lead that went nowhere, mark it Dead instead: that is what the Dead tab counts.',
       confirmText: 'Delete',
       variant: 'danger',
@@ -644,7 +644,7 @@ export default function OutreachPage() {
       <div className="mb-6 rounded-r-xl border-l-[3px] border-accent bg-subtle/60 px-4 py-3">
         <p className="mb-0.5 text-sm font-semibold text-primary">Deliberately not in the company list</p>
         <p className="text-sm text-secondary">
-          {cold} scraped names nobody has <span className="italic">spoken</span> to. A <span className="text-primary font-medium">reply</span>, then a promote, turns a row into a Company — and only then does it appear <span className="italic">anywhere else</span> in the system.
+          {cold} scraped names nobody has <span className="italic">spoken</span> to. A <span className="text-primary font-medium">reply</span>, then a promote, turns a row into a Company, and only then does it appear <span className="italic">anywhere else</span> in the system.
         </p>
         {staleLeads > 0 && (
           <p className="mt-1 text-sm text-warning-ink">
@@ -781,7 +781,7 @@ export default function OutreachPage() {
                     <button
                       type="button"
                       onClick={() => openAction(e, e.status)}
-                      title={`Change the next step — ${e.name}`}
+                      title={`Change the next step for ${e.name}`}
                       className="mt-0.5 block text-left text-micro font-normal text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       {e.nextStep ? <span className="text-body">{e.nextStep}</span> : CARRIES_ACTION[e.status]?.dateLabel}{' '}
@@ -805,7 +805,7 @@ export default function OutreachPage() {
                   {CARRIES_ACTION[e.status] && e.daysSinceTouch !== undefined && (
                     <div className={`mt-0.5 text-micro font-normal ${e.stale ? 'font-semibold text-warning-ink' : 'text-secondary'}`}>
                       {e.lastTouchedAt ? `Last contact ${e.daysSinceTouch}d ago` : `No contact recorded · added ${e.daysSinceTouch}d ago`}
-                      {e.stale ? ' — going stale' : ''}
+                      {e.stale ? ' · going stale' : ''}
                     </div>
                   )}
                   {/* A lead with no way to reach it predates the rule that
@@ -824,7 +824,7 @@ export default function OutreachPage() {
                     onChange={(v) => changeStatus(e, v as OutreachStatus)}
                     options={STATUS_OPTIONS}
                     disabled={updatingStatus === e.id}
-                    ariaLabel="Change status — Follow up and Meeting will ask for a date"
+                    ariaLabel="Change status. Follow up and Meeting will ask for a date"
                     className="w-37.5"
                     buttonClassName={`text-micro font-semibold tracking-[0.03em] rounded-full px-2 py-1 gap-1 ${STATUS_STYLE[e.status]}`}
                   />
@@ -968,7 +968,7 @@ export default function OutreachPage() {
             <Field label="Email" type="email" value={newEmail} onChange={setNewEmail} placeholder="e.g. hello@acme.com" />
           </div>
           {!newPhone.trim() && !newEmail.trim() && (
-            <p className="text-xs text-secondary">Add a phone number or an email — one of the two is enough.</p>
+            <p className="text-xs text-secondary">Add a phone number or an email. One of the two is enough.</p>
           )}
           <FieldSelect
             label="Industry"
@@ -1014,8 +1014,8 @@ export default function OutreachPage() {
         title={
           actionFor
             ? actionFor.status === actionFor.entry.status
-              ? `${actionFor.status === 'MEETING' ? 'Reschedule meeting' : 'Change callback date'} — ${actionFor.entry.name}`
-              : `${STATUS_LABEL[actionFor.status]} — ${actionFor.entry.name}`
+              ? `${actionFor.status === 'MEETING' ? 'Reschedule meeting' : 'Change callback date'}: ${actionFor.entry.name}`
+              : `${STATUS_LABEL[actionFor.status]}: ${actionFor.entry.name}`
             : ''
         }
       >
@@ -1047,7 +1047,7 @@ export default function OutreachPage() {
             placeholder={actionFor?.status === 'FOLLOW_UP' ? 'They asked us to call back after Diwali…' : '11:30am, offline, at their office…'}
           />
           <p className="text-xs text-secondary">
-            Saved to this lead&apos;s history. Earlier notes are kept — this does not replace them.
+            Saved to this lead&apos;s history. Earlier notes are kept. This does not replace them.
           </p>
         </ModalBody>
         <ModalFooter>
@@ -1073,7 +1073,7 @@ export default function OutreachPage() {
         title="Promote to company"
         description={
           promotingEntry
-            ? `${promotingEntry.name} becomes a real Company — a Prospect, visible everywhere else in the system from here on. The lead is archived, not deleted.`
+            ? `${promotingEntry.name} becomes a real Company: a Prospect, visible everywhere else in the system from here on. The lead is archived, not deleted.`
             : undefined
         }
       >
@@ -1117,8 +1117,8 @@ export default function OutreachPage() {
           {/* The lead's next step does not vanish with the lead. */}
           {promotingEntry?.nextStep?.trim() && (
             <p className="rounded-xl border border-border bg-subtle/40 px-3 py-2.5 text-xs text-body">
-              Their next step — “{promotingEntry.nextStep.trim()}”
-              {promotingEntry.nextActionDate ? ` by ${formatDate(promotingEntry.nextActionDate)}` : ''} — becomes a
+              Their next step, “{promotingEntry.nextStep.trim()}”
+              {promotingEntry.nextActionDate ? ` by ${formatDate(promotingEntry.nextActionDate)}` : ''}, becomes a
               follow-up task for the owner, on the new company.
             </p>
           )}

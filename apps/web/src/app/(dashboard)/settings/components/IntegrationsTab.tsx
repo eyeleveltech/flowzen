@@ -74,7 +74,7 @@ function GoogleSwitch({ enabled, canEdit, onChanged }: { enabled: boolean; canEd
       description={
         <>
           Lets each person connect their own company Google Calendar from their Profile. Flowzen then reads their
-          busy time — everyone else sees only &ldquo;Busy&rdquo; — and writes the meetings and shoots they are on into
+          busy time (everyone else sees only &ldquo;Busy&rdquo;) and writes the meetings and shoots they are on into
           a &ldquo;Flowzen&rdquo; calendar in their Google. It is optional for every person.
         </>
       }
@@ -126,7 +126,7 @@ function PushSwitch({ enabled, canEdit, onChanged }: { enabled: boolean; canEdit
       title="Phone notifications"
       description={
         <>
-          Lets each person turn on notifications on their phone from their Profile — bookings and task
+          Lets each person turn on notifications on their phone from their Profile: bookings and task
           changes, in working hours only. Android works in Chrome; an iPhone needs Flowzen added to its Home Screen.
           Lock-screen text never shows money figures.
         </>

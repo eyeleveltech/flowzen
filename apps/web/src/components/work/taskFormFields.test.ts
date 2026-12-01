@@ -25,8 +25,8 @@ const offered: OfferedTargets = {
       id: 'acme',
       name: 'Acme',
       jobs: [
-        { key: 'rp1', label: 'Retainer — Diwali', workType: 'RETAINER', monthCardId: 'mc11', retainerProjectId: 'rp1', month: '2026-11' },
-        { key: 'pr1', label: 'Project — Website', workType: 'PROJECT', projectId: 'pr1' },
+        { key: 'rp1', label: 'Retainer · Diwali', workType: 'RETAINER', monthCardId: 'mc11', retainerProjectId: 'rp1', month: '2026-11' },
+        { key: 'pr1', label: 'Project · Website', workType: 'PROJECT', projectId: 'pr1' },
       ],
     },
   ],
@@ -38,7 +38,7 @@ const acmeDiwali: Extract<RememberedTarget, { scope: 'CLIENT' }> = {
   companyId: 'acme',
   name: 'Acme',
   key: 'rp1',
-  label: 'Retainer — Diwali',
+  label: 'Retainer · Diwali',
   workType: 'RETAINER',
   monthCardId: 'mc11',
   retainerProjectId: 'rp1',
@@ -160,8 +160,8 @@ describe('createTaskBody — the same body each entry point sent before', () => 
 
   it('project and retainer pages: a month card with its piece of work, or a project', () => {
     const [month, project] = companyWorkOptions({ monthCards: [{ id: 'mc9', month: '2026-09' }], projects: [{ id: 'pr1', name: 'Website' }] });
-    expect(month).toMatchObject({ key: 'm:mc9', label: 'Retainer — 2026-09' });
-    expect(project).toMatchObject({ key: 'p:pr1', label: 'Project — Website' });
+    expect(month).toMatchObject({ key: 'm:mc9', label: 'Retainer · 2026-09' });
+    expect(project).toMatchObject({ key: 'p:pr1', label: 'Project · Website' });
     expect(sent(createTaskBody(typed, workWhere(month, 'rp1')))).toMatchObject({ workType: 'MONTH_CARD', monthCardId: 'mc9', retainerProjectId: 'rp1' });
     expect(sent(createTaskBody(typed, workWhere(month, '')))).not.toHaveProperty('retainerProjectId');
     expect(sent(createTaskBody(typed, workWhere(project, 'rp1')))).toEqual({

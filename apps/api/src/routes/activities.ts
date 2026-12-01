@@ -262,7 +262,7 @@ activitiesRouter.post('/', async (req: AuthRequest, res: Response, next: NextFun
         followUpTask = await prisma.task.create({
           data: {
             organizationId: orgId,
-            title: `Follow up — ${company.name}`,
+            title: `Follow up: ${company.name}`,
             workType: TaskWorkType.INTERNAL,
             taskType: FOLLOW_UP_TASK_TYPE,
             companyId: company.id,

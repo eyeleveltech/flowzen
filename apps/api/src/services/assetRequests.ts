@@ -100,7 +100,7 @@ export async function closeOldAssetReplies(now = new Date()): Promise<number> {
 
 /** What a request is about, in words: "MacBook Pro 14" or "EL/LAP/004 — MacBook Pro". */
 export const requestSubject = (r: Pick<AssetRequest, 'name'> & { asset?: { tag: string; name: string } | null }) =>
-  r.asset ? `${r.asset.tag} — ${r.asset.name}` : (r.name ?? 'the kit');
+  r.asset ? `${r.asset.tag} · ${r.asset.name}` : (r.name ?? 'the kit');
 
 // ── The stock check ──────────────────────────────────────────────────────────
 
@@ -185,7 +185,7 @@ export async function stockCheckAlerts(organizationId: string, now = new Date())
     severity: AlertSeverity.LOW,
     entityType: 'AssetCheck',
     entityId: userId,
-    message: `Check the kit you hold — ${n} ${n === 1 ? 'item' : 'items'}`,
+    message: `Check the kit you hold (${n} ${n === 1 ? 'item' : 'items'})`,
   }));
 }
 

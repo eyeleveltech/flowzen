@@ -753,7 +753,7 @@ export default function MoneyPage() {
                   note={
                     companyProfit
                       ? companyProfit.overheads.salaryLikeLeftOut.count > 0
-                        ? 'salary-like costs left out — payroll counts them'
+                        ? 'salary-like costs left out (payroll counts them)'
                         : `${plural(companyProfit.overheads.count, 'company cost')}`
                       : 'loading…'
                   }
@@ -890,7 +890,7 @@ export default function MoneyPage() {
                       note={
                         `${projectProfit.totals.delivered.count} finished` +
                         (projectProfit.totals.delivered.marginPercent !== null ? ` · ${projectProfit.totals.delivered.marginPercent}% margin` : '') +
-                        ' — the only figures that are final'
+                        ' · the only figures that are final'
                       }
                     />
                     <StatTile
@@ -1117,7 +1117,7 @@ function CostTable({
                       <td className="font-semibold text-primary">
                         {c.category}
                         {left.includes(c) && (
-                          <span className="ml-1.5 text-micro font-normal text-secondary">left out — payroll counts salaries</span>
+                          <span className="ml-1.5 text-micro font-normal text-secondary">left out (payroll counts salaries)</span>
                         )}
                       </td>
                       <td className="text-secondary">{c.vendor}</td>

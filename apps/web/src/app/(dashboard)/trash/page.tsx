@@ -16,7 +16,7 @@ import { TrashTab } from '@/app/(dashboard)/settings/components/TrashTab';
 export default function TrashPage() {
   return (
     <div className="page-shell">
-      <PageHeader title="Trash" subtitle="Deleted, not destroyed. Put back anything you deleted by mistake." />
+      <PageHeader title="Trash" subtitle="Deleted items wait here. Put back anything you deleted by mistake." />
       <div className="mx-auto max-w-4xl lg:mx-0">
         <TrashTab />
       </div>

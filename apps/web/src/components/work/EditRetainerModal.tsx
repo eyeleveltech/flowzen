@@ -148,7 +148,7 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
       // What actually moved, from the server — not what the form asked for.
       toast.success(
         res.repricedCards > 0
-          ? `Retainer updated — ${plural(res.repricedCards, 'month card')} repriced`
+          ? `Retainer updated. ${plural(res.repricedCards, 'month card')} repriced`
           : 'Retainer updated',
       );
       if (res.staleProformas && res.staleProformas.length > 0) {
@@ -171,12 +171,12 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
           open={!reraising}
           onClose={onSaved}
           title="A proforma is still at the old fee"
-          description={`${companyName} — the fee is now ${formatMoney(newFee)} a month, before GST.`}
+          description={`${companyName}: the fee is now ${formatMoney(newFee)} a month, before GST.`}
         >
           <ScrollingModalBody className="space-y-3">
             {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
             {stale.length === 0 ? (
-              <p className="text-sm text-secondary">Done — nothing is left at the old fee.</p>
+              <p className="text-sm text-secondary">Done. Nothing is left at the old fee.</p>
             ) : (
               stale.map((pf) => (
                 <div key={pf.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-tint px-3 py-2.5">
@@ -224,7 +224,7 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
       open
       onClose={onClose}
       title="Edit retainer"
-      description={`${companyName} — the arrangement itself. Months already closed or invoiced are never rewritten.`}
+      description={`${companyName}: the arrangement itself. Months already closed or invoiced are never rewritten.`}
     >
       <form className="flex h-full flex-col" onSubmit={submit}>
         <ScrollingModalBody className="space-y-4">
@@ -242,7 +242,7 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
             hint={
               monthlyValue !== '' && !valueIsSound
                 ? 'A retainer has to be worth something.'
-                : 'Before GST — what each month earns.'
+                : 'Before GST: what each month earns.'
             }
           />
           <FieldSelect
@@ -276,13 +276,13 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
               onChange={setTermMonths}
               type="number"
               disabled={busy}
-              hint="Leave blank for no fixed term — flagged as a contract risk."
+              hint="Leave blank for no fixed term. It is flagged as a contract risk."
             />
           </div>
 
           <p className="text-micro text-secondary">
             {renewalPreview
-              ? `Renews ${formatDate(renewalPreview)} — worked out from the start date and the term, not set by hand.`
+              ? `Renews ${formatDate(renewalPreview)}, worked out from the start date and the term, not set by hand.`
               : 'No renewal date: with no term there is nothing to count from.'}
           </p>
 

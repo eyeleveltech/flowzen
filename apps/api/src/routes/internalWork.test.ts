@@ -303,7 +303,7 @@ describe("Zen's draftTask", () => {
     const out = (await draftTask({ title: 'Renew domain', dueDate: '2026-10-20', typeOfWork: 'OTHER' }, 'org-1', 'usr-des')) as any;
     expect(out.draft.body).toMatchObject({ workType: 'INTERNAL', title: 'Renew domain' });
     expect(out.draft.body.internalProjectId).toBeUndefined();
-    expect(out.draft.shows.belongsTo).toBe('Internal — no project (general internal task)');
+    expect(out.draft.shows.belongsTo).toBe('Internal (no project)');
   });
 
   it('files it under a named internal project, or asks which', async () => {
@@ -313,7 +313,7 @@ describe("Zen's draftTask", () => {
     ]);
     const out = (await draftTask({ title: 'Shortlist', dueDate: '2026-10-20', typeOfWork: 'OTHER', internalProject: 'hiring' }, 'org-1', 'usr-des')) as any;
     expect(out.draft.body.internalProjectId).toBe('ip-hiring');
-    expect(out.draft.shows.belongsTo).toBe('Internal — Hiring');
+    expect(out.draft.shows.belongsTo).toBe('Internal · Hiring');
 
     const unknown = (await draftTask({ title: 'Shortlist', dueDate: '2026-10-20', typeOfWork: 'OTHER', internalProject: 'payroll' }, 'org-1', 'usr-des')) as any;
     expect(unknown.needs).toEqual(['internalProject']);

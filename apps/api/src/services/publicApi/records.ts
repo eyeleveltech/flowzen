@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { InvoiceStatus, Prisma, TaskStatus } from '@prisma/client';
+import { InvoiceStatus, Prisma, TaskStatus, type TaskType } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { hasPermission } from '../../middleware/auth.js';
 import { companyLink, linkForUser, rawLinkFor, taskLink } from '../../utils/recordLink.js';
@@ -16,11 +16,13 @@ import { studioToday } from '../salesFollowUp.js';
 import { eventLink, localWindow } from '../calendarEvents.js';
 import { googleConfigured } from '../googleCalendar.js';
 import { UNFINISHED } from '../internalWork.js';
+import { deliverablesForCards } from '../deliverables.js';
 import type { ApiScope } from '../apiKeys.js';
 import { absoluteLink, ApiError, day, iso, notFound, pageArgs, person, type ApiContext, type Page } from './core.js';
 import type {
   BusyOut,
   CompanyOut,
+  DepartmentOut,
   DealOut,
   EventOut,
   InternalProjectOut,
@@ -189,6 +191,12 @@ export async function listTasks(ctx: ApiContext, q: Q<typeof taskListQuery>): Pr
     and.push({ OR: [{ projectId: q.projectId }, { retainerProjectId: q.projectId }, { internalProjectId: q.projectId }] });
   }
   if (q.q) and.push({ title: like(q.q) });
+  // Department and type of work, as the All tasks filters (routes/tasks.ts).
+  if (q.departmentId?.length) and.push({ departmentId: { in: q.departmentId } });
+  if (q.taskType?.length) {
+    const named = q.taskType.filter((t) => t !== 'NONE') as TaskType[];
+    and.push({ OR: [...(named.length ? [{ taskType: { in: named } }] : []), ...(q.taskType.includes('NONE') ? [{ taskType: null }] : [])] });
+  }
   // The app's own rule: your work; a Head's departments; everything for Management.
   const where = await taskReadableWhere(ctx.user, { organizationId: ctx.user.organizationId, deletedAt: null, AND: and });
   const rows = await prisma.task.findMany({ where, orderBy: paging.orderBy, take: paging.take, select: TASK_SELECT });
@@ -334,6 +342,7 @@ const retainerSelect = (month: string) =>
     gstPercent: true,
     stoppedAt: true,
     stopReason: true,
+    contractUrl: true,
     createdAt: true,
     updatedAt: true,
     company: { select: { id: true, name: true } },
@@ -342,17 +351,37 @@ const retainerSelect = (month: string) =>
       orderBy: [{ status: 'asc' }, { name: 'asc' }],
       select: { id: true, name: true, status: true, startDate: true, endDate: true },
     },
-    monthCards: { where: { month }, select: { id: true } },
+    // This month and the five before it: the health months, and this month's card.
+    monthCards: {
+      where: { month: { lte: month } },
+      orderBy: { month: 'desc' },
+      take: 6,
+      select: { id: true, month: true, health: true, healthNote: true },
+    },
   }) satisfies Prisma.RetainerSelect;
 
 type RetainerRow = Prisma.RetainerGetPayload<{ select: ReturnType<typeof retainerSelect> }>;
 
 /** Each retainer as the API shows it, with this month's progress counted in one query. */
-async function retainersOut(rows: RetainerRow[], month: string, today: string, ctx: ApiContext): Promise<RetainerOut[]> {
-  const progress = await progressFor('monthCardId', rows.flatMap((r) => r.monthCards.map((c) => c.id)), today);
+async function retainersOut(
+  rows: RetainerRow[],
+  month: string,
+  today: string,
+  ctx: ApiContext,
+  detail = false,
+): Promise<RetainerOut[]> {
+  const thisCard = (r: RetainerRow) => r.monthCards.find((c) => c.month === month);
+  const cardIds = rows.flatMap((r) => (thisCard(r) ? [thisCard(r)!.id] : []));
+  const [progress, deliverables] = await Promise.all([
+    progressFor('monthCardId', cardIds, today),
+    // Promised vs delivered, from the same count as the retainer page.
+    detail ? deliverablesForCards(cardIds) : Promise.resolve(new Map()),
+  ]);
   const fees = seesFees(ctx);
+  const healthOf = (c: RetainerRow['monthCards'][number]) => ({ month: c.month, health: c.health, note: c.health ? c.healthNote : null });
   return rows.map((r) => {
-    const card = r.monthCards[0];
+    const card = thisCard(r);
+    const judged = r.monthCards.find((c) => c.health);
     return {
       id: r.id,
       name: `${r.company.name} retainer`,
@@ -368,7 +397,28 @@ async function retainersOut(rows: RetainerRow[], month: string, today: string, c
       stoppedAt: iso(r.stoppedAt),
       stopReason: r.stopReason,
       projects: r.projects.map((p) => ({ id: p.id, name: p.name, status: p.status, startDate: day(p.startDate), endDate: day(p.endDate) })),
-      thisMonth: card ? { month, ...(progress.get(card.id) ?? NO_PROGRESS) } : null,
+      contractUrl: r.contractUrl,
+      latestHealth: judged ? healthOf(judged) : null,
+      ...(detail ? { health: r.monthCards.map(healthOf) } : {}),
+      thisMonth: card
+        ? {
+            month,
+            ...(progress.get(card.id) ?? NO_PROGRESS),
+            ...(detail
+              ? {
+                  deliverables: (deliverables.get(card.id) ?? [])
+                    .filter((d: { archived: boolean; promised: number; delivered: number }) => !d.archived || d.promised > 0 || d.delivered > 0)
+                    .map((d: { deliverableId: string; name: string; promised: number; delivered: number; adjusted: number }) => ({
+                      id: d.deliverableId,
+                      name: d.name,
+                      promised: d.promised,
+                      delivered: d.delivered,
+                      adjustments: d.adjusted,
+                    })),
+                }
+              : {}),
+          }
+        : null,
       createdAt: iso(r.createdAt)!,
       updatedAt: iso(r.updatedAt)!,
       link: absoluteLink(linkForUser('Retainer', r.id, ctx.user)),
@@ -401,7 +451,7 @@ export async function getRetainer(ctx: ApiContext, id: string): Promise<Retainer
   const month = today.slice(0, 7);
   const r = await prisma.retainer.findFirst({ where: { id, organizationId: ctx.user.organizationId }, select: retainerSelect(month) });
   if (!r) throw notFound('Retainer');
-  return (await retainersOut([r], month, today, ctx))[0];
+  return (await retainersOut([r], month, today, ctx, true))[0];
 }
 
 // ── Companies ────────────────────────────────────────────────────────────────
@@ -666,6 +716,7 @@ const EVENT_SELECT = {
   company: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
   attendees: { select: { user: { select: { id: true, name: true } } } },
+  reservations: { select: { asset: { select: { id: true, tag: true, name: true } } } },
 } satisfies Prisma.CalendarEventSelect;
 
 const eventOut = (ev: Prisma.CalendarEventGetPayload<{ select: typeof EVENT_SELECT }>, timezone: string): EventOut => {
@@ -683,6 +734,7 @@ const eventOut = (ev: Prisma.CalendarEventGetPayload<{ select: typeof EVENT_SELE
     notes: ev.notes,
     client: person(ev.company),
     attendees: ev.attendees.map((a) => ({ id: a.user.id, name: a.user.name })),
+    gear: ev.reservations.map((r) => ({ id: r.asset.id, tag: r.asset.tag, name: r.asset.name })),
     bookedBy: person(ev.createdBy)!,
     createdAt: iso(ev.createdAt)!,
     updatedAt: iso(ev.updatedAt)!,
@@ -1081,6 +1133,21 @@ export async function listPeople(ctx: ApiContext, q: { q?: string }): Promise<Pe
     alsoIn: team ? u.extraDepartments.map((e) => ({ id: e.department.id, name: e.department.name })) : [],
     isKeyOwner: u.id === ctx.user.userId,
   }));
+}
+
+/**
+ * The departments, for a key whose creator may see the team (work.team, or
+ * Management through the bypass): the same rule as list_people showing them.
+ * Anybody else gets an empty list rather than a refusal.
+ */
+export async function listDepartments(ctx: ApiContext): Promise<DepartmentOut[]> {
+  if (!hasPermission(ctx.user, 'work.team')) return [];
+  const rows = await prisma.department.findMany({
+    where: { organizationId: ctx.user.organizationId, archivedAt: null },
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    select: { id: true, name: true, head: { select: { id: true, name: true } } },
+  });
+  return rows.map((d) => ({ id: d.id, name: d.name, head: person(d.head) }));
 }
 
 export async function me(ctx: ApiContext): Promise<MeOut> {

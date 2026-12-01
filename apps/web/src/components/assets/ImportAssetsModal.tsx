@@ -92,7 +92,7 @@ export function ImportAssetsModal({
         </label>
 
         <Note>
-          Each item gets its own tag from its category — a lens becomes EL/LEN/001 — and the
+          Each item gets its own tag from its category (a lens becomes EL/LEN/001), and the
           category also sets how long it is written off over, unless the file gives its own
           write-off months. A name or email under Held by hands the item to that person.
           Only name and category are needed; a blank price is saved as 0 and a blank purchase

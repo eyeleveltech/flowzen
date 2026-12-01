@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { API_KEY_RULE } from '../services/alertRules.js';
 import { IDEMPOTENCY_HOURS } from '../middleware/apiKey.js';
+import { cleanUpWebhookDeliveries } from '../services/webhooks.js';
 
 /** How long an API key's call log is kept (API Plan 1, decision 6). Settings → API says so. */
 export const API_LOG_KEEP_DAYS = 30;
@@ -27,7 +28,7 @@ export async function cleanUpApi(now = new Date()) {
   const bellsBefore = new Date(now.getTime() - API_KEY_BELL_DAYS * 86_400_000);
   const deadBefore = new Date(now.getTime() - OAUTH_DEAD_KEEP_DAYS * 86_400_000);
   const clientsBefore = new Date(now.getTime() - OAUTH_UNUSED_CLIENT_DAYS * 86_400_000);
-  const [logs, retries, bells, codes, tokens, clients] = await Promise.all([
+  const [logs, retries, bells, codes, tokens, clients, deliveries] = await Promise.all([
     prisma.apiRequestLog.deleteMany({ where: { at: { lt: logsBefore } } }),
     prisma.apiIdempotency.deleteMany({ where: { createdAt: { lt: retriesBefore } } }),
     prisma.alert.updateMany({
@@ -37,13 +38,15 @@ export async function cleanUpApi(now = new Date()) {
     prisma.oAuthCode.deleteMany({ where: { expiresAt: { lt: deadBefore } } }),
     prisma.oAuthToken.deleteMany({ where: { OR: [{ expiresAt: { lt: deadBefore } }, { revokedAt: { lt: deadBefore } }] } }),
     prisma.oAuthClient.deleteMany({ where: { createdAt: { lt: clientsBefore }, grants: { none: {} } } }),
+    // Webhook delivery logs, after 30 days (API Plan 3).
+    cleanUpWebhookDeliveries(now),
   ]);
-  if (logs.count || retries.count || codes.count || tokens.count || clients.count) {
+  if (logs.count || retries.count || codes.count || tokens.count || clients.count || deliveries) {
     logger.info(
-      `API clean-up: ${logs.count} call log rows, ${retries.count} idempotency keys, ${codes.count} sign-in codes, ${tokens.count} tokens, ${clients.count} unused clients removed`,
+      `API clean-up: ${logs.count} call log rows, ${retries.count} idempotency keys, ${codes.count} sign-in codes, ${tokens.count} tokens, ${clients.count} unused clients, ${deliveries} webhook deliveries removed`,
     );
   }
-  return { logs: logs.count, retries: retries.count, bells: bells.count, codes: codes.count, tokens: tokens.count, clients: clients.count };
+  return { logs: logs.count, retries: retries.count, bells: bells.count, codes: codes.count, tokens: tokens.count, clients: clients.count, deliveries };
 }
 
 /** Once at start, then once a day. Nothing in tests. */

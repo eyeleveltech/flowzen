@@ -19,7 +19,8 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ClipboardCheck, Package, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { api, ApiError, type AssetReportBody, type AssetRequestRow, type MyKitItem } from '@/lib/api-v2';
+import { api, ApiError, type AssetReportBody, type AssetRequestRow, type MyKitItem, type MyKitSmallItem } from '@/lib/api-v2';
+import { QtyModal } from '@/components/assets/SmallItems';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
@@ -47,7 +48,9 @@ export const PROBLEM_LABEL = { DAMAGED: 'Damaged', NOT_WORKING: 'Not working' } 
 /** What a request is about, in words. */
 export const requestSubject = (r: AssetRequestRow) => (r.asset ? `${r.asset.tag} — ${r.asset.name}` : (r.name ?? 'Kit'));
 
-type Mode = { kind: AssetReportBody['kind']; item?: MyKitItem };
+/** The item is any register asset they hold — My kit's row, or the asset page's. */
+export type ReportMode = { kind: AssetReportBody['kind']; item?: Pick<MyKitItem, 'id' | 'tag' | 'name'> };
+type Mode = ReportMode;
 
 const MODE_TITLE: Record<AssetReportBody['kind'], string> = {
   NEW_KIT: 'Add kit I have',
@@ -60,6 +63,7 @@ export function MyKit() {
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode | null>(null);
   const [ticking, setTicking] = useState<string | null>(null);
+  const [puttingBack, setPuttingBack] = useState<MyKitSmallItem | null>(null);
   const { data, isPending, error, refetch } = useQuery({ queryKey: ['assets', 'mine'], queryFn: () => api.assets.mine() });
 
   const reload = () => {
@@ -100,6 +104,7 @@ export function MyKit() {
   }
 
   const { held, check, requests } = data;
+  const smallItems = data.smallItems ?? [];
   const open = requests.filter((r) => r.status === 'OPEN').length;
 
   return (
@@ -117,7 +122,7 @@ export function MyKit() {
         {check.open && check.pending > 0 && (
           <div className="mb-3">
             <Note tone="warn">
-              <span className="font-medium">Stock check:</span> tick each item below — still with you, or not.{' '}
+              <span className="font-medium">Stock check:</span> tick each item below as still with you, or not.{' '}
               {check.pending} {check.pending === 1 ? 'item' : 'items'} left.
             </Note>
           </div>
@@ -151,7 +156,7 @@ export function MyKit() {
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {item.openRequests.map((k) => (
                         <Badge key={k} tone="warn">
-                          {REQUEST_KIND_LABEL[k]} — waiting
+                          {REQUEST_KIND_LABEL[k]}: waiting
                         </Badge>
                       ))}
                     </div>
@@ -183,6 +188,47 @@ export function MyKit() {
           </ul>
         )}
       </section>
+
+      {/* Small items they took and have not put back (small items and scan plan). */}
+      {smallItems.length > 0 && (
+        <section aria-labelledby="kit-small">
+          <h2 id="kit-small" className="mb-3 text-base font-semibold text-primary">
+            Small items I have
+          </h2>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="kit-small">
+            {smallItems.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <Link href={`/assets/small/${s.id}`} className="min-w-0">
+                  <p className="text-sm font-medium text-body">
+                    {s.qty} × {s.name}
+                  </p>
+                  {s.location && <p className="mt-0.5 text-xs text-secondary">Kept in {s.location}</p>}
+                </Link>
+                <Button size="sm" onClick={() => setPuttingBack(s)}>
+                  I put back
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {puttingBack && (
+        <QtyModal
+          title={`I put back · ${puttingBack.name}`}
+          label="How many?"
+          saveLabel="Put back"
+          max={Math.min(50, puttingBack.qty)}
+          initial={String(Math.min(50, puttingBack.qty))}
+          onClose={() => setPuttingBack(null)}
+          onSave={async (qty, note) => {
+            await api.assets.small.putBack(puttingBack.id, qty, note);
+            toast.success(`Put back ${qty}`);
+            setPuttingBack(null);
+            reload();
+          }}
+        />
+      )}
 
       <section aria-labelledby="kit-requests">
         <h2 id="kit-requests" className="mb-3 text-base font-semibold text-primary">
@@ -234,7 +280,7 @@ export function MyKit() {
   );
 }
 
-function ReportModal({
+export function ReportModal({
   mode,
   limits,
   onClose,

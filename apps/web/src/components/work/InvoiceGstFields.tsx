@@ -128,7 +128,7 @@ export function InvoiceGstFields({
               gst.edited
                 ? `${gst.rateLabel} would be ${exact(gst.atRate)}.`
                 : kind === 'payment'
-                  ? `${gst.rateLabel} of the amount — the invoice's own share. Change it if it differs.`
+                  ? `${gst.rateLabel} of the amount: the invoice's own share. Change it if it differs.`
                   : `${gst.rateLabel} of the amount. Change it to match Tally if it differs.`
             }
           />

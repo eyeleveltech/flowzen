@@ -63,6 +63,13 @@ export const PUSH_TURN_ON_AGAIN_RULE = 'PUSH_TURN_ON_AGAIN';
 export const ASSET_REQUESTS_RULE = 'ASSET_REQUESTS_OPEN';
 export const ASSET_REPLY_RULE = 'ASSET_REQUEST_ANSWERED';
 
+/**
+ * A webhook that paused itself after 20 failed sends in a row (API Plan 3,
+ * Part D). Raised by services/webhooks.ts for the Management person who made
+ * it, outside the scanner.
+ */
+export const WEBHOOK_PAUSED_RULE = 'WEBHOOK_PAUSED';
+
 export const EXTERNAL_RULES = [
   ...EVENT_RULES,
   REVIEW_RULE,
@@ -74,4 +81,5 @@ export const EXTERNAL_RULES = [
   PUSH_TURN_ON_AGAIN_RULE,
   ASSET_REQUESTS_RULE,
   ASSET_REPLY_RULE,
+  WEBHOOK_PAUSED_RULE,
 ];

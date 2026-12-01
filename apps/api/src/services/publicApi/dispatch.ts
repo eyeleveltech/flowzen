@@ -25,7 +25,7 @@ export type Dispatched = { status: number; body: any };
 export function dispatch(
   router: Router,
   req: AuthRequest,
-  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown },
+  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown; query?: Record<string, string> },
 ): Promise<Dispatched> {
   return new Promise((resolve, reject) => {
     const inner = Object.create(req) as AuthRequest & { [API_DISPATCH]?: boolean };
@@ -34,7 +34,8 @@ export function dispatch(
     inner.originalUrl = call.url;
     inner.baseUrl = '';
     inner.params = {};
-    inner.query = {};
+    // Express 4 parses the query once, at the app; a dispatched read hands its own.
+    inner.query = call.query ?? {};
     inner.body = call.body ?? {};
     inner.user = req.user;
     inner[API_DISPATCH] = true;
@@ -116,7 +117,17 @@ export function dispatch(
     router(inner as never, res as never, (err?: unknown) => {
       if (settled) return;
       settled = true;
-      if (err) reject(err);
+      // The app's own error handler (index.ts): an error carrying a status
+      // under 500 is a refusal with its sentence ("That department isn't one
+      // the people on this task work in"), not a crash. Answered the same way
+      // here, so a write through a key is refused exactly as in the app.
+      const e = err as { status?: unknown; message?: unknown; code?: unknown } | undefined;
+      if (e && typeof e.status === 'number' && e.status >= 400 && e.status < 500) {
+        resolve({
+          status: e.status,
+          body: { success: false, error: typeof e.message === 'string' ? e.message : 'The request was refused.', ...(typeof e.code === 'string' ? { code: e.code } : {}) },
+        });
+      } else if (err) reject(err);
       else resolve({ status: 404, body: { success: false, error: 'Not found' } });
     });
   });
@@ -160,7 +171,7 @@ export function refusalFrom(out: Dispatched): ApiError {
 export async function dispatchOk(
   router: Router,
   req: AuthRequest,
-  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown },
+  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown; query?: Record<string, string> },
 ): Promise<any> {
   const out = await dispatch(router, req, call);
   if (out.status >= 400) throw refusalFrom(out);

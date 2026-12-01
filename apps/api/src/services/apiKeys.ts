@@ -140,15 +140,54 @@ export const API_SCOPES = [
     description: 'Invoices, proformas, payments and what is owed. Amounts only for people who may see figures.',
     needs: ['money.status'],
   },
+  // API Plan 3. New powers are new boxes, so a key made before them never
+  // gains them silently; `added` lets the key list say "New boxes available".
+  {
+    key: 'health:write',
+    group: 'Work',
+    label: 'Set client health',
+    description: 'Mark a retainer client’s month Green, Amber or Red, with a short note. A Red month raises the same alert as in the app.',
+    needs: ['work.all'],
+    added: '2026-12-02',
+  },
+  {
+    key: 'assets:read',
+    group: 'Assets',
+    label: 'Read assets and small items',
+    description: 'The equipment register, who holds what, your own kit, and small items with their counts. Prices only for people who may see figures.',
+    needs: ['work.own'],
+    added: '2026-12-02',
+  },
+  {
+    key: 'assets:write',
+    group: 'Assets',
+    label: 'Take, return and manage kit',
+    description:
+      'Take and put back small items; report a problem with, or hand back, kit you hold. For asset managers: check out, check in, assign and hand on kit, and add or record small items. Never create, retire or delete.',
+    needs: ['work.own'],
+    added: '2026-12-02',
+  },
 ] as const satisfies readonly {
   key: string;
   group: string;
   label: string;
   description: string;
   needs: readonly PermissionKey[];
+  /** When the box first existed (YYYY-MM-DD). Keys made before it never have it ticked for them. */
+  added?: string;
 }[];
 
 export type ApiScope = (typeof API_SCOPES)[number]['key'];
+
+/** A box as the key and connector screens show it, with the day it first existed when it is a later one. */
+export const scopeInfo = () =>
+  API_SCOPES.map((s) => ({
+    key: s.key,
+    group: s.group,
+    label: s.label,
+    description: s.description,
+    added: 'added' in s ? s.added : null,
+  }));
 
 export const SCOPE_KEYS = API_SCOPES.map((s) => s.key) as [ApiScope, ...ApiScope[]];
 

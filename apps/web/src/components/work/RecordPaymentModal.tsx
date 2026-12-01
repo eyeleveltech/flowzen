@@ -109,7 +109,7 @@ export function RecordPaymentModal({
             onChange={setReceivedAt}
             type="date"
             required
-            hint="The day the money reached you — change it if that was not today."
+            hint="The day the money reached you. Change it if that was not today."
           />
           {error && <ErrorNote>{error}</ErrorNote>}
         </ModalBody>

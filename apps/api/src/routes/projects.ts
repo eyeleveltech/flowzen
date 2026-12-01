@@ -436,7 +436,7 @@ projectsRouter.get('/:id', requirePermission('work.all'), async (req: AuthReques
 const milestoneInputSchema = z.object({
   label: z.string().min(1, 'Every milestone needs a name.'),
   percent: z.number().positive('Every milestone needs a share of the quote above 0%.'),
-  amount: z.number().positive('Every milestone needs an amount above ₹0 — set the quoted value first.'),
+  amount: z.number().positive('Every milestone needs an amount above ₹0. Set the quoted value first.'),
 });
 
 /*
@@ -462,7 +462,7 @@ const projectCreateSchema = z.object({
    * the value is revenue, and GST charged to a client is collected for the
    * government. Null is "not said", which is not the same as 0%.
    */
-  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
   /** Work done to win somebody, with nothing to invoice at the end of it. */
   isSample: z.boolean().optional().default(false),
   /*
@@ -557,7 +557,7 @@ projectsRouter.post('/', requirePermission('company.write'), async (req: AuthReq
     if (company.status === CompanyStatus.PROSPECT && !isSample) {
       res.status(400).json({
         success: false,
-        error: `${company.name} is still a prospect. Win a proposal for them first — that is what turns a prospect into a client. Sample work can be recorded for them now.`,
+        error: `${company.name} is still a prospect. Win a proposal for them first: that is what turns a prospect into a client. Sample work can be recorded for them now.`,
       });
       return;
     }
@@ -665,7 +665,7 @@ const projectEditSchema = z.object({
    * the value is revenue, and GST charged to a client is collected for the
    * government. Null is "not said", which is not the same as 0%.
    */
-  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
   startDate: z.string().min(1).optional(),
   endDate: z.string().min(1).optional(),
   ownerId: z.string().min(1).optional(),
@@ -902,8 +902,8 @@ projectsRouter.delete('/:id', requirePermission('setup.admin'), async (req: Auth
         success: false,
         error:
           project.invoices.length === 1
-            ? `Invoice ${first.number} was raised against this project. Cancel it first — it is a document the client has.`
-            : `${project.invoices.length} invoices were raised against this project. Cancel them first — they are documents the client has.`,
+            ? `Invoice ${first.number} was raised against this project. Cancel it first, because it is a document the client has.`
+            : `${project.invoices.length} invoices were raised against this project. Cancel them first, because they are documents the client has.`,
       });
       return;
     }
@@ -1108,7 +1108,7 @@ projectsRouter.patch('/:id/milestones/:milestoneId', requirePermission('work.all
           success: false,
           error:
             'A proforma has been raised against this milestone, so it cannot go back to Pending. ' +
-            'Cancel the proforma first — on the client, under Invoices & Proformas — and this returns to Pending by itself.',
+            'Cancel the proforma first (on the client, under Invoices & Proformas) and this returns to Pending by itself.',
         });
         return;
       }
@@ -1135,9 +1135,9 @@ projectsRouter.patch('/:id/milestones/:milestoneId', requirePermission('work.all
      */
     const DERIVED_FORWARD: Partial<Record<MilestoneStatus, string>> = {
       [MilestoneStatus.PROFORMA_RAISED]:
-        'Raise the proforma — on the client, under Invoices & Proformas — and this moves to Proforma raised by itself.',
+        'Raise the proforma (on the client, under Invoices & Proformas) and this moves to Proforma raised by itself.',
       [MilestoneStatus.INVOICED]:
-        'Enter the invoice against this milestone — its Tally number, amount and date — and this moves to Invoiced by itself.',
+        'Enter the invoice against this milestone (its Tally number, amount and date) and this moves to Invoiced by itself.',
       [MilestoneStatus.PAID]:
         'Record the payment against that invoice and this moves to Paid by itself, once the invoice is fully settled.',
     };
@@ -1153,7 +1153,7 @@ projectsRouter.patch('/:id/milestones/:milestoneId', requirePermission('work.all
     // proforma has been raised against it — same "immutable once it enters
     // the real billing flow" rule ProposalVersion follows once sent.
     if ((label !== undefined || percent !== undefined || amount !== undefined) && existing.status !== MilestoneStatus.PENDING) {
-      res.status(400).json({ success: false, error: 'This milestone already has billing against it — only Pending milestones can be edited.' });
+      res.status(400).json({ success: false, error: 'This milestone already has billing against it. Only Pending milestones can be edited.' });
       return;
     }
 
@@ -1213,7 +1213,7 @@ projectsRouter.delete('/:id/milestones/:milestoneId', requirePermission('work.al
       return;
     }
     if (existing.status !== MilestoneStatus.PENDING || existing._count.proformas > 0 || existing._count.invoices > 0) {
-      res.status(400).json({ success: false, error: 'This milestone has a live proforma against it. Cancel the proforma first — on the client, under Invoices & Proformas — and this can be removed.' });
+      res.status(400).json({ success: false, error: 'This milestone has a live proforma against it. Cancel the proforma first (on the client, under Invoices & Proformas) and this can be removed.' });
       return;
     }
 

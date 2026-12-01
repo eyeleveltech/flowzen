@@ -33,7 +33,7 @@ export async function monthCardRefusal(
   // A card that is not there is somebody else's problem — the callers already
   // 400 on an unknown id, and answering here too would only confuse the message.
   if (!card || card.status !== MonthCardStatus.CLOSED) return null;
-  return `${monthName(card.month)} is closed. ${what} would change a month whose profit has already been reported — reopen the month first if it really needs to change.`;
+  return `${monthName(card.month)} is closed. ${what} would change a month whose profit has already been reported. Reopen the month first if it really needs to change.`;
 }
 
 /** "2026-08" → "August 2026", because a refusal should name the month a person sees. */

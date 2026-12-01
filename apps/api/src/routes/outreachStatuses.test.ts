@@ -118,7 +118,7 @@ describe('the two statuses that carry a next action', () => {
     // A callback with no reason is a lead being parked, not followed up.
     const res = await setStatus({ status: 'FOLLOW_UP', nextActionDate: '2026-09-15', nextStep: 'Call back' });
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/What did they say/);
+    expect(res.body.error).toMatch(/what did they say/i);
   });
 
   it('accepts a follow-up carrying both', async () => {

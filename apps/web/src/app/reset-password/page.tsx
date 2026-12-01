@@ -54,7 +54,7 @@ function ResetPassword() {
           <>
             <h1 className="text-2xl font-semibold text-primary">This link is incomplete</h1>
             <p className="mt-2 text-sm text-secondary">
-              It is missing its token. Ask an admin for a fresh one — they expire after an hour.
+              It is missing its token. Ask an admin for a fresh one. They expire after an hour.
             </p>
           </>
         ) : (

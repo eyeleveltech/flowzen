@@ -124,7 +124,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     title: 'All tasks',
     purpose: 'Every task in the studio in one list. A Head sees the tasks of their own departments.',
     steps: [
-      'Filter by person, client, project, type of work or status. Overdue only shows just the late ones.',
+      'Filter by person, client, project, type of work or status. Overdue only shows the late ones.',
       'Use Group by to sort the list by project, client, person or due date.',
       'Click a task to open it. Click a column heading to sort by it.',
     ],
@@ -198,7 +198,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     steps: [
       'Use the tabs: Retainers, Projects, Sample and Internal.',
       'See which work is late or at risk, then open it to see its tasks.',
-      'Internal holds the studio’s own projects, and General — no project for one-off studio jobs.',
+      'Internal holds the studio’s own projects, and General (no project) holds one-off studio jobs.',
     ],
     readMore: 'stage-tasks',
   },
@@ -216,7 +216,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
   },
   '/money': {
     title: 'Money',
-    purpose: 'Invoices, billing, costs and profit, all in one place. Figures for, at the top, chooses the period the tiles show.',
+    purpose: 'Invoices, billing, costs and profit. Figures for, at the top, chooses the period the tiles show.',
     steps: [
       'Billing lists every retainer month and project milestone waiting for a proforma, an invoice or a payment.',
       'Invoices: press Record payment when money comes in. New invoice records an invoice already raised in Tally.',
@@ -258,8 +258,8 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     purpose: 'The studio’s equipment, such as cameras, lights and laptops, and who has each piece.',
     steps: [
       'My kit: the company kit you hold. Report a problem, hand something back, or add kit you have that isn’t listed yet.',
-      'Search the register by tag, name, make or serial, or use the tabs: Out now, In repair and Retired. Open an item for its Chain of custody.',
-      'To book gear for a shoot, add it to the shoot on the Calendar.',
+      'Search the register, or scan an item’s sticker with your phone camera to open it. To book gear for a shoot, add it to the shoot on the Calendar.',
+      'Small items: SD cards, batteries and cables have a count each, with no sticker per item. Open one and tap I took or I put back.',
     ],
     readMore: 'quick-map',
   },
@@ -270,6 +270,26 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       'See who holds it now, and when it is due back.',
       'Chain of custody shows every holder, and the condition it went out and came back in.',
       'Whoever hands out the kit uses Check out, Check in and Hand on here.',
+    ],
+    readMore: 'quick-map',
+  },
+  '/assets/small/[id]': {
+    title: 'Small item',
+    purpose: 'One kind of small item, such as SD cards: how many are in the cupboard and who has the rest.',
+    steps: [
+      'Tap I took when you take some, and I put back when you return them.',
+      'Things that get used up, like tape, only have I took.',
+      'History shows every change and who made it.',
+    ],
+    readMore: 'quick-map',
+  },
+  '/assets/stickers': {
+    title: 'Print stickers',
+    purpose: 'QR stickers for the items you ticked, on an A4 sticker sheet.',
+    steps: [
+      'Pick the sheet: 24 or 65 per page. Use Start at sticker to finish a half-used sheet.',
+      'Press Print, choose A4, margins None and scale 100%.',
+      'Scanning a sticker with a phone camera opens that item.',
     ],
     readMore: 'quick-map',
   },

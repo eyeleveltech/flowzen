@@ -150,7 +150,7 @@ function getDropAction(fromStage: string, toStage: string): DropAction {
     return {
       type: "INVALID",
       reason:
-        "Reopen a lost deal from its ⋯ menu — it goes back to the stage it was lost from.",
+        "Reopen a lost deal from its ⋯ menu. It goes back to the stage it was lost from.",
     };
   }
   const fromIdx = STAGE_ORDER.indexOf(fromStage);
@@ -159,7 +159,7 @@ function getDropAction(fromStage: string, toStage: string): DropAction {
     return {
       type: "INVALID",
       reason:
-        "Stage only moves forward, from a real record — dragging it back is not one.",
+        "Stage only moves forward, from a real record. Dragging it back is not one.",
     };
   }
   if (toStage === "PROPOSAL_SENT") {
@@ -174,7 +174,7 @@ function getDropAction(fromStage: string, toStage: string): DropAction {
     return {
       type: "INVALID",
       reason:
-        "Nothing sends a proposal back to this stage — it only happens when the proposal is first created.",
+        "Nothing sends a proposal back to this stage. It only happens when the proposal is first created.",
     };
   }
   if (toStage === "IN_NEGOTIATION") return { type: "ADD_VERSION" };
@@ -184,7 +184,7 @@ function getDropAction(fromStage: string, toStage: string): DropAction {
       return {
         type: "INVALID",
         reason:
-          "Verbal yes can only be flagged once a proforma has been issued — drop it on Proforma issued first.",
+          "Verbal yes can only be flagged once a proforma has been issued. Drop it on Proforma issued first.",
       };
     }
     return { type: "VERBAL_YES" };
@@ -352,7 +352,7 @@ export default function PipelinePage() {
     }
     const ok = await confirm({
       title: "Mark this proposal won?",
-      message: `Won on v${card.currentVersionNumber}${showValues ? ` (${formatMoney(card.quotedValue)})` : ""}. ${card.companyName} moves to Client and this proposal locks — no more versions.`,
+      message: `Won on v${card.currentVersionNumber}${showValues ? ` (${formatMoney(card.quotedValue)})` : ""}. ${card.companyName} moves to Client and this proposal locks against new versions.`,
       confirmText: "Mark won",
       variant: "info",
     });
@@ -532,8 +532,8 @@ export default function PipelinePage() {
           Stage follows the record, not an opinion
         </p>
         <p className="text-sm text-secondary">
-          Drag a card and it opens the real step behind that stage — add a
-          version, raise a proforma, flag verbal yes, mark won — instead of just
+          Drag a card and it opens the real step behind that stage (add a
+          version, raise a proforma, flag verbal yes, mark won) instead of
           setting one.{" "}
           <span className="italic text-primary">
             Nobody can make this board look healthier than the business is.
@@ -783,7 +783,7 @@ export default function PipelinePage() {
                                     className={`text-micro font-semibold ${card.stale ? "text-warning-ink" : "text-secondary"}`}
                                     title={
                                       card.stale
-                                        ? `Going stale — no contact in ${card.daysSinceTouch} days`
+                                        ? `Going stale: no contact in ${card.daysSinceTouch} days`
                                         : `${card.daysSinceTouch ?? card.daysInStage} days since the last contact`
                                     }
                                   >
@@ -939,8 +939,8 @@ export default function PipelinePage() {
         </div>
         <div className="px-5 py-3 border-t border-border bg-subtle/30">
           <p className="text-micro text-secondary">
-            Each step counts durable facts — a revision, a proforma, a won
-            outcome — so a later loss never erases how far a deal got.
+            Each step counts durable facts (a revision, a proforma, a won
+            outcome), so a later loss never erases how far a deal got.
           </p>
         </div>
       </div>
@@ -1155,7 +1155,7 @@ function ProbabilityOverrideModal({
       open
       onClose={onClose}
       title="Win probability"
-      description={`${card.companyName} — overrides the stage default just for this deal.`}
+      description={`Overrides the stage default only for this deal with ${card.companyName}.`}
     >
       <form
         onSubmit={(e) => {

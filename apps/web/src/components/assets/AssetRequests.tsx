@@ -78,7 +78,7 @@ export function AssetRequests() {
     setLinking(assetId);
     try {
       await api.assets.acceptRequest(r.id, { linkAssetId: assetId });
-      toast.success(`Linked — it is with ${r.user.name} on the register`);
+      toast.success(`Linked. It is with ${r.user.name} on the register.`);
       reload();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not link it');
@@ -173,10 +173,10 @@ export function AssetRequests() {
                         {r.matches!.map((m) => {
                           const holder = m.asset.currentHolder;
                           const where = !holder
-                            ? `${assetStatusLabel(m.asset.status)} — it will be handed to ${r.user.name}`
+                            ? `${assetStatusLabel(m.asset.status)}. It will be handed to ${r.user.name}`
                             : holder.id === r.userId
                               ? `Already with ${r.user.name}`
-                              : `With ${holder.name} — it will be handed across to ${r.user.name}`;
+                              : `With ${holder.name}. It will be handed across to ${r.user.name}`;
                           return (
                             <li key={m.asset.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                               <span className="min-w-0">

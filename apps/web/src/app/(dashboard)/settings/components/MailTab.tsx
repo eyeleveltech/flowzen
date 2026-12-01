@@ -171,7 +171,7 @@ export function MailTab({
           <p className="text-xs text-secondary">
             {configured
               ? 'Invitations, password resets and quotations go out on their own.'
-              : 'Until a mail server is set up, Flowzen hands you a link to pass on yourself. Nothing is lost either way — only the delivery is manual.'}
+              : 'Until a mail server is set up, Flowzen hands you a link to pass on yourself. Nothing is lost either way. Only the delivery is manual.'}
           </p>
 
           {/*

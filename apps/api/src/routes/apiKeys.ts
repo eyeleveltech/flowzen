@@ -5,7 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { authenticate, requirePermission, sessionOf, type AuthRequest } from '../middleware/auth.js';
 import { API_KEY_RULE } from '../services/alertRules.js';
 import {
-  API_SCOPES,
+  scopeInfo,
   ApiKeysUnavailable,
   EXPIRY_DAYS,
   MAX_ACTIVE_KEYS,
@@ -100,7 +100,7 @@ apiKeysRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunctio
       maxActive: MAX_ACTIVE_KEYS,
       activeCount: views.filter((k) => k.status === 'active').length,
       expiryChoices: Object.keys(EXPIRY_DAYS),
-      scopes: API_SCOPES.map((s) => ({ key: s.key, group: s.group, label: s.label, description: s.description })),
+      scopes: scopeInfo(),
       /** "This key acts as you, Harish." */
       me: { id: req.user!.userId, name: req.user!.name },
       myScopes: scopesFor(req.user!),

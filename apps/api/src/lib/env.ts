@@ -46,7 +46,7 @@ export function requireSecret(name: string): string {
 
   if (!value) {
     throw new Error(
-      `${name} is not set. Add it to .env — the server will not start without it, ` +
+      `${name} is not set. Add it to .env. The server will not start without it, ` +
         `because the alternative is signing sessions with a key that is public.`,
     );
   }

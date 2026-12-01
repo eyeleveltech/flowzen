@@ -37,7 +37,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The two fields, as any form sends them. Left out: unchanged. Null or blank: cleared. */
 export const nextStepFields = {
-  nextStep: z.string().trim().max(300, 'Keep the next step short — a few words').optional().nullable(),
+  nextStep: z.string().trim().max(300, 'Keep the next step short: a few words').optional().nullable(),
   nextStepDate: z
     .string()
     .refine((v) => v === '' || DAY.test(v), 'That next step date is not a real date')
@@ -52,7 +52,7 @@ export const nextStepFields = {
  */
 export const touchSchema = z.object({
   channel: z.enum(TOUCH_CHANNELS, { errorMap: () => ({ message: 'Pick how you were in touch' }) }),
-  note: z.string({ required_error: 'Add a short note — what was said' }).trim().min(1, 'Add a short note — what was said').max(1000),
+  note: z.string({ required_error: 'Add a short note: what was said' }).trim().min(1, 'Add a short note: what was said').max(1000),
   ...nextStepFields,
 });
 

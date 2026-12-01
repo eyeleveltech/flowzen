@@ -483,7 +483,7 @@ export default function LiveWorkPage() {
                         {r.latestHealth && (
                           <span
                             data-latest-health={r.latestHealth.health}
-                            title={`Client health: ${HEALTH[r.latestHealth.health].label} (${r.latestHealth.month})${r.latestHealth.note ? ` — ${r.latestHealth.note}` : ''}`}
+                            title={`Client health: ${HEALTH[r.latestHealth.health].label} (${r.latestHealth.month})${r.latestHealth.note ? `. ${r.latestHealth.note}` : ''}`}
                             aria-label={`Client health ${HEALTH[r.latestHealth.health].label}`}
                             className={`ml-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${HEALTH[r.latestHealth.health].dot}`}
                           />
@@ -681,7 +681,7 @@ export default function LiveWorkPage() {
                 {samples.length === 0 && !loading && (
                   <tr>
                     <td colSpan={6} className="px-5 py-12 text-center text-sm text-secondary">
-                      Nothing given away. A sample reel, a pilot design, a trial piece — record it on the client and
+                      Nothing given away. Record a sample reel, a pilot design or a trial piece on the client and
                       what it costs shows up here.
                     </td>
                   </tr>
@@ -748,7 +748,7 @@ export default function LiveWorkPage() {
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-white px-5 py-4 outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-primary">General — no project</p>
+              <p className="text-sm font-semibold text-primary">General (no project)</p>
               <p className="text-micro text-secondary">One-off studio jobs, like renewing the domain. Opens them on All tasks.</p>
             </div>
             <div className="flex shrink-0 gap-6 text-right">
@@ -809,7 +809,7 @@ export default function LiveWorkPage() {
             {shownInternal.length === 0 ? (
               <p className="px-5 py-12 text-center text-sm text-secondary">
                 {internalProjects.length === 0
-                  ? 'Nothing yet. One-off internal tasks need no project — start one when several jobs belong together.'
+                  ? 'Nothing yet. One-off internal tasks need no project. Start one when several jobs belong together.'
                   : 'No internal projects match those filters.'}
               </p>
             ) : (

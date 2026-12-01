@@ -143,12 +143,12 @@ export function companyWorkOptions(res: {
   return [
     ...res.monthCards.map((m) => ({
       key: `m:${m.id}`,
-      label: `Retainer — ${m.month}`,
+      label: `Retainer · ${m.month}`,
       kind: 'MONTH_CARD' as const,
       monthCardId: m.id,
       month: m.month,
     })),
-    ...res.projects.map((p) => ({ key: `p:${p.id}`, label: `Project — ${p.name}`, kind: 'PROJECT' as const, projectId: p.id })),
+    ...res.projects.map((p) => ({ key: `p:${p.id}`, label: `Project · ${p.name}`, kind: 'PROJECT' as const, projectId: p.id })),
   ];
 }
 

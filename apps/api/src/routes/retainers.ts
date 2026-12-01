@@ -318,7 +318,7 @@ const retainerCreateSchema = z.object({
    * the value is revenue, and GST charged to a client is collected for the
    * government. Null is "not said", which is not the same as 0%.
    */
-  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+  gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
   /** When each month is billed. In advance unless said otherwise. */
   billing: z.nativeEnum(RetainerBilling).optional(),
   startDate: z.string().min(1, 'Start date is required'),
@@ -378,7 +378,7 @@ retainersRouter.post('/', requirePermission('company.write'), async (req: AuthRe
     if (company.status === CompanyStatus.PROSPECT) {
       res.status(400).json({
         success: false,
-        error: `${company.name} is still a prospect. Win a proposal for them first — that is what turns a prospect into a client.`,
+        error: `${company.name} is still a prospect. Win a proposal for them first. That is what turns a prospect into a client.`,
       });
       return;
     }
@@ -1259,7 +1259,7 @@ retainersRouter.post('/roll-month', requirePermission('setup.admin'), async (req
 // has gone.
 
 const stopSchema = z.object({
-  reason: z.string().min(1, 'Say why it is ending — it is the one thing nobody remembers later').max(500),
+  reason: z.string().min(1, 'Say why it is ending. It is the one thing nobody remembers later').max(500),
 });
 
 retainersRouter.post('/:id/stop', requirePermission('company.write'), async (req: AuthRequest, res: Response, next) => {
@@ -1490,7 +1490,7 @@ const retainerEditSchema = z
      * the value is revenue, and GST charged to a client is collected for the
      * government. Null is "not said", which is not the same as 0%.
      */
-    gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage — 100 at most').optional().nullable(),
+    gstPercent: z.number().min(0, 'GST cannot be negative').max(100, 'GST is a percentage, 100 at most').optional().nullable(),
     billing: z.nativeEnum(RetainerBilling).optional(),
     startDate: z.string().min(1).optional(),
     termMonths: z.number().int().positive().nullable().optional(),
@@ -1609,7 +1609,7 @@ retainersRouter.patch('/:id', requirePermission('company.write'), async (req: Au
           success: false,
           error:
             `${worked.map((c) => c.month).join(', ')} ${worked.length === 1 ? 'has' : 'have'} work against ` +
-            `${worked.length === 1 ? 'it' : 'them'} — tasks, costs, a proforma or an invoice — so the start date cannot move past ` +
+            `${worked.length === 1 ? 'it' : 'them'} (tasks, costs, a proforma or an invoice), so the start date cannot move past ` +
             `${worked.length === 1 ? 'that month' : 'those months'}.`,
         });
         return;

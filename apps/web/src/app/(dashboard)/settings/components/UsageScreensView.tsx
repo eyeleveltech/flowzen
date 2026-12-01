@@ -39,7 +39,7 @@ export function UsageScreensView() {
   return (
     <SectionCard
       title="Screens"
-      description="How many people opened each screen in the last 30 days, out of how many can. Counts only — names are under People."
+      description="How many people opened each screen in the last 30 days, out of how many can. Counts only. Names are under People."
       bodyClassName="space-y-5"
     >
       <ScreensBody />

@@ -1074,7 +1074,7 @@ proposalsRouter.post('/:id/lose', requirePermission('pipeline.write'), async (re
 
         res.status(400).json({
           success: false,
-          error: `This deal was won and the work it created is still running — ${todo} first. Losing it now would leave the work live and ${existing.company.name} a client.`,
+          error: `This deal was won and the work it created is still running, so ${todo} first. Losing it now would leave the work live and ${existing.company.name} a client.`,
         });
         return;
       }
@@ -1391,7 +1391,7 @@ proposalsRouter.patch('/:id', requirePermission('pipeline.write'), async (req: A
     if (kindChanged && existing.outcome !== null) {
       res.status(400).json({
         success: false,
-        error: 'This proposal is already closed — retainer or project was settled when it was won or lost.',
+        error: 'This proposal is already closed. The retainer or project was settled when it was won or lost.',
       });
       return;
     }
@@ -1403,7 +1403,7 @@ proposalsRouter.patch('/:id', requirePermission('pipeline.write'), async (req: A
           success: false,
           error:
             existing.outcome === 'WON'
-              ? 'This deal is won — it made its company a client and built work there, so it stays with that company.'
+              ? 'This deal is won. It made its company a client and built work there, so it stays with that company.'
               : 'This deal is closed, so it stays with the company it was lost with.',
         });
         return;
@@ -1684,7 +1684,7 @@ proposalsRouter.delete('/:id', requirePermission('pipeline.write'), async (req: 
     if (proposal.outcome === ProposalOutcome.LOST) {
       res.status(400).json({
         success: false,
-        error: 'This proposal was lost. It stays, because the win rate counts it — hiding it would not make the number truer.',
+        error: 'This proposal was lost. It stays, because the win rate counts it, and hiding it would not make the number truer.',
       });
       return;
     }
@@ -1747,7 +1747,7 @@ proposalsRouter.delete('/:id', requirePermission('pipeline.write'), async (req: 
     if (proforma) {
       res.status(400).json({
         success: false,
-        error: `Proforma ${proforma.number} was raised against this proposal. Cancel that first — it is a document the client has.`,
+        error: `Proforma ${proforma.number} was raised against this proposal. Cancel that first. It is a document the client has.`,
       });
       return;
     }

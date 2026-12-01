@@ -144,7 +144,7 @@ export function QuickView({
           <Line icon={MapPin}>{item.location}</Line>
         )}
         {item.bookedByYou ? (
-          <Line icon={UserRound}>Booked by you — you are not on it</Line>
+          <Line icon={UserRound}>Booked by you. You are not on it</Line>
         ) : (
           item.bookedBy && <Line icon={UserRound}>Booked by {item.bookedBy}</Line>
         )}

@@ -108,7 +108,7 @@ describe('what it belongs to', () => {
     const body = await ask([task({ projectId: 'pr-site', taskType: 'DEVELOPMENT' })]);
     expect(body.choices).toEqual({
       taskType: 'DEVELOPMENT',
-      target: { scope: 'CLIENT', companyId: 'c-acme', name: 'Acme', key: 'pr-site', label: 'Project — Website', workType: 'PROJECT', projectId: 'pr-site' },
+      target: { scope: 'CLIENT', companyId: 'c-acme', name: 'Acme', key: 'pr-site', label: 'Project · Website', workType: 'PROJECT', projectId: 'pr-site' },
     });
   });
 

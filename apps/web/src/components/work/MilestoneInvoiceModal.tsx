@@ -136,7 +136,7 @@ export function MilestoneInvoiceModal({
       open
       onClose={onClose}
       title={invoicing ? 'Record the invoice' : 'Record the payment'}
-      description={`${milestone.label} — ${formatMoney(due)}`}
+      description={`${milestone.label}: ${formatMoney(due)}`}
       size="md"
     >
       <form onSubmit={submit}>
@@ -145,7 +145,7 @@ export function MilestoneInvoiceModal({
 
           <Note>
             {invoicing
-              ? 'Enter the invoice as it was raised in Tally. The milestone moves to Invoiced because this exists — it is not set by hand.'
+              ? 'Enter the invoice as it was raised in Tally. The milestone moves to Invoiced because this exists. It is not set by hand.'
               : `Against invoice ${milestone.invoice?.number ?? '—'}. The milestone moves to Paid once the invoice is fully settled.`}
           </Note>
 
@@ -168,7 +168,7 @@ export function MilestoneInvoiceModal({
               type="number"
               required
               disabled={busy}
-              hint={invoicing ? undefined : 'A part payment is fine — the milestone waits until the invoice is settled.'}
+              hint={invoicing ? undefined : 'A part payment is fine. The milestone waits until the invoice is settled.'}
             />
             <Field
               label={invoicing ? 'Invoice date' : 'Date the client paid'}
@@ -177,7 +177,7 @@ export function MilestoneInvoiceModal({
               type="date"
               required
               disabled={busy}
-              hint={invoicing ? undefined : 'The day the money reached you — change it if that was not today.'}
+              hint={invoicing ? undefined : 'The day the money reached you. Change it if that was not today.'}
             />
           </div>
 

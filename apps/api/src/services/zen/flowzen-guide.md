@@ -74,7 +74,7 @@ Everybody's own list: every task they are on, as lead or helper. Cancelled and d
   3. **Coming up:** the rest of the week and anything due later.
   4. **Done in the last 14 days:** newest first. **"Show older"** at the bottom loads 50 more finished tasks at a time.
 - **Arranging:** a person can drag tasks into their own order within the first three groups. New tasks land at the top.
-- **Group by:** "When" (the groups above, the default) or "Project or retainer" (the work still to do, under the retainer, project or internal project it belongs to, with "Internal — no project" for one-off studio jobs). Groups fold open and shut and show a count. The choice is remembered in that browser. Dragging works in "When" only.
+- **Group by:** "When" (the groups above, the default) or "Project or retainer" (the work still to do, under the retainer, project or internal project it belongs to, with "Internal (no project)" for one-off studio jobs). Groups fold open and shut and show a count. The choice is remembered in that browser. Dragging works in "When" only.
 - **Getting started** (a card at the top, for everyone until it is done or hidden): "Getting started · 3 of 5 done" — check your details (a phone number on Profile), get Flowzen on your phone and turn on notifications (Profile → Flowzen on your phone: an Install app button where the browser offers one; otherwise on Android, Chrome's menu → Install app; on iPhone, Safari's Share → Add to Home Screen, then turn notifications on from there — this step is only on the list when phone notifications are switched on for the studio, so without them it is "of 4"), add your first task (it opens the new-task form), finish a task (set its status to Done), and read How it works. When Google Calendar is set up for the studio, connecting it is an extra, optional step. Each step ticks itself from what the person has actually done. **Hide** removes the card; Profile has "Show the getting-started list again". Management sees each person's "3 of 5" on Settings → Usage.
 - **On each row:** the status dropdown (To do, In progress, On hold, Done, Cancelled — On hold asks what it is waiting on). A finished task is set to Done there; there is no one-tap tick. Change the due date by clicking the date. Clicking the task opens its drawer: details, Edit and Delete.
 - **On a phone:** each task is a card — title, client · type of work, due date — in the same groups; tap the card to open it and change its status there. Arranging by drag is on a computer only.
@@ -147,7 +147,7 @@ A department head's page for their department: their people and everything those
 
 All work (Heads and Management; a Head sees their departments' work).
 
-- **Filters:** search, Person, Department, Client (including "Internal", and "Internal — no project" for internal tasks filed under no project), Project, Type of work (including "Not set"), Status and "Overdue only". Status starts with To do, In progress and On hold ticked; untick any of them (On hold, say) to hide it. An On hold task is never counted or marked as overdue. /all-work?noProject=1 opens on "Internal — no project".
+- **Filters:** search, Person, Department, Client (including "Internal", and "Internal (no project)" for internal tasks filed under no project), Project, Type of work (including "Not set"), Status and "Overdue only". Status starts with To do, In progress and On hold ticked; untick any of them (On hold, say) to hide it. An On hold task is never counted or marked as overdue. /all-work?noProject=1 opens on "Internal (no project)".
 - **Group by:** None (the default), Project or retainer, Client, Person, Department, or Due (Overdue, Today, This week, Later, Earlier). Each group folds open and shut and shows a count; the filters still apply inside. A task with two people is under both in Person and Department. The choice is remembered in that browser. Grouping is of the tasks shown, so past the 500-task limit it says so.
 - **Tiles:** "Open" (To do + In progress), "Overdue", "On hold" and "Nobody on it".
 - **Sorting:** click a column header.
@@ -174,7 +174,7 @@ Companies access (BD, Accounts, Management). Real companies; outreach leads are 
   - **Work:**
     - Retainers ("Add retainer") and projects ("Add project"). Both only for a Client.
     - Sample work ("Add sample").
-    - Follow-ups ("Schedule follow-up", which creates a task for that person, Type of work Business development). Marking a follow-up Done counts as following up: the client's open deals record a touch ("“Follow up — …” marked done" on their history), so a stalled deal is not chased again the next day.
+    - Follow-ups ("Schedule follow-up", which creates a task for that person, Type of work Business development). Marking a follow-up Done counts as following up: the client's open deals record a touch ("“Follow up: …” marked done" on their history), so a stalled deal is not chased again the next day.
   - **Proposals:** "New proposal", and every proposal with its versions.
   - **Invoices & Proformas:** proformas (Edit and Cancel while unpaid; Download; Email) and tax invoices.
   - **Audit Trail:** the history of the company and everything under it.
@@ -267,7 +267,7 @@ All work (Heads and Management). Everything being delivered.
 - **Retainers:** active ones, with this month's tasks done and late, most late first.
 - **Projects:** On track, Over estimate, Behind schedule, Flagged, Delivered, Cancelled.
 - **Internal tab:**
-  - A pinned card first, **"General — no project"**: open and overdue internal tasks filed under no project. Clicking it opens All tasks on "Internal — no project".
+  - A pinned card first, **"General (no project)"**: open and overdue internal tasks filed under no project. Clicking it opens All tasks on "Internal (no project)".
   - Then one row per internal project: name, department, owner, the people with open tasks in it, a progress bar (% done), the target date or "N days left" / "Overdue by N days" (red), and open and overdue counts.
   - Filters: department and status (Active, Done, All). Sort: target date (the default; no date last), progress, or name.
 - **"+ New internal project":** creates studio work with no client and no money: name, owner, department, start date, target date and a description — all but the name optional.
@@ -737,7 +737,7 @@ A retainer month's fee and a project's whole contract value are different kinds 
 The scanner checks hourly and clears an alert once its condition stops. An alert's message and severity are fixed when it is first raised. Each person sees the alerts their permissions open, their own tasks' alerts, and calendar alerts meant for them. A Head sees team alerts only about their own people.
 
 - **Sales** (pipeline access):
-  - **Proposal stalled:** Proposal Sent or In Negotiation with no contact for more than 5 days, counted from the last touch (a logged call or message counts). It is high after 10 days, and creates a "Follow up — {client} proposal" task for the owner.
+  - **Proposal stalled:** Proposal Sent or In Negotiation with no contact for more than 5 days, counted from the last touch (a logged call or message counts). It is high after 10 days, and creates a "Follow up: {client} proposal" task for the owner.
   - **Verbal yes not advanced:** Verbal Yes for more than 3 days with no proforma.
   - **Proforma expired:** unpaid and past its "valid till". Once a day such a proforma is marked Expired (logged on its record); it is never done to one that became an invoice. The alert stays until it is re-raised, cancelled or invoiced. Accounts sees this and "Proforma unpaid" too.
   - **Proforma unpaid:** unpaid more than 7 days after it was raised.

@@ -100,6 +100,9 @@ export const RULE_PERMISSION: Record<string, PermissionKey | readonly Permission
   // Kit people reported, waiting to be confirmed (assets self-service plan):
   // the asset managers' to answer, unlike the register's other alerts.
   ASSET_REQUESTS_OPEN: 'asset.manage',
+  // Small items below their "warn me below" (small items and scan plan): the
+  // people who buy more.
+  SMALL_ITEMS_LOW: 'asset.manage',
 };
 
 /**
@@ -311,6 +314,9 @@ export async function alertClausesFor(user: UserSession): Promise<Prisma.AlertWh
   const myFeedback: Prisma.AlertWhereInput = { rule: 'FEEDBACK_LOOKED_AT', entityType: 'FeedbackReply', entityId: userId };
   // "Turn phone notifications on again" (Notifications Plan 1): to the person whose device it was.
   const myPhone: Prisma.AlertWhereInput = { rule: 'PUSH_TURN_ON_AGAIN', entityType: 'PushDevices', entityId: userId };
+  // A webhook they made paused itself (API Plan 3): theirs, and only while they are Management.
+  const myWebhooks: Prisma.AlertWhereInput[] =
+    user.preset === 'MANAGEMENT' ? [{ rule: 'WEBHOOK_PAUSED', entityType: 'WebhookPaused', entityId: userId }] : [];
   // The kit they hold (assets self-service plan): "check the kit you hold", and their requests answered.
   const myKit: Prisma.AlertWhereInput = {
     rule: { in: ['ASSET_STOCK_CHECK', 'ASSET_REQUEST_ANSWERED'] },
@@ -318,7 +324,7 @@ export async function alertClausesFor(user: UserSession): Promise<Prisma.AlertWh
     entityId: userId,
   };
 
-  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback, myPhone, myKit];
+  return [...(openRules.length > 0 ? [{ rule: { in: openRules } }] : []), ...scoped, ...mine, ...people, ...aboutOthers, myFeedback, myPhone, myKit, ...myWebhooks];
 }
 
 /**
@@ -364,6 +370,8 @@ const SOURCE: Record<string, string> = {
   AssetRequest: 'Assets',
   AssetRequestReply: 'Assets',
   AssetCheck: 'Assets',
+  StockItems: 'Assets',
+  WebhookPaused: 'Settings',
 };
 
 /** Where a row opens: utils/recordLink, shared with the calendar. */
@@ -385,7 +393,7 @@ const linkFor = (
   // A proposal waiting for review opens on its own page, where Finalise is.
   if (rule === 'PROPOSAL_REVIEW_REQUESTED') return `/quotations/${entityId}`;
   // API keys live in Settings → API, which is setup.admin's like the rule.
-  if (rule === 'API_KEY_CHANGED') return '/settings?tab=api';
+  if (rule === 'API_KEY_CHANGED' || rule === 'WEBHOOK_PAUSED') return '/settings?tab=api';
   // A platform opens on Money → Subscriptions, which only Management reach — like the rule.
   if (entityType === 'SubscriptionPlatform') return `/subscriptions?platform=${entityId}`;
   // The logins bells open the Log, filtered to the person they are about.
@@ -399,6 +407,7 @@ const linkFor = (
   if (rule === 'PUSH_TURN_ON_AGAIN') return '/profile#phone-notifications';
   // Kit requests open on the Assets tabs: the managers' list, or the person's own kit.
   if (rule === 'ASSET_REQUESTS_OPEN') return '/assets?tab=requests';
+  if (rule === 'SMALL_ITEMS_LOW') return '/assets?tab=small';
   if (rule === 'ASSET_STOCK_CHECK' || rule === 'ASSET_REQUEST_ANSWERED') return '/assets?tab=mine';
   return linkForUser(entityType, entityId, user);
 };

@@ -17,7 +17,7 @@ import { currentKeyTag } from './push.js';
  * notifications on again — closed when they do.
  */
 
-const MESSAGE = 'Turn phone notifications on again — Profile → Phone notifications.';
+const MESSAGE = 'Turn phone notifications on again: Profile → Phone notifications.';
 
 /** One open bell per person, however many of their devices went. */
 export async function askToTurnOnAgain(organizationId: string, userId: string): Promise<void> {

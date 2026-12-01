@@ -149,6 +149,7 @@ describe('the Team tile "Waiting on Clients"', () => {
       preset: 'EMPLOYEE',
       monthlyCost: 0,
       permissions: [],
+      extraDepartments: [],
       taskAssignments: tasks,
     });
     (prisma.user.findMany as any).mockResolvedValue([

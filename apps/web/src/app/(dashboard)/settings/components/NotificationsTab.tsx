@@ -65,7 +65,7 @@ export function NotificationsTab() {
           )}
           {h.keys.ok && !h.switchedOn && (
             <p className="mt-2 text-sm text-secondary">
-              Switched off for the studio —{' '}
+              Switched off for the studio.{' '}
               <Link href="/settings?tab=integrations" className="font-medium text-primary hover:underline">
                 Integrations
               </Link>{' '}

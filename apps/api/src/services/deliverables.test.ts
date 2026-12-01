@@ -134,7 +134,7 @@ describe('client health', () => {
     ]);
     const red = await clientHealthAlerts('org-1', '2026-10-20');
     expect(red).toEqual([
-      expect.objectContaining({ rule: 'CLIENT_HEALTH_RED', severity: 'HIGH', entityType: 'Retainer', entityId: 'ret-acme', message: 'Acme: client health is Red for October 2026 — Unhappy with reel turnaround' }),
+      expect.objectContaining({ rule: 'CLIENT_HEALTH_RED', severity: 'HIGH', entityType: 'Retainer', entityId: 'ret-acme', message: 'Acme: client health is Red for October 2026. Unhappy with reel turnaround' }),
     ]);
     // The latest judged month decides: November Green after October Red — nothing.
     p.monthCard.findMany.mockResolvedValueOnce([

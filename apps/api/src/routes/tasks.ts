@@ -708,7 +708,7 @@ async function taskTargetsFor(orgId: string) {
         if (r.projects.length === 0) {
           jobs.push({
             key: card.id,
-            label: `Retainer — ${card.month}`,
+            label: `Retainer · ${card.month}`,
             workType: 'RETAINER',
             monthCardId: card.id,
             month: card.month,
@@ -719,7 +719,7 @@ async function taskTargetsFor(orgId: string) {
         for (const rp of r.projects) {
           jobs.push({
             key: rp.id,
-            label: `Retainer — ${rp.name}`,
+            label: `Retainer · ${rp.name}`,
             workType: 'RETAINER',
             monthCardId: card.id,
             retainerProjectId: rp.id,
@@ -731,7 +731,7 @@ async function taskTargetsFor(orgId: string) {
       for (const pr of c.projects) {
         jobs.push({
           key: pr.id,
-          label: pr.isSample ? `Sample — ${pr.name}` : `Project — ${pr.name}`,
+          label: pr.isSample ? `Sample · ${pr.name}` : `Project · ${pr.name}`,
           workType: 'PROJECT',
           projectId: pr.id,
         });
@@ -1558,7 +1558,7 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
       if (workType !== TaskWorkType.INTERNAL) {
         res.status(400).json({
           success: false,
-          error: 'Only an internal task names the client it is about — work on a retainer or a project already knows.',
+          error: 'Only an internal task names the client it is about. Work on a retainer or a project already knows.',
         });
         return;
       }
@@ -1835,7 +1835,7 @@ tasksRouter.patch('/:id', requirePermission('work.own'), async (req: AuthRequest
       if (existing.workType !== TaskWorkType.INTERNAL) {
         res.status(400).json({
           success: false,
-          error: 'Client work says its client through its project or month — only an internal task takes one here.',
+          error: 'Client work says its client through its project or month. Only an internal task takes one here.',
         });
         return;
       }
@@ -2461,7 +2461,7 @@ tasksRouter.post('/:id/resume', requirePermission('work.own'), async (req: AuthR
       const now = task.status === TaskStatus.DONE ? 'done' : task.status === TaskStatus.CANCELLED ? 'cancelled' : null;
       res.status(409).json({
         success: false,
-        error: now ? `This task is ${now} — it isn't on hold any more. Refresh to see it as it is now.` : "This task isn't on hold.",
+        error: now ? `This task is ${now}. It isn't on hold any more. Refresh to see it as it is now.` : "This task isn't on hold.",
       });
       return;
     }

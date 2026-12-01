@@ -165,7 +165,7 @@ function PersonCard({
         ) : (
           // Nothing marked: one quiet line, not an empty box on every card.
           <p className="px-3 text-micro text-secondary">
-            <span className="font-semibold uppercase tracking-[0.08em]">Working on now</span> — nothing marked yet
+            <span className="font-semibold uppercase tracking-[0.08em]">Working on now</span>: nothing marked yet
           </p>
         )}
         <div className="px-3">
@@ -216,7 +216,7 @@ function PersonCard({
                 <span key={g.id} className={g.overdue ? 'font-medium text-danger' : undefined}>
                   {i > 0 && ' · '}
                   {g.tag} {g.name}
-                  {g.overdue ? ` — ${g.daysOverdue}d late back` : ''}
+                  {g.overdue ? `, ${g.daysOverdue}d late back` : ''}
                 </span>
               ))}
             </span>

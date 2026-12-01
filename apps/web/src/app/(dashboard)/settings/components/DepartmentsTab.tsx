@@ -409,7 +409,7 @@ export function DepartmentsTab({ canEdit }: { canEdit: boolean }) {
         title="Departments"
         description={
           canEdit
-            ? 'Everybody is in one department. Rename, reorder, set a head, move people, merge or archive — every screen follows.'
+            ? 'Everybody is in one department. Rename, reorder, set a head, move people, merge or archive, and every screen follows.'
             : 'Everybody is in one department. Only an admin can change them.'
         }
         aside={

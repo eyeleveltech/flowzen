@@ -121,9 +121,9 @@ export function EditAllocationsModal({
     for (const j of company.jobs) {
       if (j.workType === 'RETAINER' && j.monthCardId && !seen.has(j.monthCardId)) {
         seen.add(j.monthCardId);
-        options.push({ key: `m:${j.monthCardId}`, label: `${company.name} — Retainer ${month}`, workType: 'MONTH_CARD', monthCardId: j.monthCardId });
+        options.push({ key: `m:${j.monthCardId}`, label: `${company.name} · Retainer ${month}`, workType: 'MONTH_CARD', monthCardId: j.monthCardId });
       } else if (j.workType === 'PROJECT' && j.projectId) {
-        options.push({ key: `p:${j.projectId}`, label: `${company.name} — ${j.label.replace(/^(Project|Sample) — /, '')}`, workType: 'PROJECT', projectId: j.projectId });
+        options.push({ key: `p:${j.projectId}`, label: `${company.name} · ${j.label.replace(/^(Project|Sample)(?: — |: | · )/, '')}`, workType: 'PROJECT', projectId: j.projectId });
       }
     }
     return options;
@@ -149,7 +149,7 @@ export function EditAllocationsModal({
           if (r.status !== 'ACTIVE') continue;
           for (const mc of r.monthCards ?? []) {
             if (mc.month !== month) continue;
-            options.push({ key: `m:${mc.id}`, label: `${company.name} — Retainer ${mc.month}`, workType: 'MONTH_CARD', monthCardId: mc.id });
+            options.push({ key: `m:${mc.id}`, label: `${company.name} · Retainer ${mc.month}`, workType: 'MONTH_CARD', monthCardId: mc.id });
           }
         }
         for (const p of company.projects ?? []) {
@@ -221,7 +221,7 @@ export function EditAllocationsModal({
   };
 
   return (
-    <Modal open onClose={onClose} title={`Time split — ${member.name}`} description={new Date(month + '-01').toLocaleString('en-IN', { month: 'long', year: 'numeric' })}>
+    <Modal open onClose={onClose} title={`Time split · ${member.name}`} description={new Date(month + '-01').toLocaleString('en-IN', { month: 'long', year: 'numeric' })}>
       <ModalBody className="space-y-3">
         {rows.length === 0 && !adding && (
           <p className="text-sm text-secondary">No work items yet. Add one below.</p>
@@ -279,7 +279,7 @@ export function EditAllocationsModal({
         )}
 
         <p className={`text-sm font-medium ${total === 100 ? 'text-secondary' : 'text-warning-ink'}`}>
-          {total}% allocated {total !== 100 ? '— usually adds up to 100%' : ''}
+          {total}% allocated {total !== 100 ? '(usually adds up to 100%)' : ''}
         </p>
 
         {error && <ErrorNote>{error}</ErrorNote>}

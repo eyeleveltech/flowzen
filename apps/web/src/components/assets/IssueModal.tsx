@@ -30,7 +30,7 @@ const COPY: Record<IssueMode, { title: string; verb: string; hint: string }> = {
   ASSIGN: {
     title: 'Assign it to somebody',
     verb: 'Assign',
-    hint: 'Long-term custody. No due date — this records who is responsible for it, not a loan.',
+    hint: 'Long-term custody. No due date: this records who is responsible for it, not a loan.',
   },
   CHECKOUT: {
     title: 'Check it out for a shoot',

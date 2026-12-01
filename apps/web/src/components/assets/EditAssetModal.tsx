@@ -107,7 +107,7 @@ export function EditAssetModal({
   };
 
   return (
-    <Modal open onClose={onClose} title={`Edit ${asset.tag}`} description="The tag stays as it is — it is on the sticker." size="lg">
+    <Modal open onClose={onClose} title={`Edit ${asset.tag}`} description="The tag stays as it is. It is on the sticker." size="lg">
       <form onSubmit={submit} className="flex h-full flex-col">
         <ScrollingModalBody>
           {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}

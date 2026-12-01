@@ -89,7 +89,7 @@ export const apiAuth = ({ connectors }: { connectors: boolean }) =>
         refuse(
           401,
           'key_in_url',
-          'API keys are never accepted in the address. Send it as the header "Authorization: Bearer <key>" — and treat a key that has been put in a URL as exposed: revoke it and make a new one.',
+          'API keys are never accepted in the address. Send it as the header "Authorization: Bearer <key>". Treat a key that has been put in a URL as exposed: revoke it and make a new one.',
         );
         return;
       }

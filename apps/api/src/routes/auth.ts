@@ -492,7 +492,7 @@ authRouter.post('/forgot-password', authLimiter, async (req, res: Response, next
         subject: 'Set a new Flowzen password',
         html: `
           <p>Hello ${escapeForMail(user.name)},</p>
-          <p>Somebody asked to reset the password for this Flowzen account. If that was you, use the link below — it works once and expires in ${FORGOT_VALID_MINUTES} minutes.</p>
+          <p>Somebody asked to reset the password for this Flowzen account. If that was you, use the link below. It works once and expires in ${FORGOT_VALID_MINUTES} minutes.</p>
           <p><a href="${escapeHtml(link)}">Set a new password</a></p>
           <p>If it was not you, nothing has changed and you can ignore this. Your current password still works.</p>
         `,

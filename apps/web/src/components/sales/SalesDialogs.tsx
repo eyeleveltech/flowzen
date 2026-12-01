@@ -65,7 +65,7 @@ export function LogTouchModal({ target, onClose, onDone }: { target: SalesTarget
   };
 
   return (
-    <Modal open onClose={onClose} title="Log touch" description={`${target.name} — what was said, and what happens next.`}>
+    <Modal open onClose={onClose} title="Log touch" description={`${target.name}: what was said, and what happens next.`}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -123,7 +123,7 @@ export function NextStepModal({ target, onClose, onDone }: { target: SalesTarget
   };
 
   return (
-    <Modal open onClose={onClose} title="Next step" description={`${target.name} — what happens next, and by when.`}>
+    <Modal open onClose={onClose} title="Next step" description={`${target.name}: what happens next, and by when.`}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -132,7 +132,7 @@ export function NextStepModal({ target, onClose, onDone }: { target: SalesTarget
       >
         <ModalBody className="space-y-4">
           {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
-          <NextStepFields value={step} onChange={setStep} disabled={busy} required hint="Setting it is not contact — to record a call or a message, use Log touch." />
+          <NextStepFields value={step} onChange={setStep} disabled={busy} required hint="Setting it is not contact. To record a call or a message, use Log touch." />
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
@@ -197,7 +197,7 @@ export function LastContactModal({
       open
       onClose={onClose}
       title="Set last contact date"
-      description={`${label} — when you were last really in touch. "Going stale" counts from this date.`}
+      description={`${label}: when you were last really in touch. "Going stale" counts from this date.`}
     >
       <form
         onSubmit={(e) => {
@@ -216,7 +216,7 @@ export function LastContactModal({
             onChange={setDate}
             disabled={busy}
             error={future ? "Can't be in the future" : undefined}
-            hint="For correcting the record — imported names carry the import date. To record a new call or message, use Log touch."
+            hint="For correcting the record: imported names carry the import date. To record a new call or message, use Log touch."
           />
         </ModalBody>
         <ModalFooter>

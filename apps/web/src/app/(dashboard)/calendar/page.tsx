@@ -622,7 +622,7 @@ function CalendarScreen() {
         {/* Only ever shown to the person whose own Google connection stopped working. */}
         {data?.googleNeedsReconnect && (
           <p role="status" className="mb-3 rounded-card border border-warning/30 bg-warning-tint px-3 py-2 text-xs text-warning-ink">
-            Your Google Calendar isn&apos;t syncing — Google stopped accepting Flowzen&apos;s access.{' '}
+            Your Google Calendar isn&apos;t syncing. Google stopped accepting Flowzen&apos;s access.{' '}
             <Link href="/profile" className="font-semibold underline underline-offset-2">
               Reconnect in Profile
             </Link>
@@ -775,7 +775,7 @@ function CalendarScreen() {
             {pendingMove?.clashes.map((c, i) => (
               <li key={i} className="flex gap-2">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{c.kind === 'person' ? c.message : `${c.subject} — ${c.message}`}</span>
+                <span>{c.kind === 'person' ? c.message : `${c.subject}: ${c.message}`}</span>
               </li>
             ))}
           </ul>

@@ -231,7 +231,7 @@ retainerHealthRouter.post(
       const parsed = z
         .object({
           delta: z.number().int().min(-999).max(999).refine((v) => v !== 0, 'An adjustment of 0 changes nothing.'),
-          reason: z.string().trim().min(3, 'Say why — it is on the record.').max(200),
+          reason: z.string().trim().min(3, 'Say why. It goes on the record.').max(200),
         })
         .safeParse(req.body);
       if (!parsed.success) {
@@ -324,7 +324,7 @@ retainerHealthRouter.patch('/:id/contract', requirePermission('company.write'), 
           .max(1000)
           .nullable()
           .transform((v) => (v ? v : null))
-          .refine((v) => v === null || /^https:\/\/\S+$/i.test(v), 'Paste the contract’s link — it starts with https://.'),
+          .refine((v) => v === null || /^https:\/\/\S+$/i.test(v), 'Paste the contract’s link. It starts with https://.'),
       })
       .safeParse(req.body);
     if (!parsed.success) {

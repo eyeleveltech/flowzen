@@ -96,7 +96,7 @@ function scheduleClipboardClear(password: string) {
 }
 
 export function LoginsPage() {
-  usePageHeader('Logins', 'The studio’s and its clients’ logins. Management only — every look is logged.');
+  usePageHeader('Logins', 'The studio’s and its clients’ logins. Management only, and every look is logged.');
   const search = useSearchParams();
   const { data: config } = useConfig();
   const tz = config?.organization.timezone ?? 'Asia/Kolkata';
@@ -149,7 +149,7 @@ export function LoginsPage() {
       <ScreenMessage
         icon={KeyRound}
         title="The credentials key doesn’t match"
-        message="The credentials key on the server doesn’t match the one used to save these logins. Put the original key back in .env and restart — nothing is lost while the saved rows stay as they are."
+        message="The credentials key on the server doesn’t match the one used to save these logins. Put the original key back in .env and restart. Nothing is lost while the saved rows stay as they are."
         actions={[{ label: 'Back to My Work', href: '/my-work' }]}
       />
     );
@@ -263,7 +263,7 @@ function LoginsList({
       if (await copyText(out.password)) {
         toast.success('Copied');
         scheduleClipboardClear(out.password);
-      } else toast.error('Could not reach the clipboard — use Show instead');
+      } else toast.error('Could not reach the clipboard. Use Show instead');
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not copy it');
     } finally {
@@ -357,7 +357,7 @@ function LoginsList({
                       <TD>
                         <span className="font-medium text-primary">{row.name}</span>
                         {row.hasNotes && (
-                          <button type="button" onClick={() => void show(row)} title="Has notes — Show opens them" className="ml-1.5 align-middle text-secondary hover:text-primary">
+                          <button type="button" onClick={() => void show(row)} title="Has notes. Show opens them" className="ml-1.5 align-middle text-secondary hover:text-primary">
                             <StickyNote className="inline h-3.5 w-3.5" />
                           </button>
                         )}
@@ -827,7 +827,7 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
                         label={FIELD_LABEL[f]}
                         value={mapping[f] ?? ''}
                         onChange={(v) => remap(f, v)}
-                        options={[{ value: '', label: f === 'name' || f === 'password' ? '— pick a column —' : '— none —' }, ...(preview.headers ?? []).map((h) => ({ value: h, label: h }))]}
+                        options={[{ value: '', label: f === 'name' || f === 'password' ? 'Pick a column' : 'None' }, ...(preview.headers ?? []).map((h) => ({ value: h, label: h }))]}
                       />
                     ))}
                   </div>
@@ -887,7 +887,7 @@ function ImportRowLine({ r, companies, choice, onChoose }: { r: CredentialImport
       <TD className="text-sm text-primary">{r.name || <span className="text-secondary">—</span>}</TD>
       <TD>
         {unknown ? (
-          <Select value={choice ?? ''} onChange={onChoose} options={[{ value: '', label: r.clientText ? `"${r.clientText}" — pick` : 'Pick' }, { value: 'INTERNAL', label: 'Internal' }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} ariaLabel="Client" className="w-44" rounded="rounded-lg" />
+          <Select value={choice ?? ''} onChange={onChoose} options={[{ value: '', label: r.clientText ? `"${r.clientText}": pick one` : 'Pick' }, { value: 'INTERNAL', label: 'Internal' }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} ariaLabel="Client" className="w-44" rounded="rounded-lg" />
         ) : (
           <span className="text-sm text-body">{r.client === 'INTERNAL' ? 'Internal' : (r.clientName ?? '—')}</span>
         )}

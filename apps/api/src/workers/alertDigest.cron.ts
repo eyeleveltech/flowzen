@@ -98,7 +98,7 @@ const digestHtml = (name: string, alerts: Awaited<ReturnType<typeof alertsForUse
     <p>${alerts.length === 1 ? 'One thing is' : `${alerts.length} things are`} open on Flowzen this morning.</p>
     ${blocks}
     <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}">Open Flowzen</a></p>
-    <p style="font-size:12px;color:#6d7f79">You are only sent this on days something is open — no mail means nothing needed you.</p>
+    <p style="font-size:12px;color:#6d7f79">You are only sent this on days something is open. No mail means nothing needed you.</p>
   `;
 };
 

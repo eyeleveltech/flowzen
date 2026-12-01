@@ -111,7 +111,7 @@ export function GstAmountFields({
           type="number"
           required={required ?? mode === 'cost'}
           disabled={disabled}
-          hint={hint ?? (mode === 'revenue' ? 'Before GST — what the work earns.' : 'Before tax, as printed on the bill.')}
+          hint={hint ?? (mode === 'revenue' ? 'Before GST: what the work earns.' : 'Before tax, as printed on the bill.')}
         />
         <Field
           label="GST (%)"
@@ -132,8 +132,8 @@ export function GstAmountFields({
           {formatMoney(Number(amount))} + {rate}% GST ={' '}
           <span className="font-semibold text-primary">{formatMoney(gross)}</span>
           {mode === 'revenue'
-            ? ` — what the client pays. ${formatMoney(Number(amount))} is the revenue; the GST is collected for the government.`
-            : ' — this is what gets recorded.'}
+            ? `. That is what the client pays. ${formatMoney(Number(amount))} is the revenue; the GST is collected for the government.`
+            : '. This is what gets recorded.'}
         </p>
       )}
     </div>

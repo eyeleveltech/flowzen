@@ -78,7 +78,7 @@ type MemberDetail = {
 
 const GROUPS: { key: string; title: string; hint: string }[] = [
   { key: 'IN_PROGRESS', title: 'Doing now', hint: 'Started and not finished' },
-  { key: 'TODO', title: 'To do', hint: 'Not started — the part that can move to somebody else' },
+  { key: 'TODO', title: 'To do', hint: 'Not started: the part that can move to somebody else' },
   { key: 'ON_HOLD', title: 'Waiting', hint: 'Blocked on someone else, so not this person’s delay' },
 ];
 

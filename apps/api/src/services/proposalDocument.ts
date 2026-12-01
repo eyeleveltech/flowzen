@@ -57,7 +57,7 @@ export const sectionSchema = z.object({
   id: z.string().min(1).max(40),
   type: z.enum(SECTION_TYPES),
   title: z.string().trim().max(120),
-  body: z.string().max(20_000, 'That section is too long — split it into two'),
+  body: z.string().max(20_000, 'That section is too long. Split it into two'),
   visible: z.boolean(),
 });
 

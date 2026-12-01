@@ -33,7 +33,7 @@ export function NewInternalTaskModal({
         belongsTo={{
           kind: 'fixed',
           label: project.name,
-          note: 'Internal — no client.',
+          note: 'Internal, no client.',
           where: { workType: 'INTERNAL', internalProjectId: project.id },
         }}
         submitLabel="Add task"

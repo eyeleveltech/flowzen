@@ -57,7 +57,7 @@ export async function refreshFeedbackAlert(organizationId: string): Promise<void
 export async function tellTheSender(note: { organizationId: string; userId: string; screen: string | null; note: string }): Promise<void> {
   const about = note.screen ? screenLabel(note.screen) : 'Flowzen';
   const said = note.note.trim().replace(/\s+/g, ' ');
-  const message = `Thanks — your note about ${about} was looked at: ${said.length > 300 ? `${said.slice(0, 297)}…` : said}`;
+  const message = `Thanks. Your note about ${about} was looked at: ${said.length > 300 ? `${said.slice(0, 297)}…` : said}`;
   await prisma.alert.create({
     data: {
       organizationId: note.organizationId,

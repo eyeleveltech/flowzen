@@ -53,7 +53,7 @@ export function SellerGapsNote({ gaps, className = '' }: { gaps: SellerGap[]; cl
           )}
           {blocking && (
             <p className="text-micro text-secondary">
-              A proforma still prints — it is a quotation, not a tax document.
+              A proforma still prints, because it is a quotation, not a tax document.
             </p>
           )}
         </div>

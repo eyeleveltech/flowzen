@@ -215,7 +215,7 @@ export function EventModal({
       names.length === 0
         ? 'with nobody on it yet'
         : `for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`}`;
-    return `Booked ${forWhom} — visible to everyone in 'Everyone' view`;
+    return `Booked ${forWhom}. Visible to everyone in 'Everyone' view`;
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -241,7 +241,7 @@ export function EventModal({
     try {
       const res = event ? await api.calendar.updateEvent(event.id, body) : await api.calendar.createEvent(body);
       toast.success(event ? 'Saved' : bookedMessage());
-      if (res.clashes.length) toast(`Saved with ${res.clashes.length} warning${res.clashes.length === 1 ? '' : 's'} — see the event.`);
+      if (res.clashes.length) toast(`Saved with ${res.clashes.length} warning${res.clashes.length === 1 ? '' : 's'}. See the event.`);
       onSaved(res.event.id);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save that');
@@ -282,7 +282,7 @@ export function EventModal({
               options={personOptions(team)}
               value={attendeeIds}
               onChange={setAttendeeIds}
-              placeholder="Who is on it — you don't have to be"
+              placeholder="Who is on it (you don't have to be)"
             />
           </div>
 
@@ -319,7 +319,7 @@ export function EventModal({
                 options={company.contacts.map((c) => ({ value: c.id, label: c.name }))}
                 value={contactIds}
                 onChange={setContactIds}
-                placeholder={company.contacts.length ? 'Their people on it — for reference, never emailed' : 'No contacts on file'}
+                placeholder={company.contacts.length ? 'Their people on it (for reference, never emailed)' : 'No contacts on file'}
               />
             </div>
           )}
@@ -357,7 +357,7 @@ export function EventModal({
               <ul className="space-y-1 text-xs text-warning-ink">
                 {clashes.map((c, i) => (
                   <li key={i}>
-                    {c.kind === 'person' ? c.message : <><span className="font-semibold">{c.subject}</span> — {c.message}</>}
+                    {c.kind === 'person' ? c.message : <><span className="font-semibold">{c.subject}</span>: {c.message}</>}
                   </li>
                 ))}
               </ul>

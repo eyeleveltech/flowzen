@@ -127,7 +127,7 @@ export function EditContactModal({
             options={ROLE_OPTIONS}
             required
             disabled={busy}
-            hint="A proforma reads these — the approver signs off, the payer is chased."
+            hint="A proforma reads these: the approver signs off, the payer is chased."
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field

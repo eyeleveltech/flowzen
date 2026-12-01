@@ -111,7 +111,7 @@ export function AssetsTab({
               <span className="font-mono font-semibold">
                 {(prefix || 'EL').replace(/\/+$/, '')}/CAM/001
               </span>
-              . Changing this does not renumber anything already on the register — the sticker on the
+              . Changing this does not renumber anything already on the register. The sticker on the
               lens still says what it said.
             </Note>
           {canEdit && (
@@ -160,7 +160,7 @@ export function AssetsTab({
             </table>
           </div>
           <p className="mt-4 border-t border-border pt-3 text-xs text-secondary">
-            These are the defaults a new item starts with, not a rule it is held to — every asset
+            These are the defaults a new item starts with, not a rule it is held to. Every asset
             carries its own figure and can be changed on its own record. The shape follows Companies
             Act Schedule II; the Income Tax written-down-value rates are a different basis, and which
             one this register should mirror is worth one conversation with the CA before the first
@@ -252,7 +252,7 @@ export function AssetsTab({
                 </table>
               </div>
               <p className="text-xs text-secondary">
-                Straight-line, computed fresh every time this is opened rather than stored — a saved
+                Straight-line, computed fresh every time this is opened rather than stored. A saved
                 book value is wrong the day after it is written.
               </p>
             </>
@@ -342,7 +342,7 @@ function StockCheckCard() {
           <Note>
             {months === '0'
               ? 'Off. Nobody is asked to check the kit they hold.'
-              : `On the first working day of the month, everyone holding kit gets one notification to tick each item — still with them, or not. ${current ? `The current check started ${shortDate(current)}.` : ''}`}
+              : `On the first working day of the month, everyone holding kit gets one notification to tick each item: still with them, or not. ${current ? `The current check started ${shortDate(current)}.` : ''}`}
             {saved ? ' Saved.' : ''}
           </Note>
         </>

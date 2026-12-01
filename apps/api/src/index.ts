@@ -42,12 +42,14 @@ import { profileRouter } from './routes/profile.js';
 import { searchRouter } from './routes/search.js';
 import { assetsRouter } from './routes/assets.js';
 import { assetRequestsRouter } from './routes/assetRequests.js';
+import { stockItemsRouter } from './routes/stockItems.js';
 import { calendarRouter } from './routes/calendar.js';
 import { googleRouter } from './routes/google.js';
 import { pushRouter } from './routes/push.js';
 import { usageRouter } from './routes/usage.js';
 import { feedbackRouter } from './routes/feedback.js';
 import { apiKeysRouter } from './routes/apiKeys.js';
+import { webhooksRouter } from './routes/webhooks.js';
 import { apiV1Router } from './routes/apiV1.js';
 import { mcpRouter } from './routes/mcp.js';
 import { oauthRouter, wellKnownRouter } from './routes/oauth.js';
@@ -68,6 +70,7 @@ import { startGoogleCalendarWorker } from './workers/googleCalendar.cron.js';
 import { startUsageCleanup } from './workers/usageCleanup.cron.js';
 import { startPushWorker } from './workers/push.cron.js';
 import { startApiCleanup } from './workers/apiCleanup.cron.js';
+import { startWebhooks } from './workers/webhooks.cron.js';
 
 const app = express();
 
@@ -191,6 +194,8 @@ app.use('/api/costs', costsRouter);
 app.use('/api/allocations', allocationsRouter);
 app.use('/api/internal-projects', internalProjectsRouter);
 // Kit people report (assets self-service plan) — before the register's /:id routes.
+// Small items first: the register's GET /:id would read "small" as an asset id.
+app.use('/api/assets/small', stockItemsRouter);
 app.use('/api/assets', assetRequestsRouter);
 app.use('/api/assets', assetsRouter);
 app.use('/api/calendar', calendarRouter);
@@ -201,6 +206,8 @@ app.use('/api/usage', usageRouter);
 app.use('/api/feedback', feedbackRouter);
 // Settings → API: making and revoking keys. A signed-in session, like any screen.
 app.use('/api/api-keys', apiKeysRouter);
+// Webhooks (API Plan 3): Management only, every route.
+app.use('/api/webhooks', webhooksRouter);
 // Money → Subscriptions, and the invoice files behind it. Management only.
 app.use('/api/subscriptions', subscriptionsRouter);
 app.use('/api/files', filesRouter);
@@ -255,6 +262,7 @@ afterBoot(85, startUsageCleanup);
 afterBoot(25, startPushWorker);
 // API call logs (30 days) and Idempotency-Keys (a day), trimmed daily.
 afterBoot(90, startApiCleanup);
+afterBoot(100, startWebhooks);
 // Logins in Recently deleted for 30 days, then gone for good.
 afterBoot(55, startCredentialPurge);
 

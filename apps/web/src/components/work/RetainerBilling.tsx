@@ -122,7 +122,7 @@ export function BillingNext({
         </span>
       )}
       {step === 'NOT_YET' && <span className="text-xs text-secondary">Billable from {billableFrom(subject.month)}</span>}
-      {step === 'NO_FEE' && <span className="text-xs text-secondary">No fee this month — nothing to bill</span>}
+      {step === 'NO_FEE' && <span className="text-xs text-secondary">No fee this month, nothing to bill</span>}
 
       {/* The invoice's: correct it or a payment, or cancel it and go back a step. */}
       {invoice && (
@@ -162,7 +162,7 @@ export function BillingNext({
           companyName={subject.companyName}
           source={{ type: 'MONTH_CARD', monthCardId: subject.monthCardId, monthLabel: label }}
           defaultAmount={subject.fee}
-          defaultDescription={`Retainer fee — ${label}`}
+          defaultDescription={`Retainer fee for ${label}`}
           defaultGstPercent={subject.gstPercent}
           onCancel={() => setOpen(null)}
           onConfirm={done}
@@ -261,7 +261,7 @@ export function RetainerBillingStrip({
     : invoice
       ? 'Invoiced without one'
       : proforma
-        ? `${proforma.number} ${PF_STATUS[proforma.status]} — raise a new one`
+        ? `${proforma.number} ${PF_STATUS[proforma.status]}. Raise a new one`
         : step === 'NOT_YET'
           ? `Billable from ${billableFrom(subject.month)}`
           : 'Not raised yet';
@@ -295,7 +295,7 @@ export function RetainerBillingStrip({
         className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-white px-4 py-3.5"
       >
         <p className="eyebrow">Billing · {monthLabel(subject.month)}</p>
-        <p className="text-sm text-secondary">No fee this month — nothing to bill.</p>
+        <p className="text-sm text-secondary">No fee this month, nothing to bill.</p>
       </section>
     );
   }

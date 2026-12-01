@@ -316,14 +316,14 @@ export default function MondayBriefPage() {
             <p className="text-sm text-secondary">No summary that week.</p>
           ) : brief.aiConfigured ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-secondary">Not written yet — it’s written at 07:00 on Monday.</p>
+              <p className="text-sm text-secondary">Not written yet. It’s written at 07:00 on Monday.</p>
               <Button size="sm" variant="primary" icon={Sparkles} onClick={() => void writeSummary()} loading={writing}>
                 Write summary
               </Button>
             </div>
           ) : (
             <p className="text-sm text-secondary">
-              AI isn’t set up —{' '}
+              AI isn’t set up:{' '}
               <Link href="/settings?tab=zen" className="font-medium text-primary underline underline-offset-2">
                 Settings
               </Link>
@@ -469,7 +469,7 @@ export default function MondayBriefPage() {
 
             {/* ─── Team, by department — never by name ───────────────── */}
             <m.section key={`${week.shown}-team`} {...enter(6)} aria-labelledby="team">
-              <Heading aside={<span className="text-xs text-secondary">Counts only — nobody is named here.</span>}>
+              <Heading aside={<span className="text-xs text-secondary">Counts only. Nobody is named here.</span>}>
                 <span id="team">Team by department</span>
               </Heading>
               {team.length > 0 ? <TeamBars rows={team} /> : <p className="text-sm text-secondary">No open work.</p>}

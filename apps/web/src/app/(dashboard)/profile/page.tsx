@@ -142,7 +142,7 @@ export default function ProfilePage() {
                   label="Job title"
                   value={designation}
                   onChange={setDesignation}
-                  hint="What you are called at work — “Developer”. Not your access."
+                  hint="What you are called at work, like “Developer”. Not your access."
                 />
                 <Field label="Phone" type="tel" value={phone} onChange={setPhone} />
               </div>
@@ -203,7 +203,7 @@ export default function ProfilePage() {
               <Row
                 label="App access"
                 value={presetLabel(profile?.preset)}
-                hint="What the app lets you do — not a job title. Only an admin can change it, and nobody promotes themselves."
+                hint="What the app lets you do, not a job title. Only an admin can change it, and nobody promotes themselves."
               />
               <Row label="Organisation" value={profile?.organization.name ?? '—'} />
               <Row label="Joined" value={formatDate(profile?.joiningDate, tz, locale)} />

@@ -17,6 +17,7 @@ import { bookValue } from '../utils/assetValue.js';
 import { teamScope } from '../services/teamScope.js';
 import { managementAccessLost } from '../services/credentials.js';
 import { rehomeOpenTasks } from '../services/departmentMembership.js';
+import { smallItemsHeldBy } from '../services/stockItems.js';
 
 const PERMISSION_KEYS = [
   'work.own', 'work.team', 'work.all',
@@ -170,7 +171,7 @@ usersRouter.post('/:id/reset-link', requirePermission('setup.admin'), async (req
         html: `<p>Hello ${escapeHtml(user.name)},</p>
 <p>An admin has issued a new password link for your Flowzen account.</p>
 <p><a href="${escapeHtml(link)}">Choose a new password</a></p>
-<p>The link stops working in an hour. If you did not expect this, ignore it — nothing has changed yet.</p>`,
+<p>The link stops working in an hour. If you did not expect this, ignore it. Nothing has changed yet.</p>`,
       });
       emailed = true;
     } catch (e) {
@@ -663,7 +664,10 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
           purchasedAt: true,
         },
       });
-      if (held.length > 0) {
+      // Small items they took and have not put back count too (small items and scan plan).
+      const small = await smallItemsHeldBy(orgId, id);
+      if (held.length > 0 || small.length > 0) {
+        const smallCount = small.reduce((n, s) => n + s.qty, 0);
         const totalBookValue = Math.round(
           held.reduce(
             (sum, a) =>
@@ -679,10 +683,11 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         );
         res.status(409).json({
           success: false,
-          error: `${existing.name} is still holding ${held.length} item${held.length === 1 ? '' : 's'}.`,
+          error: `${existing.name} is still holding ${held.length + smallCount} item${held.length + smallCount === 1 ? '' : 's'}.`,
           code: 'ASSETS_STILL_HELD',
           data: {
             assets: held.map((a) => ({ id: a.id, tag: a.tag, name: a.name })),
+            smallItems: small.map((s) => ({ id: s.id, name: s.name, qty: s.qty })),
             // The figure is only meaningful to somebody allowed to see prices.
             totalBookValue: hasPermission(req.user!, 'money.figures') ? totalBookValue : undefined,
           },

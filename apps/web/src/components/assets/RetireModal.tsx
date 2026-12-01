@@ -22,7 +22,7 @@ import { ErrorNote, Note } from '@/components/ui/empty-state';
 import { CONDITION_OPTIONS } from '@/lib/assets';
 
 const OUTCOMES = [
-  { value: 'RETIRED', label: 'Written off — kept, but no longer in service' },
+  { value: 'RETIRED', label: 'Written off (kept, but no longer in service)' },
   { value: 'SOLD', label: 'Sold' },
   { value: 'LOST', label: 'Lost or stolen' },
 ];
@@ -86,8 +86,8 @@ export function RetireModal({
         <ScrollingModalBody>
           {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
           <Note>
-            It stays on the register with its whole history. Nothing is deleted — the point of the
-            record is that it survives the thing it describes.
+            It stays on the register with its whole history. Nothing is deleted. The record outlasts the thing it
+            describes.
           </Note>
 
           <FieldSelect label="What happened to it" value={outcome} onChange={setOutcome} options={OUTCOMES} />
@@ -186,7 +186,7 @@ export function MaintenanceModal({
             value={kind}
             onChange={setKind}
             options={[
-              { value: 'REPAIR', label: 'Repair — something is wrong with it' },
+              { value: 'REPAIR', label: 'Repair (something is wrong with it)' },
               { value: 'SERVICE', label: 'Service — routine' },
               { value: 'AMC', label: 'Annual maintenance contract' },
             ]}
@@ -206,7 +206,7 @@ export function MaintenanceModal({
                 <span>
                   <span className="text-xs font-medium text-body">Also put this in Money</span>
                   <span className="mt-0.5 block text-micro text-secondary">
-                    Off by default — small repairs are noise in the P&amp;L, and this log holds the
+                    Off by default: small repairs are noise in the P&amp;L, and this log holds the
                     number either way.
                   </span>
                 </span>

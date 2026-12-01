@@ -168,7 +168,7 @@ const invoiceFields = z.object({
 
 const saveSchema = invoiceFields
   .extend({
-    fileId: z.string().min(1, 'The invoice file is missing — upload it again'),
+    fileId: z.string().min(1, 'The invoice file is missing. Upload it again.'),
     /** What the AI read, kept beside what was saved. */
     extracted: z.record(z.unknown()).nullable().optional(),
     /** "Stop the old recurring cost for Adobe so it isn't counted twice?" — yes. */
@@ -234,7 +234,7 @@ subscriptionsRouter.post('/invoices', async (req: AuthRequest, res: Response, ne
       where: { id: d.fileId, organizationId: orgId, kind: 'SUBSCRIPTION_INVOICE', deletedAt: null },
       select: { id: true, invoices: { where: { deletedAt: null }, select: { id: true } } },
     });
-    if (!file) throw new RouteRefusal(400, 'The invoice file is missing — upload it again.');
+    if (!file) throw new RouteRefusal(400, 'The invoice file is missing. Upload it again.');
     if (file.invoices.length) throw new RouteRefusal(409, 'This file is already saved as an invoice.');
 
     const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { usdInrRate: true } });
@@ -260,7 +260,7 @@ subscriptionsRouter.post('/invoices', async (req: AuthRequest, res: Response, ne
         gstPercent: gstPercentOf(d),
         treatment: CostTreatment.COMPANY_EXPENSE,
         enteredById: req.user!.userId,
-        notes: `Subscription invoice ${d.invoiceNumber} (${platform.name})${rupees.estimated ? ' — INR estimated from the USD rate' : ''}`,
+        notes: `Subscription invoice ${d.invoiceNumber} (${platform.name})${rupees.estimated ? ' (INR estimated from the USD rate)' : ''}`,
       },
       select: { id: true },
     });
@@ -388,7 +388,7 @@ subscriptionsRouter.patch('/invoices/:id', async (req: AuthRequest, res: Respons
           amount: rupees.inr!,
           incurredAt: asStoredDay(merged.invoiceDate),
           gstPercent: gstPercentOf(merged),
-          notes: `Subscription invoice ${invoiceNumber} (${platform.name})${rupees.estimated ? ' — INR estimated from the USD rate' : ''}`,
+          notes: `Subscription invoice ${invoiceNumber} (${platform.name})${rupees.estimated ? ' (INR estimated from the USD rate)' : ''}`,
         },
       });
     }

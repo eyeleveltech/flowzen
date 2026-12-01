@@ -133,7 +133,7 @@ export function ActivityTab({
   return (
     <SectionCard
       title="Activity"
-      description="Everything that happens in Flowzen — who did it, when, and what changed. Read-only."
+      description="Everything that happens in Flowzen: who did it, when, and what changed. Read-only."
       aside={
         first ? (
           <span className="text-xs tabular-nums text-secondary">

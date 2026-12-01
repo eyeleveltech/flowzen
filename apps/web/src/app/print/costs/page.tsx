@@ -53,7 +53,7 @@ export default function CostSheet() {
 
   useEffect(() => {
     if (!projectId && !monthCardId) {
-      setError('Nothing to print — no project or month was named.');
+      setError('Nothing to print. No project or month was named.');
       return;
     }
     const query: Record<string, string> = { limit: '500' };
@@ -172,7 +172,7 @@ export default function CostSheet() {
 
       {figuresHidden && (
         <p className="mt-4 text-xs text-secondary">
-          Amounts are not shown on this copy — they need the money permission.
+          Amounts are not shown on this copy. They need the money permission.
         </p>
       )}
 

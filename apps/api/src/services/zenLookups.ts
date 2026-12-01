@@ -141,6 +141,8 @@ const RULES: Record<string, { words: string; area: string }> = {
   ASSET_REQUESTS_OPEN: { words: 'Kit requests waiting to be confirmed', area: 'assets' },
   ASSET_REQUEST_ANSWERED: { words: 'A kit request was answered', area: 'assets' },
   ASSET_STOCK_CHECK: { words: 'Kit stock check due', area: 'assets' },
+  SMALL_ITEMS_LOW: { words: 'Small items (cards, batteries, cables) running low', area: 'assets' },
+  WEBHOOK_PAUSED: { words: 'A webhook paused itself after failed sends', area: 'team' },
   USAGE_REVIEW: { words: 'Monthly usage review ready', area: 'team' },
 };
 const AREAS = ['money', 'sales', 'work', 'clients', 'team', 'assets', 'calendar'];

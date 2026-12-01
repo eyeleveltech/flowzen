@@ -240,7 +240,7 @@ const outreachCreateSchema = z
     externalId: z.string().trim().min(1).max(200).optional(),
   })
   .refine(reachable, {
-    message: 'Add a phone number or an email address — a lead you cannot reach is only a name.',
+    message: 'Add a phone number or an email address, so the lead can be reached.',
     path: ['phone'],
   });
 
@@ -334,7 +334,7 @@ const outreachEditSchema = z
     email: z.string().trim().email('That email address does not look right').nullable().optional().or(z.literal('')),
     // An active lead keeps its next step through an edit (Sales next step
     // plan). Editing is not contact, so the last touch does not move.
-    nextStep: z.string().trim().max(300, 'Keep the next step short — a few words').nullable().optional(),
+    nextStep: z.string().trim().max(300, 'Keep the next step short: a few words').nullable().optional(),
     nextActionDate: z
       .string()
       .refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'That date is not a real date')
@@ -471,7 +471,7 @@ const statusChangeSchema = z
     remarks: z.string().trim().max(2000).optional().nullable(),
     nextActionDate: z.string().optional().nullable(),
     /** What happens next, in a few words. Optional (2026-10-16). */
-    nextStep: z.string().trim().max(300, 'Keep the next step short — a few words').optional().nullable(),
+    nextStep: z.string().trim().max(300, 'Keep the next step short: a few words').optional().nullable(),
   })
   .superRefine((v, ctx) => {
     // A callback and a meeting are their date; Interested needs none.
@@ -487,7 +487,7 @@ const statusChangeSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['remarks'],
-        message: 'What did they say? A callback with no note is a lead nobody can pick up.',
+        message: 'Add a note: what did they say?',
       });
     }
     if (v.nextActionDate && Number.isNaN(Date.parse(v.nextActionDate))) {
@@ -864,7 +864,7 @@ outreachRouter.post('/:id/promote', requirePermission('company.write'), async (r
     if (entry.status !== OutreachStatus.INTERESTED) {
       res.status(400).json({
         success: false,
-        error: 'Only a lead marked Interested can become a company — they have been met and asked for a quotation.',
+        error: 'Only a lead marked Interested can become a company: they have been met and asked for a quotation.',
       });
       return;
     }
@@ -1127,7 +1127,7 @@ outreachRouter.post('/import', requirePermission('company.write'), async (req: A
           row: rowNum,
           name,
           action: 'INVALID',
-          reason: 'No phone or email — add a column for one of them',
+          reason: 'No phone or email. Add a column for one of them',
         });
         return;
       }

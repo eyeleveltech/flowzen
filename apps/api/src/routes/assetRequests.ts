@@ -30,6 +30,7 @@ import {
   stockCheckPending,
   tellRequester,
 } from '../services/assetRequests.js';
+import { smallItemsHeldBy } from '../services/stockItems.js';
 
 /**
  * People report the company kit they hold (assets self-service plan).
@@ -100,7 +101,7 @@ assetRequestsRouter.get('/mine', async (req: AuthRequest, res: Response, next: N
     const orgId = req.user!.organizationId;
     const userId = req.user!.userId;
     const check = await currentStockCheck(orgId);
-    const [held, pending, requests] = await Promise.all([
+    const [held, pending, requests, smallItems] = await Promise.all([
       prisma.asset.findMany({
         where: { organizationId: orgId, deletedAt: null, currentHolderId: userId },
         orderBy: { tag: 'asc' },
@@ -126,6 +127,8 @@ assetRequestsRouter.get('/mine', async (req: AuthRequest, res: Response, next: N
         orderBy: { createdAt: 'desc' },
         include: requestInclude,
       }),
+      // Small items they took and have not put back (small items and scan plan).
+      smallItemsHeldBy(orgId, userId),
     ]);
     const toTick = new Set(pending.map((a) => a.id));
     res.json({
@@ -140,6 +143,7 @@ assetRequestsRouter.get('/mine', async (req: AuthRequest, res: Response, next: N
       })),
       check: check ? { open: true, startDay: check.startDay, months: check.months, pending: toTick.size } : { open: false, pending: 0 },
       requests,
+      smallItems,
       limits: { maxOpen: MAX_OPEN_PER_PERSON, name: NAME_MAX, note: NOTE_MAX },
     });
   } catch (e) {
@@ -459,7 +463,7 @@ assetRequestsRouter.post('/requests/:id/done', requirePermission('asset.manage')
     const r = await openRequest(orgId, String(req.params.id), res);
     if (!r) return;
     if (r.kind === 'NEW_KIT') {
-      res.status(400).json({ success: false, error: 'A new-kit report is linked, added or refused — not closed.' });
+      res.status(400).json({ success: false, error: 'A new-kit report is linked, added or refused. It cannot be closed.' });
       return;
     }
     const assetId = r.assetId!;
@@ -494,7 +498,7 @@ assetRequestsRouter.post('/requests/:id/done', requirePermission('asset.manage')
     });
     await logAsset(orgId, actorId, assetId, 'asset.request_done', { requestId: r.id, kind: r.kind, outcome });
     if (r.kind === 'RETURN') {
-      await tellRequester(orgId, r.userId, `${requestSubject(r)} is back — thanks.${d.reply ? ` ${d.reply}` : ''}`);
+      await tellRequester(orgId, r.userId, `${requestSubject(r)} is back. Thanks.${d.reply ? ` ${d.reply}` : ''}`);
     }
     await refreshAssetRequestsAlert(orgId);
     res.json({ success: true, data: done });

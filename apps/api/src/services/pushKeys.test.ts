@@ -46,7 +46,7 @@ describe('pushKeysProblem', () => {
     setKeys('mailto: <admin@studio.in>', PUBLIC, PRIVATE);
     const problem = pushKeysProblem()!;
     expect(problem).toMatch(/VAPID_PUBLIC_KEY must be the public key: 87 characters starting with B/);
-    expect(problem).toMatch(/VAPID_PRIVATE_KEY holds a public key — the values look like they are in the wrong lines/);
+    expect(problem).toMatch(/VAPID_PRIVATE_KEY holds a public key\. The values look like they are in the wrong lines/);
     expect(problem).toMatch(/VAPID_SUBJECT must look like mailto:you@company.com/);
     expect(pushConfigured()).toBe(false);
   });
@@ -112,7 +112,7 @@ describe('devices signed up with an old key', () => {
       rule: 'PUSH_TURN_ON_AGAIN',
       entityType: 'PushDevices',
       entityId: 'priya',
-      message: 'Turn phone notifications on again — Profile → Phone notifications.',
+      message: 'Turn phone notifications on again: Profile → Phone notifications.',
     });
   });
 

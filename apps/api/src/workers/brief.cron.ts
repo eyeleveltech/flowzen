@@ -54,7 +54,7 @@ export function renderBriefHtml(orgName: string, brief: MondayBrief, appUrl: str
   </table>`;
 
   const rowLine = (r: AlertRow) =>
-    `<li style="margin:4px 0">${linked(`<b>${esc(r.clientName ?? '—')}</b> — ${esc(r.title)}`, r.link)}${
+    `<li style="margin:4px 0">${linked(`<b>${esc(r.clientName ?? '—')}</b>: ${esc(r.title)}`, r.link)}${
       r.amount !== undefined ? ` · ${money(r.amount)}` : ''
     }${r.ownerName ? ` · ${esc(r.ownerName)}` : ''} <span style="color:#888">· flagged ${r.flaggedDaysAgo === 0 ? 'today' : `${r.flaggedDaysAgo} d ago`}</span></li>`;
 
@@ -133,7 +133,7 @@ export function renderBriefHtml(orgName: string, brief: MondayBrief, appUrl: str
 
   return `
     <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:620px;margin:0 auto;color:#1e4034;font-size:14px;line-height:1.5">
-      <h2 style="margin:0 0 4px;color:#163027">${esc(orgName)} — Monday brief</h2>
+      <h2 style="margin:0 0 4px;color:#163027">${esc(orgName)}: Monday brief</h2>
       ${muted(`Week of ${esc(shortDay(brief.weeks.last.from))} – ${esc(shortDay(brief.weeks.last.to))}`)}
       ${brief.summary ? `<p style="margin:16px 0;padding:12px 14px;background:#f5f8f6;border-radius:8px">${esc(brief.summary.text)}</p>` : ''}
       ${h3('How last week went')}
@@ -147,7 +147,7 @@ export function renderBriefHtml(orgName: string, brief: MondayBrief, appUrl: str
       ${h3('Team by department')}
       ${team}
       ${brief.notUsingFlowzen ? `${h3(brief.notUsingFlowzen.title)}<p>${esc(brief.notUsingFlowzen.line)}</p>` : ''}
-      <p style="color:#999;font-size:12px;margin-top:24px">Computed straight from Flowzen — ${linked('open the brief', '/brief')} for the live numbers.</p>
+      <p style="color:#999;font-size:12px;margin-top:24px">Computed straight from Flowzen. ${linked('Open the brief', '/brief')} for the live numbers.</p>
     </div>
   `;
 }
@@ -220,7 +220,7 @@ export async function sendMondayBriefs(now = new Date()): Promise<{ sent: number
       for (const user of recipients) {
         try {
           const html = user.preset === 'MANAGEMENT' ? forManagement : forOthers;
-          await sendMail(org.id, { to: user.email, subject: `${org.name} — Monday brief`, html });
+          await sendMail(org.id, { to: user.email, subject: `${org.name}: Monday brief`, html });
           delivered++;
         } catch (mailErr) {
           logger.error(`Monday brief to ${user.email} failed: ${mailErr}`);

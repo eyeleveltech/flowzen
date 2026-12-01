@@ -52,4 +52,17 @@ beforeEach(() => {
   (prisma.retainer.findMany as any).mockResolvedValue([]);
   (prisma.retainerDeliverable.findMany as any).mockResolvedValue([]);
   (prisma.monthCardDeliverable.createMany as any).mockResolvedValue({ count: 0 });
+  /*
+   * No small items and nobody holding any unless a test says so (small items
+   * and scan plan): the scanner asks for low stock, My kit and the offboarding
+   * check ask what a person holds — tables those tests are not about.
+   */
+  (prisma.stockItem.findMany as any).mockResolvedValue([]);
+  /*
+   * Nobody works in a second department unless a test says so (Departments
+   * Plan 5): a task's department and the team list read these, and tests
+   * written before then never set them up.
+   */
+  (prisma.userDepartment.findMany as any).mockResolvedValue([]);
+  (prisma.stockHolding.findMany as any).mockResolvedValue([]);
 });

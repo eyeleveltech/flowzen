@@ -112,7 +112,7 @@ export async function monthCardRefusal(
   }
   // Once the tax invoice exists there is nothing left to ask for in advance.
   if (card.invoiceId) {
-    return new ProformaRefusal(400, `${monthName(card.month)} already has its invoice — there is nothing left to ask for.`);
+    return new ProformaRefusal(400, `${monthName(card.month)} already has its invoice. There is nothing left to ask for.`);
   }
   const live = await prisma.proforma.findFirst({
     where: { sourceType: ProformaSourceType.MONTH_CARD, sourceId: card.id, status: { in: LIVE_PROFORMA } },
@@ -167,7 +167,7 @@ export async function issueProforma(orgId: string, actorId: string, input: Profo
     if (milestone.project.isSample) {
       throw new ProformaRefusal(
         400,
-        `${milestone.project.name} is sample work — there is nothing to bill against it. Move it off sample work first if it is being charged for.`,
+        `${milestone.project.name} is sample work, so there is nothing to bill against it. Move it off sample work first if it is being charged for.`,
       );
     }
     if (milestone.status !== 'PENDING') {
@@ -176,7 +176,7 @@ export async function issueProforma(orgId: string, actorId: string, input: Profo
     // Pending on paper but invoiced in fact: never ask the client twice.
     const invoiced = await prisma.invoice.count({ where: { milestoneId: milestone.id, status: { not: 'CANCELLED' } } });
     if (invoiced > 0) {
-      throw new ProformaRefusal(400, 'This milestone has already been invoiced — there is nothing left to raise a proforma for.');
+      throw new ProformaRefusal(400, 'This milestone has already been invoiced. There is nothing left to raise a proforma for.');
     }
   }
 

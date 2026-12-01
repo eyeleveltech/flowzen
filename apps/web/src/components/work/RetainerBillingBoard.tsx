@@ -77,14 +77,14 @@ export function RetainerBillingBoard() {
     const noRate = raisable.filter((r) => r.gstPercent == null).length;
     const lines = raisable
       .slice(0, 12)
-      .map((r) => `• ${r.companyName} — ${monthLabel(r.month)} · ${money(r.fee)}`)
+      .map((r) => `• ${r.companyName} · ${monthLabel(r.month)} · ${money(r.fee)}`)
       .join('\n');
     const ok = await confirm({
       title: `Raise ${raisable.length} proforma${raisable.length === 1 ? '' : 's'}?`,
       message:
         `Each is filled from the client's billing details, the month's fee and the retainer's GST rate.\n\n${lines}` +
         (raisable.length > 12 ? `\n…and ${raisable.length - 12} more` : '') +
-        (noRate > 0 ? `\n\n${noRate} ${noRate === 1 ? 'has' : 'have'} no GST rate recorded — 18% will be used.` : ''),
+        (noRate > 0 ? `\n\n${noRate} ${noRate === 1 ? 'has' : 'have'} no GST rate recorded, so 18% will be used.` : ''),
       confirmText: 'Raise them',
       variant: 'info',
     });
@@ -277,7 +277,7 @@ export function RetainerBillingHistory({ retainerId, onChanged }: { retainerId: 
               ) : rows.length === 0 && canRaiseEarly.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-14 text-center text-sm text-secondary">
-                    No months yet — the first one is created on the retainer's start date.
+                    No months yet. The first one is created on the retainer's start date.
                   </td>
                 </tr>
               ) : (
@@ -451,7 +451,7 @@ function EarlyRow({ e, onChanged, showClient = true }: { e: EarlyProforma; onCha
             companyName={e.companyName}
             source={{ type: 'MONTH_CARD', monthCardId, monthLabel: label }}
             defaultAmount={e.fee}
-            defaultDescription={`Retainer fee — ${label}`}
+            defaultDescription={`Retainer fee for ${label}`}
             defaultGstPercent={e.gstPercent}
             onCancel={() => {
               setMonthCardId(null);

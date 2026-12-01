@@ -69,7 +69,7 @@ export function EquipmentTab({ overview }: { overview: DepartmentOverview }) {
       <Card padding="none" className="overflow-hidden">
         <CardHeader>
           <CardTitle>Reserved for the team&apos;s shoots</CardTitle>
-          <span className="text-micro text-secondary">Set aside on the calendar — nothing leaves until it is checked out</span>
+          <span className="text-micro text-secondary">Set aside on the calendar. Nothing leaves until it is checked out.</span>
         </CardHeader>
         {reserved.length === 0 ? (
           <p className="px-5 py-6 text-sm text-secondary">No gear is reserved for anything coming up.</p>

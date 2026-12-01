@@ -367,7 +367,7 @@ export function TaskForm({
             onChange={(v) => changePick(v === pick.scope ? {} : { scope: v as BelongsToPick['scope'], targetKey: '' })}
             required
             options={[
-              { value: 'INTERNAL', label: 'Internal — no client' },
+              { value: 'INTERNAL', label: 'Internal (no client)' },
               { value: 'CLIENT', label: 'A client’s work' },
             ]}
             hint="Client work → a retainer or project · Internal → an internal project, or No project for one-off studio jobs."
@@ -549,7 +549,7 @@ function CompanyWork({
       <FixedField
         label="Belongs to"
         value={lockedProject.name}
-        note={month ? `Billed on ${month} — a project's work sits on the month that pays for it.` : 'Part of this retainer.'}
+        note={month ? `Billed on ${month}. A project's work sits on the month that pays for it.` : 'Part of this retainer.'}
       />
     );
   }

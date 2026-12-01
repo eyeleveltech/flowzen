@@ -158,8 +158,8 @@ const workGroupOf = (t: TaskItem): { key: string; label: string; sub?: string; r
   if (t.internalProjectId)
     return { key: `IP:${t.internalProjectId}`, label: t.internalProjectName ?? t.projectName ?? 'Internal project', sub: 'Internal', rank: 2 };
   if (t.projectName) return { key: `P:${t.clientName}:${t.projectName}`, label: t.projectName, sub: t.clientName, rank: 0 };
-  if (t.clientName && t.clientName !== 'Internal') return { key: `C:${t.clientName}`, label: `${t.clientName} — no project`, rank: 1 };
-  return { key: 'NO_PROJECT', label: 'Internal — no project', rank: 3 };
+  if (t.clientName && t.clientName !== 'Internal') return { key: `C:${t.clientName}`, label: `${t.clientName} (no project)`, rank: 1 };
+  return { key: 'NO_PROJECT', label: 'Internal (no project)', rank: 3 };
 };
 
 const GROUP_BY_KEYS = ['when', 'work'] as const;
@@ -342,7 +342,7 @@ export default function MyWorkPage() {
       }
       toast.error(
         e instanceof ApiError && e.status === 404
-          ? "That task isn't here — it may have been deleted, or it isn't one you can open."
+          ? "That task isn't here. It may have been deleted, or it isn't one you can open."
           : 'Could not open that task.',
       );
       forgetTaskParam();

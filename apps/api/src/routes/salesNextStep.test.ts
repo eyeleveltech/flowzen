@@ -184,7 +184,7 @@ describe('Log touch', () => {
 
     const noNote = await request(app).post('/api/proposals/prop-1/touch').set('Authorization', auth).send({ channel: 'CALL' });
     expect(noNote.status).toBe(400);
-    expect(noNote.body.error).toBe('Add a short note — what was said');
+    expect(noNote.body.error).toBe('Add a short note: what was said');
   });
 
   it('a lead touch does the same', async () => {
@@ -289,7 +289,7 @@ describe('going stale counts from the last touch', () => {
       const made = await scan(null);
       expect(made).toHaveLength(1);
       expect(made[0][0].data).toMatchObject({
-        title: 'Follow up — Quiet Co proposal',
+        title: 'Follow up: Quiet Co proposal',
         companyId: 'co-1',
         assigneeId: 'usr-bd',
         // Sales work, and its key out of the notes the company page shows.
@@ -332,7 +332,7 @@ describe('going stale counts from the last touch', () => {
     const followUp = (over: Record<string, unknown> = {}) => ({
       id: 'fu-1',
       organizationId: 'org-1',
-      title: 'Follow up — Quiet Co proposal',
+      title: 'Follow up: Quiet Co proposal',
       status: 'TODO',
       companyId: 'co-1',
       projectId: null,

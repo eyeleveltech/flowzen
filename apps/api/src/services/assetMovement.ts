@@ -187,7 +187,7 @@ export async function returnAsset(
     const existing = await openMovementFor(input.assetId, tx as Tx);
     if (!existing) {
       throw new MovementConflict(
-        `${asset.tag} is not out with anybody — there is nothing to check in.`,
+        `${asset.tag} is not out with anybody. There is nothing to check in.`,
         'NOT_OUT',
       );
     }

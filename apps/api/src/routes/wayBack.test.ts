@@ -120,6 +120,8 @@ describe('promoting a lead', () => {
     (prisma.company.findMany as any).mockResolvedValue([]);
     (prisma.company.create as any).mockResolvedValue({ id: 'co-9', name: 'Prestige Group' });
     (prisma.person.create as any).mockResolvedValue({});
+    // The follow-up's department comes from its person (Departments Plan 5).
+    (prisma.user.findMany as any).mockResolvedValue([]);
     (prisma.task.create as any).mockResolvedValue({ id: 'task-9' });
     (prisma.outreachEntry.update as any).mockResolvedValue({ ...entry, promotedCompanyId: 'co-9' });
   });

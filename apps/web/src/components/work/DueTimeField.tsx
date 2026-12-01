@@ -17,7 +17,7 @@ export function DueTimeField({
   value,
   onChange,
   label = 'Due time',
-  hint = 'Optional — leave as No time for any time that day.',
+  hint = 'Optional. Leave as No time for any time that day.',
   disabled,
 }: {
   /** "17:30", or '' for none. */

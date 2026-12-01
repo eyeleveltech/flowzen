@@ -127,14 +127,14 @@ export function pushKeysProblem(): string | null {
       !priv
         ? 'VAPID_PRIVATE_KEY is empty.'
         : PUBLIC_KEY.test(priv)
-          ? 'VAPID_PRIVATE_KEY holds a public key — the values look like they are in the wrong lines.'
+          ? 'VAPID_PRIVATE_KEY holds a public key. The values look like they are in the wrong lines.'
           : 'VAPID_PRIVATE_KEY must be the private key: 43 characters.',
     );
   }
   if (!SUBJECT.test(subject)) {
     problems.push(
       !subject
-        ? 'VAPID_SUBJECT is empty — it must look like mailto:you@company.com.'
+        ? 'VAPID_SUBJECT is empty. It must look like mailto:you@company.com.'
         : 'VAPID_SUBJECT must look like mailto:you@company.com (no space after "mailto:", no < >) or an https:// address.',
     );
   }
@@ -542,6 +542,8 @@ export const RULE_TITLE: Record<string, string> = {
   ASSET_REQUESTS_OPEN: 'Asset requests waiting',
   ASSET_REQUEST_ANSWERED: 'Your kit request was answered',
   ASSET_STOCK_CHECK: 'Check the kit you hold',
+  SMALL_ITEMS_LOW: 'Small items running low',
+  WEBHOOK_PAUSED: 'A webhook paused itself',
   USAGE_REVIEW: 'Usage review ready',
 };
 

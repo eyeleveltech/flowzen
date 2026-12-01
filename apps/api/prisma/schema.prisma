@@ -221,6 +221,10 @@ model Organization {
   usageDays                  UsageDay[]
   feedback                   Feedback[]
   assetRequests              AssetRequest[]
+  stockItems                 StockItem[]
+  stockMoves                 StockMove[]
+  webhooks                   Webhook[]
+  webhookCursor              WebhookCursor?
   weeklyBriefs               WeeklyBrief[]
   departmentRecords          Department[]
   pushSubscriptions          PushSubscription[]
@@ -354,6 +358,10 @@ model User {
   feedbackHandled            Feedback[]                  @relation("FeedbackHandledBy")
   assetRequests              AssetRequest[]              @relation("AssetRequestFrom")
   assetRequestsHandled       AssetRequest[]              @relation("AssetRequestHandledBy")
+  stockHoldings              StockHolding[]
+  webhooksCreated            Webhook[]
+  stockMovesFor              StockMove[]                 @relation("StockMoveFor")
+  stockMovesBy               StockMove[]                 @relation("StockMoveBy")
   pushSubscriptions          PushSubscription[]
   notificationPreference     NotificationPreference?
   pushOutbox                 PushOutbox[]
@@ -2219,7 +2227,17 @@ enum AssetCategory {
   AUDIO // mics, recorders, boom poles
   GIMBAL_DRONE
   SUPPORT // tripods, sliders, monopods
-  ACCESSORY // batteries, cards, bags
+  ACCESSORY // batteries, cards, bags — kit that goes on shoots
+  COMPUTER_ACCESSORY // laptop chargers, mice, keyboards, headphones, webcams, docks
+  PRINTER // printers, scanners
+  TV_PROJECTOR // meeting-room TV, projector
+  FIELD_MONITOR // on-camera monitors, recorders, wireless video
+  DRONE // split from GIMBAL_DRONE; older drones keep that category and tag
+  GRIP // C-stands, sandbags, cages, rigs, clamps
+  POWER // V-mount batteries, power stations, UPS, inverter
+  STUDIO // backdrops, paper rolls, stands, props
+  FURNITURE // desks, chairs
+  APPLIANCE // AC, fridge, coffee machine
   OTHER
 }
 
@@ -2295,6 +2313,92 @@ model AssetRequest {
   @@index([organizationId, status, createdAt])
   @@index([userId, status])
   @@map("asset_requests")
+}
+
+// ─── Small items, counted not stickered (small items and scan plan) ─────────
+//
+// SD cards, batteries, cables, gaffer tape: one row per TYPE, with how many
+// are in the cupboard and, for things that come back, who holds how many.
+// No tag, no price, no depreciation — they are not in the register's money.
+// Every change goes through services/stockItems.ts, which moves onHand, the
+// holding and the logged StockMove in one transaction.
+
+/// RETURNS: cards, batteries, cables — taken and put back. USED_UP: tape, AA cells.
+enum StockKind {
+  RETURNS
+  USED_UP
+}
+
+enum StockMoveKind {
+  ADD
+  TAKE
+  PUT_BACK
+  USED
+  LOST
+  COUNT_FIX
+}
+
+model StockItem {
+  id             String        @id @default(cuid())
+  organizationId String
+  name           String
+  category       AssetCategory
+  kind           StockKind
+  /// "Cupboard B, top shelf".
+  location       String?
+  photoUrl       String?
+  notes          String?       @db.Text
+  /// In the cupboard now. Never below 0 (guarded by a conditional update).
+  onHand         Int           @default(0)
+  /// The low-stock bell rings when onHand is below this.
+  warnBelow      Int?
+  archivedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  holdings     StockHolding[]
+  moves        StockMove[]
+
+  @@index([organizationId, archivedAt])
+  @@map("stock_items")
+}
+
+/// Who holds how many of a RETURNS type. Deleted when qty reaches 0.
+model StockHolding {
+  id          String @id @default(cuid())
+  stockItemId String
+  userId      String
+  qty         Int
+
+  stockItem StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([stockItemId, userId])
+  @@map("stock_holdings")
+}
+
+/// One logged change: who, what, how many, when.
+model StockMove {
+  id             String        @id @default(cuid())
+  organizationId String
+  stockItemId    String
+  kind           StockMoveKind
+  qty            Int
+  /// Whose holding it changed (TAKE / PUT_BACK / LOST / USED).
+  userId         String?
+  /// Who recorded it.
+  byId           String
+  note           String?       @db.Text
+  createdAt      DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stockItem    StockItem    @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  user         User?        @relation("StockMoveFor", fields: [userId], references: [id], onDelete: SetNull)
+  by           User         @relation("StockMoveBy", fields: [byId], references: [id], onDelete: Cascade)
+
+  @@index([stockItemId, createdAt])
+  @@map("stock_moves")
 }
 
 enum AssetMovementKind {
@@ -3209,4 +3313,88 @@ model Feedback {
 
   @@index([organizationId, status, createdAt])
   @@map("feedback")
+}
+
+// ─── Webhooks (API Plan 3, Part D) ──────────────────────────────────────────
+//
+// Flowzen tells another app when something happens: a deal won, a task done,
+// a payment in. Events come from ONE place, the Activity log and newly raised
+// Alerts, read by workers/webhooks.cron.ts behind a cursor per organisation;
+// no route calls a webhook. Management sets them up (routes/webhooks.ts).
+
+enum WebhookFormat {
+  JSON
+  SLACK
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Webhook {
+  id             String        @id @default(cuid())
+  organizationId String
+  name           String
+  /// HTTPS only; refused when it points at a private address (at save and at send).
+  url            String
+  format         WebhookFormat
+  /// The event names it is sent: "deal.won", "task.done"...
+  events         String[]
+  /// The signing secret, encrypted with utils/crypto (readable: it has to sign).
+  secretEnc      String
+  active         Boolean       @default(true)
+  /// Set when it paused itself after 20 failures in a row, or was paused by hand.
+  pausedAt       DateTime?
+  failStreak     Int           @default(0)
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User              @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId])
+  @@map("webhooks")
+}
+
+/// One event for one webhook. Unique per source row, so it is never sent twice.
+model WebhookDelivery {
+  id             String                @id @default(cuid())
+  webhookId      String
+  event          String
+  /// Activity | Alert | Test
+  sourceType     String
+  sourceId       String
+  payload        Json
+  status         WebhookDeliveryStatus @default(PENDING)
+  tries          Int                   @default(0)
+  nextTryAt      DateTime              @default(now())
+  lastStatusCode Int?
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime              @default(now())
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@unique([webhookId, sourceType, sourceId])
+  @@index([status, nextTryAt])
+  @@index([webhookId, createdAt])
+  @@map("webhook_deliveries")
+}
+
+/// How far the webhook worker has read each organisation's Activity log and Alerts.
+model WebhookCursor {
+  organizationId String   @id
+  lastActivityAt DateTime
+  lastActivityId String   @default("")
+  lastAlertAt    DateTime
+  lastAlertId    String   @default("")
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("webhook_cursors")
 }

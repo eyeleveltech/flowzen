@@ -37,7 +37,7 @@ export function GoogleCalendarCard() {
   useEffect(() => {
     if (!outcome) return;
     if (outcome === 'connected') toast.success('Google Calendar connected');
-    else setProblem("Google Calendar didn't connect. Try again — and use your company Google account.");
+    else setProblem("Google Calendar didn't connect. Try again, and use your company Google account.");
     router.replace('/profile', { scroll: false });
     void refetch();
   }, [outcome, router, refetch]);
@@ -83,8 +83,8 @@ export function GoogleCalendarCard() {
         {!data.connected ? (
           <>
             <p className="text-sm text-body">
-              Optional. Connect your company Google account and Flowzen shows when you are busy — to others only as
-              &ldquo;Busy&rdquo; — and puts the meetings and shoots you are on into a &ldquo;Flowzen&rdquo; calendar in
+              Optional. Connect your company Google account and Flowzen shows when you are busy (to others only as
+              &ldquo;Busy&rdquo;) and puts the meetings and shoots you are on into a &ldquo;Flowzen&rdquo; calendar in
               your Google.
             </p>
             <button type="button" onClick={connect} className={buttonClass('primary')}>
@@ -116,7 +116,7 @@ export function GoogleCalendarCard() {
             </p>
             <p className="text-xs text-secondary">
               Your Google events show in Flowzen as busy time, and only you see their titles. Meetings and shoots you
-              are on appear in the &ldquo;Flowzen&rdquo; calendar in your Google — change them in Flowzen.
+              are on appear in the &ldquo;Flowzen&rdquo; calendar in your Google. Change them in Flowzen.
             </p>
             <Button variant="danger" onClick={() => void disconnect()} loading={busy}>
               Disconnect

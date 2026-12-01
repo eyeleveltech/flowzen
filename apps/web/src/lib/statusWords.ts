@@ -25,9 +25,9 @@ export const CONTACT_ROLE_LABEL: Record<string, string> = {
 
 /** What each role means, for the forms that ask. */
 export const CONTACT_ROLE_OPTIONS = [
-  { value: 'CONTACT', label: 'Contact — the person you deal with' },
-  { value: 'APPROVER', label: 'Approver — signs the work off' },
-  { value: 'PAYER', label: 'Payer — who the invoice goes to' },
+  { value: 'CONTACT', label: 'Contact: the person you deal with' },
+  { value: 'APPROVER', label: 'Approver: signs the work off' },
+  { value: 'PAYER', label: 'Payer: who the invoice goes to' },
 ];
 
 export const PROFORMA_STATUS_LABEL: Record<string, string> = {

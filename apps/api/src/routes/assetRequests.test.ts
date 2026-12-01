@@ -327,8 +327,8 @@ describe('the stock check', () => {
     ]);
     const alerts = await stockCheckAlerts(ORG, new Date('2026-12-01T05:00:00Z'));
     expect(alerts).toEqual([
-      expect.objectContaining({ rule: 'ASSET_STOCK_CHECK', entityType: 'AssetCheck', entityId: 'u-emp', message: 'Check the kit you hold — 2 items' }),
-      expect.objectContaining({ entityId: 'u-other', message: 'Check the kit you hold — 1 item' }),
+      expect.objectContaining({ rule: 'ASSET_STOCK_CHECK', entityType: 'AssetCheck', entityId: 'u-emp', message: 'Check the kit you hold (2 items)' }),
+      expect.objectContaining({ entityId: 'u-other', message: 'Check the kit you hold (1 item)' }),
     ]);
     // Only kit held since before the check, unticked, and not reported "not with me".
     const where = p.asset.findMany.mock.calls[0][0].where;

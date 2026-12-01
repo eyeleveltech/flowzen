@@ -203,7 +203,7 @@ export default function RetainerProjectPage() {
     const ok = await confirm({
       title: `Remove "${project.name}"?`,
       message: count
-        ? `Its ${plural(count, 'task')} stay on their month cards and move to the retainer's monthly work — they just stop being grouped under this name. The project itself cannot be brought back.`
+        ? `Its ${plural(count, 'task')} stay on their month cards and move to the retainer's monthly work. They stop being grouped under this name. The project itself cannot be brought back.`
         : 'It has no tasks on it. The project itself cannot be brought back.',
       confirmText: 'Remove project',
       variant: 'danger',
@@ -382,7 +382,7 @@ export default function RetainerProjectPage() {
           {visible.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-secondary">
               {scoped.length === 0 && !allMonths
-                ? `Nothing on this project in ${monthLabel(month)}. It has ${plural(view?.total ?? 0, 'task')} in other months — try All months, or step to one of them.`
+                ? `Nothing on this project in ${monthLabel(month)}. It has ${plural(view?.total ?? 0, 'task')} in other months. Try All months, or step to one of them.`
                 : `Nothing matches that. ${plural(scoped.length, 'task')} here altogether.`}
             </p>
           ) : (

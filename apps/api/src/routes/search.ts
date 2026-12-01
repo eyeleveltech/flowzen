@@ -38,7 +38,7 @@ export function taskSearchContext(t: {
   if (t.monthCard) return `${t.monthCard.retainer.company.name} · ${t.retainerProject?.name ?? 'Retainer'}`;
   if (t.internalProject) return `Internal · ${t.internalProject.name}`;
   // An internal task about a client, filed under no project, says whose it is.
-  return t.company ? `Internal — no project · ${t.company.name}` : 'Internal — no project';
+  return t.company ? `Internal (no project) · ${t.company.name}` : 'Internal (no project)';
 }
 
 export const searchRouter = Router();

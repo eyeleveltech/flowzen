@@ -357,9 +357,9 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
       title={forceSample ? 'New sample work' : 'New project'}
       description={
         forceSample
-          ? 'Work given away — nothing quoted and nothing billed. What it costs is tracked, so you can see what winning this client took.'
+          ? 'Work given away: nothing quoted and nothing billed. What it costs is tracked, so you can see what winning this client took.'
           : prefill?.sourceProposalId
-            ? 'Value carries over from the won version — adjust anything before saving.'
+            ? 'Value carries over from the won version. Adjust anything before saving.'
             : 'One-off work with its own price and end date.'
       }
     >
@@ -443,7 +443,7 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
               onChange={setEndDate}
               type="date"
               required={!isSample}
-              hint={isSample ? 'Optional — a sample rarely has one.' : undefined}
+              hint={isSample ? 'Optional. A sample rarely has one.' : undefined}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -529,10 +529,10 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
                 {quoted > 0 ? (
                   <>
                     {formatMoney(customAmountTotal)} of {formatMoney(quoted)} allocated · {customPercentTotal}%
-                    {!amountsMatch && ' — the milestones must add up to the quoted value'}
+                    {!amountsMatch && '. The milestones must add up to the quoted value'}
                   </>
                 ) : (
-                  'Enter the quoted value first — the split is worked out against it'
+                  'Enter the quoted value first. The split is worked out against it'
                 )}
                 {anyTooSmall && ' · every milestone needs at least 1% of the quote'}
               </p>

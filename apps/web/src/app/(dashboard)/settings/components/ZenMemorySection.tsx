@@ -42,13 +42,13 @@ export function ZenMemorySection() {
   return (
     <SectionCard
       title="What Zen remembers"
-      description="Preferences it has picked up from talking to you — how you like things done, not facts about clients or money. Those it looks up fresh every time."
+      description="Preferences it has picked up from talking to you: how you like things done, not facts about clients or money. Those it looks up fresh every time."
     >
       {isPending ? (
         <p className="text-xs text-secondary">Loading…</p>
       ) : memories.length === 0 ? (
         <p className="text-xs text-secondary">
-          Nothing yet. Tell Zen how you like something done — who design work usually goes to, say — and it will keep
+          Nothing yet. Tell Zen how you like something done (who design work usually goes to, say) and it will keep
           that.
         </p>
       ) : (

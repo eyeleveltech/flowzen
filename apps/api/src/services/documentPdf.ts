@@ -64,7 +64,7 @@ export function getLogoDataUri(): string {
     logger.error(`Brand mark missing for the PDF renderer at ${logoPath}: ${said}`);
     throw new Error(
       `The brand mark this document prints could not be read at ${logoPath}. ` +
-        `On a server that means the image was built without apps/api/assets — check the Dockerfile copies it.`,
+        `On a server that means the image was built without apps/api/assets. Check the Dockerfile copies it.`,
     );
   }
   cachedLogoDataUri = `data:image/png;base64,${buf.toString('base64')}`;
