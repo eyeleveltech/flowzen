@@ -260,6 +260,7 @@ describe('putting people in a department', () => {
 
     (prisma.department.findFirst as any).mockResolvedValueOnce(DEPT());
     (prisma.user.findMany as any).mockResolvedValueOnce([{ id: 'u1', departmentId: null }]);
+    (prisma.task.findMany as any).mockResolvedValue([]); // nobody's open tasks to re-home
     const stranger = await request(app).post('/api/departments/move-people').set(...as('boss')).send({ userIds: ['u1', 'u-other-org'], departmentId: 'd-video' });
     expect(stranger.status).toBe(400);
 
@@ -277,6 +278,7 @@ describe('putting people in a department', () => {
   });
 
   it('"Also works in" (Departments Plan 5): set on a person, never their main department too', async () => {
+    (prisma.task.findMany as any).mockResolvedValue([]); // nobody's open tasks to re-home
     const existing = {
       id: 'u1',
       organizationId: 'org-1',

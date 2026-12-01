@@ -112,3 +112,44 @@ export async function resolveTaskDepartment(
   if (keep && choices.includes(keep)) return keep;
   return choices[0] ?? null;
 }
+
+/** A task still being worked on. Done and cancelled tasks keep the department they were done for. */
+export const OPEN_TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'ON_HOLD'] as const;
+
+/**
+ * After people's departments change (Edit person, Move people): their open
+ * tasks whose department nobody on the task is in any more follow the lead's
+ * main department — or, if the lead has none, the next person's.
+ *
+ * A task tagged with a helper's department stays while that helper is still
+ * in it, and a person who keeps the old department under "Also works in"
+ * keeps their tasks there. Done and cancelled tasks never move, so past
+ * months' figures stay true (the user's call, 2026-12-01).
+ *
+ * Returns how many tasks moved.
+ */
+export async function rehomeOpenTasks(db: Pick<typeof prisma, 'task'>, organizationId: string, userIds: string[]): Promise<number> {
+  if (userIds.length === 0) return 0;
+  const tasks = await db.task.findMany({
+    where: { organizationId, deletedAt: null, status: { in: [...OPEN_TASK_STATUSES] }, assignees: { some: { userId: { in: userIds } } } },
+    select: {
+      id: true,
+      departmentId: true,
+      assigneeId: true,
+      assignees: { select: { user: { select: { id: true, ...DEPARTMENT_IDS_SELECT } } } },
+    },
+  });
+  const moves = new Map<string, string[]>();
+  for (const t of tasks) {
+    const people = t.assignees.map((a) => a.user).sort((a, b) => Number(b.id === t.assigneeId) - Number(a.id === t.assigneeId));
+    if (t.departmentId && people.some((p) => isInDepartment(p, t.departmentId!))) continue;
+    const to = people.find((p) => p.departmentId)?.departmentId;
+    if (!to || to === t.departmentId) continue;
+    moves.set(to, [...(moves.get(to) ?? []), t.id]);
+  }
+  let moved = 0;
+  for (const [departmentId, ids] of moves) {
+    moved += (await db.task.updateMany({ where: { organizationId, id: { in: ids } }, data: { departmentId } })).count;
+  }
+  return moved;
+}

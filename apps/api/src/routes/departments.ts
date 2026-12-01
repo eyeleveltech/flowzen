@@ -2,7 +2,7 @@ import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { RolePreset } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
-import { inDepartments } from '../services/departmentMembership.js';
+import { inDepartments, rehomeOpenTasks } from '../services/departmentMembership.js';
 import { authenticate, hasPermission, requirePermission, resolvePermissions, type AuthRequest } from '../middleware/auth.js';
 import { emitToOrganization } from '../sse.js';
 import { isDepartmentScoped } from '../services/teamScope.js';
@@ -301,6 +301,8 @@ departmentsRouter.post('/move-people', requirePermission('setup.admin'), async (
     const moving = people.filter((p) => p.departmentId !== to.id).map((p) => p.id);
     if (moving.length) {
       await prisma.$transaction((tx) => moveInto(tx, orgId, { id: { in: moving } }, to));
+      // Their open tasks on the department they left follow them.
+      await rehomeOpenTasks(prisma, orgId, moving);
       await log(orgId, req.user!.userId, to.id, 'department_people_moved', { name: to.name, userIds: moving });
       changed(orgId);
     }

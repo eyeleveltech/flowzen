@@ -16,6 +16,7 @@ import { Prisma, RolePreset } from '@prisma/client';
 import { bookValue } from '../utils/assetValue.js';
 import { teamScope } from '../services/teamScope.js';
 import { managementAccessLost } from '../services/credentials.js';
+import { rehomeOpenTasks } from '../services/departmentMembership.js';
 
 const PERMISSION_KEYS = [
   'work.own', 'work.team', 'work.all',
@@ -740,6 +741,11 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
         prisma.userDepartment.deleteMany({ where: { userId: id, departmentId: { notIn: keep } } }),
         prisma.userDepartment.createMany({ data: keep.map((departmentId) => ({ userId: id, departmentId })), skipDuplicates: true }),
       ]);
+    }
+    // A new main department, or one taken out of "Also works in": their open
+    // tasks on a department nobody on them is in any more follow them.
+    if ((placed && placed.id !== existing.departmentId) || extrasAfter) {
+      await rehomeOpenTasks(prisma, orgId, [id]);
     }
     const extrasNow = await prisma.userDepartment.findMany({
       where: { userId: id },
