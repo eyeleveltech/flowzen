@@ -16,23 +16,31 @@ export function EmptyState({
   title,
   hint,
   action,
+  size = 'md',
   className,
 }: {
   icon?: LucideIcon;
   title: string;
   hint?: string;
   action?: React.ReactNode;
+  /**
+   * `sm` for a list inside a card or a table (Design Plan 1, decision 6): the
+   * same dashed box and words, sized to the space, so an empty list reads the
+   * same everywhere without a page-sized box in a small card.
+   */
+  size?: 'md' | 'sm';
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface px-6 py-12 text-center',
+        'flex flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface text-center',
+        size === 'sm' ? 'px-4 py-5' : 'px-6 py-12',
         className,
       )}
     >
-      {Icon && (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-subtle">
+      {Icon && size === 'md' && (
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-card bg-subtle">
           <Icon className="h-5 w-5 text-secondary" strokeWidth={1.75} />
         </div>
       )}
@@ -71,7 +79,7 @@ export function LoadError({
         ? 'You have been signed out. Sign in again.'
         : message || 'The server did not answer.';
   return (
-    <div role="alert" className={cn('flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-tint px-4 py-3', className)}>
+    <div role="alert" className={cn('flex items-start gap-3 rounded-card border border-danger/30 bg-danger-tint px-4 py-3', className)}>
       <div className="flex-1">
         <p className="text-sm font-semibold text-danger">Could not load {what}.</p>
         <p className="mt-0.5 text-xs text-secondary">{why}</p>
@@ -94,7 +102,7 @@ export function ErrorNote({
   onDismiss?: () => void;
 }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-tint px-3 py-2.5">
+    <div className="flex items-start gap-2 rounded-card border border-danger/30 bg-danger-tint px-3 py-2.5">
       <p className="flex-1 text-sm text-danger">{children}</p>
       {onDismiss && (
         <button onClick={onDismiss} className="shrink-0 text-xs font-medium text-danger underline">
@@ -123,7 +131,7 @@ export function Note({
     info: 'border-info/30 bg-info-tint text-info',
   };
   return (
-    <div className={cn('flex items-start gap-2 rounded-xl border px-3 py-2.5', tones[tone])}>
+    <div className={cn('flex items-start gap-2 rounded-card border px-3 py-2.5', tones[tone])}>
       <p className="flex-1 text-xs">{children}</p>
       {onDismiss && (
         <button onClick={onDismiss} className="shrink-0 text-xs font-medium underline">

@@ -196,7 +196,7 @@ export function MaintenanceModal({
           {canSeeFigures && (
             <>
               <Field label="What it cost" type="number" value={amount} onChange={setAmount} />
-              <label className="flex items-start gap-3 rounded-xl border border-border bg-subtle p-3">
+              <label className="flex items-start gap-3 rounded-card border border-border bg-subtle p-3">
                 <input
                   type="checkbox"
                   checked={recordCost}

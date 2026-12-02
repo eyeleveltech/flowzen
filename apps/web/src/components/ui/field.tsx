@@ -65,7 +65,7 @@ export function Field({
           disabled={disabled}
           aria-invalid={!!error}
           aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
-          className={`w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-body outline-none transition-colors duration-150 motion-reduce:transition-none resize-none ${
+          className={`w-full rounded-input border bg-white px-4 py-2.5 text-sm text-body outline-none transition-colors duration-150 motion-reduce:transition-none resize-none ${
             error
               ? 'border-danger focus:border-danger focus:ring-danger/20'
               : 'border-border focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1'
@@ -92,7 +92,7 @@ export function Field({
             max={max}
             aria-invalid={!!error}
             aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
-            className={`w-full rounded-xl border bg-white ${
+            className={`w-full rounded-input border bg-white ${
               icon ? 'pl-9' : 'px-4'
             } pr-4 py-2.5 text-sm text-body outline-none transition-colors duration-150 motion-reduce:transition-none ${
               error
@@ -207,7 +207,7 @@ export function FieldCheckbox({
   const fieldId = id || generatedId;
 
   return (
-    <div className={`flex items-start gap-3 p-3 bg-subtle border border-border rounded-xl ${className}`}>
+    <div className={`flex items-start gap-3 p-3 bg-subtle border border-border rounded-card ${className}`}>
       <input
         id={fieldId}
         type="checkbox"

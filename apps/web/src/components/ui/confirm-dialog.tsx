@@ -75,7 +75,7 @@ export function ConfirmDialog() {
   // read as a third kind of severity sitting between neutral and destructive that nothing else
   // in the product uses.
   const getConfirmButtonClass = () => {
-    const baseClass = "px-4 py-2 text-sm font-semibold rounded-xl transition-[transform,background-color,border-color,color] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1";
+    const baseClass = "px-4 py-2 text-sm font-semibold rounded-card transition-[transform,background-color,border-color,color] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1";
     switch (variant) {
       case 'danger':
         return `${baseClass} bg-danger text-white hover:bg-danger-hover`;
@@ -119,7 +119,7 @@ export function ConfirmDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-white p-6 shadow-modal z-10"
+            className="relative w-full max-w-md overflow-hidden rounded-card border border-border bg-white p-6 shadow-modal z-10"
           >
             {/* Close Button */}
             <button
@@ -161,7 +161,7 @@ export function ConfirmDialog() {
                       spellCheck={false}
                       // House focus convention. This was a red ring on every variant, including
                       // the non-destructive ones, which made an ordinary text field look alarming.
-                      className="w-full rounded-xl border border-border px-3 py-2 text-sm text-primary outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 placeholder:text-secondary"
+                      className="w-full rounded-input border border-border px-3 py-2 text-sm text-primary outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 placeholder:text-secondary"
                     />
                   </div>
                 )}
@@ -173,7 +173,7 @@ export function ConfirmDialog() {
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-sm font-semibold text-body-soft bg-white border border-border rounded-xl hover:bg-surface transition-[transform,background-color,border-color,color] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1"
+                className="px-4 py-2 text-sm font-semibold text-body-soft bg-white border border-border rounded-button hover:bg-surface transition-[transform,background-color,border-color,color] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1"
               >
                 {cancelText}
               </button>

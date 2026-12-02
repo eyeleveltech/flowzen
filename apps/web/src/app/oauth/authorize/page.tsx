@@ -23,6 +23,7 @@ import { api, ApiError, type OAuthAuthorizeInfo, type OAuthAuthorizeParams } fro
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 const PARAM_KEYS: (keyof OAuthAuthorizeParams)[] = [
   'client_id',
@@ -99,7 +100,7 @@ export default function OAuthAuthorizePage() {
           <img src="/brand/logo-flowzen-240.webp" alt="Flowzen" width={263} height={240} className="h-10 w-auto object-contain" />
         </div>
 
-        <div className="rounded-2xl border border-line bg-white p-6">
+        <Card padding="none" className="border-line p-6">
           {problem ? (
             <Trouble problem={problem} />
           ) : !info ? (
@@ -149,7 +150,7 @@ export default function OAuthAuthorizePage() {
                 </p>
               )}
 
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-info">
+              <div className="mt-5 flex items-start gap-2.5 rounded-card border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-info">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
                   Everything it does shows in the history as you, via {info.app.name}. You can disconnect it any time in
@@ -177,7 +178,7 @@ export default function OAuthAuthorizePage() {
               </p>
             </>
           )}
-        </div>
+        </Card>
       </m.div>
     </div>
   );

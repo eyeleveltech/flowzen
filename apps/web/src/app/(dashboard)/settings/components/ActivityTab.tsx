@@ -22,7 +22,7 @@ import { api, ApiError, type AuditEntry, type AuditFilters } from '@/lib/api-v2'
 import { SectionCard } from '@/components/ui/section-card';
 import { Field, FieldSelect } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 
 const PAGE = 50;
 
@@ -179,9 +179,7 @@ export function ActivityTab({
           ))}
         </div>
       ) : entries.length === 0 ? (
-        <p className="py-8 text-center text-sm text-secondary">
-          {filtered ? 'Nothing matches these filters.' : 'Nothing recorded yet.'}
-        </p>
+        <EmptyState size="sm" title={filtered ? 'Nothing matches these filters.' : 'Nothing recorded yet.'} />
       ) : (
         <div className="space-y-6">
           {days.map((d) => (

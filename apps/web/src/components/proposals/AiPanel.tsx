@@ -25,6 +25,7 @@ import {
 } from '@/lib/api-v2';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 const STARTERS = [
   'Write the first draft',
@@ -108,7 +109,7 @@ export function AiPanel({
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-border bg-white">
+    <Card padding="none" className="flex flex-col">
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Sparkles className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-semibold text-primary">Write with AI</h2>
@@ -117,7 +118,7 @@ export function AiPanel({
 
       <div ref={list} className="max-h-[62vh] min-h-[16rem] space-y-4 overflow-y-auto px-4 py-4">
         {thread.length === 0 && !asking && (
-          <div className="rounded-xl bg-subtle px-4 py-4 text-sm text-body">
+          <div className="rounded-card bg-subtle px-4 py-4 text-sm text-body">
             <p className="font-semibold text-primary">Tell it about the client, or ask for the first draft.</p>
             <p className="mt-1 text-xs text-secondary">
               It already knows the client record, the services on the Pricing tab and the studio&apos;s terms. It never writes prices,
@@ -128,7 +129,7 @@ export function AiPanel({
 
         {thread.map((e) =>
           e.from === 'you' ? (
-            <div key={e.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm text-white">
+            <div key={e.id} className="ml-auto max-w-[85%] rounded-card rounded-br-md bg-primary px-3.5 py-2 text-sm text-white">
               {e.text}
             </div>
           ) : (
@@ -138,7 +139,7 @@ export function AiPanel({
 
         {asking && (
           <>
-            <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm text-white">{asking}</div>
+            <div className="ml-auto max-w-[85%] rounded-card rounded-br-md bg-primary px-3.5 py-2 text-sm text-white">{asking}</div>
             <p className="flex items-center gap-2 text-sm text-secondary" aria-live="polite">
               <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
               Writing… this can take up to a minute for a full draft.
@@ -148,7 +149,7 @@ export function AiPanel({
       </div>
 
       {error && (
-        <p className="mx-4 mb-2 rounded-xl border border-danger/30 bg-danger-tint px-3 py-2 text-xs text-danger">
+        <p className="mx-4 mb-2 rounded-card border border-danger/30 bg-danger-tint px-3 py-2 text-xs text-danger">
           {error.text}{' '}
           {error.noKey && (
             <Link href="/settings?tab=zen" className="font-semibold underline">
@@ -192,7 +193,7 @@ export function AiPanel({
                 }
               }}
               placeholder="e.g. They want more clinic bookings from Instagram. 3-month timeline, warm but premium."
-              className="min-h-[2.75rem] flex-1 resize-y rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+              className="min-h-[2.75rem] flex-1 resize-y rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
               maxLength={2000}
               disabled={Boolean(asking)}
             />
@@ -206,7 +207,7 @@ export function AiPanel({
           {doc.status === 'FINAL' ? 'This version is final. Start a new version to change it.' : 'This version is with Management for review.'}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -248,7 +249,7 @@ function AiAnswer({
         </div>
       )}
       {entry.lines && (
-        <div className="rounded-xl border border-border bg-subtle/60 p-3">
+        <div className="rounded-card border border-border bg-subtle/60 p-3">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-primary">For the Pricing tab</p>
             {entry.lines.status !== 'PENDING' && (
@@ -305,7 +306,7 @@ function ChangeCard({
   const [open, setOpen] = useState(false);
   const done = change.status !== 'PENDING';
   return (
-    <div className={`rounded-xl border p-3 ${done ? 'border-border bg-white opacity-70' : 'border-primary/30 bg-white'}`}>
+    <div className={`rounded-card border p-3 ${done ? 'border-border bg-white opacity-70' : 'border-primary/30 bg-white'}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-primary">
           {change.title}

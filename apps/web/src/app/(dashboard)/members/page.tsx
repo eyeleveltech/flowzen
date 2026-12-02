@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { teamTabRedirect } from '@/lib/departmentPage';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
-import { ErrorNote, Note } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { api, fileUrl } from '@/lib/api-v2';
 import { getInitials, getAvatarColor } from '@/lib/utils';
 import { AssignTaskModal } from '@/components/work/AssignTaskModal';
@@ -287,7 +287,7 @@ export default function MembersPage() {
       </StatRow>
 
       {/* Delivery table */}
-      <div className="border border-border rounded-xl overflow-hidden">
+      <div className="border border-border rounded-card overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h2 className="text-sm font-semibold text-primary">Delivery</h2>
           <span className="text-micro text-secondary">
@@ -315,7 +315,7 @@ export default function MembersPage() {
             {loading ? (
               <TableRowsSkeleton cols={6} />
             ) : members.length === 0 ? (
-              <tr><td colSpan={6} className="px-5 py-16 text-center text-sm text-secondary">No team members found.</td></tr>
+              <tr><td colSpan={6} className="p-3"><EmptyState size="sm" title="No team members found." /></td></tr>
             ) : (grouped ? groups : [{ id: 'all', name: '', headName: null, rows: members }]).flatMap((g) => [
               ...(grouped
                 ? [
@@ -339,7 +339,7 @@ export default function MembersPage() {
               >
                 <td className="">
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-micro font-bold ${getAvatarColor(m.name)}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-micro font-semibold ${getAvatarColor(m.name)}`}>
                       {getInitials(m.name)}
                     </div>
                     {/*

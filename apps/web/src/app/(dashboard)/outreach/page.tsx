@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { ShowMore } from '@/components/ui/show-more';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ApiError, api, fileUrl, formatDate, type DuplicateVerdict } from '@/lib/api-v2';
@@ -641,7 +641,7 @@ export default function OutreachPage() {
       {/* The left-accent note the retainer card and the rest of the app use for
           "here is why this screen behaves the way it does" — a plain bordered
           box reads as another card of content, which this is not. */}
-      <div className="mb-6 rounded-r-xl border-l-[3px] border-accent bg-subtle/60 px-4 py-3">
+      <div className="mb-6 rounded-r-card border-l-[3px] border-accent bg-subtle/60 px-4 py-3">
         <p className="mb-0.5 text-sm font-semibold text-primary">Deliberately not in the company list</p>
         <p className="text-sm text-secondary">
           {cold} scraped names nobody has <span className="italic">spoken</span> to. A <span className="text-primary font-medium">reply</span>, then a promote, turns a row into a Company, and only then does it appear <span className="italic">anywhere else</span> in the system.
@@ -1116,7 +1116,7 @@ export default function OutreachPage() {
           </div>
           {/* The lead's next step does not vanish with the lead. */}
           {promotingEntry?.nextStep?.trim() && (
-            <p className="rounded-xl border border-border bg-subtle/40 px-3 py-2.5 text-xs text-body">
+            <p className="rounded-card border border-border bg-subtle/40 px-3 py-2.5 text-xs text-body">
               Their next step, “{promotingEntry.nextStep.trim()}”
               {promotingEntry.nextActionDate ? ` by ${formatDate(promotingEntry.nextActionDate)}` : ''}, becomes a
               follow-up task for the owner, on the new company.
@@ -1191,7 +1191,7 @@ export default function OutreachPage() {
           <div className="border-t border-border pt-4">
             <p className="eyebrow mb-2">History</p>
             {history.length === 0 ? (
-              <p className="text-xs text-secondary">Nothing recorded yet. Status changes show up here.</p>
+              <EmptyState size="sm" title="Nothing recorded yet." hint="Status changes show up here." />
             ) : (
               <ol className="space-y-2">
                 {history.map((h) => (

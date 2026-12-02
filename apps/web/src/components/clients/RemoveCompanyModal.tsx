@@ -216,7 +216,7 @@ function Option({
       onClick={onSelect}
       disabled={disabled}
       aria-pressed={selected}
-      className={`w-full rounded-xl border p-3.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 ${
+      className={`w-full rounded-button border p-3.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 ${
         selected
           ? tone === 'danger'
             ? 'border-danger/40 bg-danger-tint'

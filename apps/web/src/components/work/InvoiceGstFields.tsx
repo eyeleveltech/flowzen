@@ -107,7 +107,7 @@ export function InvoiceGstFields({
 }) {
   const words = WORDS[kind];
   return (
-    <div className="space-y-3 rounded-xl border border-border p-3">
+    <div className="space-y-3 rounded-card border border-border p-3">
       <FieldCheckbox
         label={words.tick}
         checked={gst.on}

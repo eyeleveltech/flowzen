@@ -525,7 +525,7 @@ export function CommandPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -20 }}
             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.15 }}
-            className="fixed left-1/2 top-[20%] z-50 w-full max-w-xl -translate-x-1/2 rounded-2xl border border-border bg-white shadow-modal"
+            className="fixed left-1/2 top-[20%] z-50 w-full max-w-xl -translate-x-1/2 rounded-card border border-border bg-white shadow-modal"
           >
             {/* Search input */}
             <div className="flex items-center gap-3 px-5 py-4 border-b border-subtle">
@@ -647,7 +647,7 @@ function ResultSection({
             key={item.id}
             onClick={() => onChoose(item)}
             onMouseEnter={() => onHover(globalIndex)}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors group ${isSelected ? 'bg-subtle' : 'hover:bg-surface'}`}
+            className={`flex w-full items-center gap-3 rounded-button px-3 py-2.5 text-sm transition-colors group ${isSelected ? 'bg-subtle' : 'hover:bg-surface'}`}
           >
             <span className="text-primary font-medium truncate">{item.label}</span>
             <span className="text-secondary text-xs truncate">{item.sub}</span>

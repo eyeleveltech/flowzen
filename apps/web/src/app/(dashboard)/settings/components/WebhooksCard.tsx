@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, FieldSelect } from '@/components/ui/field';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
-import { ErrorNote, Note } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { RowMenu } from '@/components/ui/row-menu';
 import { Table, THead, TH, TBody, TR, TD } from '@/components/ui/table';
 import { useConfirmStore } from '@/stores/confirm';
@@ -57,9 +57,11 @@ export function WebhooksCard({ when }: { when: (iso: string) => string }) {
         </div>
       )}
       {data.webhooks.length === 0 ? (
-        <p className="text-sm text-secondary">
-          None yet. Paste a Zapier, Make or n8n catch address for JSON, or a Slack incoming-webhook address for one line per event.
-        </p>
+        <EmptyState
+          size="sm"
+          title="No webhooks yet."
+          hint="Paste a Zapier, Make or n8n catch address for JSON, or a Slack incoming-webhook address for one line per event."
+        />
       ) : (
         <ul className="-mx-5 divide-y divide-line sm:-mx-6" data-testid="webhooks">
           {data.webhooks.map((w) => (
@@ -327,7 +329,7 @@ function DeliveriesModal({ row, when, onClose }: { row: WebhookRow; when: (iso: 
         {!data ? (
           <p className="text-sm text-secondary">Loading…</p>
         ) : data.deliveries.length === 0 ? (
-          <p className="text-sm text-secondary">Nothing in the last 30 days.</p>
+          <EmptyState size="sm" title="Nothing in the last 30 days." />
         ) : (
           <Table>
             <THead>

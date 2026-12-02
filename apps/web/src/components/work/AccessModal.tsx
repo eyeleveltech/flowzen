@@ -117,7 +117,7 @@ export function AccessModal({ person, onClose, onSaved }: { person: Person; onCl
             return (
               <label
                 key={p.key}
-                className={`flex items-start gap-3 rounded-xl border border-border p-3 ${isGranted ? 'bg-subtle/50' : 'cursor-pointer hover:bg-subtle/30'}`}
+                className={`flex items-start gap-3 rounded-card border border-border p-3 ${isGranted ? 'bg-subtle/50' : 'cursor-pointer hover:bg-subtle/30'}`}
               >
                 <input
                   type="checkbox"

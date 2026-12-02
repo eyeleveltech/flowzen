@@ -23,6 +23,7 @@ import { cn, getAvatarColor, getInitials, plural } from '@/lib/utils';
 import { addDays, WEEKDAY } from '@/components/calendar/calendarDrawing';
 import { groupTasks, placeLine, statusLabel, TASK_GROUPS, type BoardTask } from './boardBits';
 import { eventTime } from './PeopleTab';
+import { EmptyState } from '@/components/ui/empty-state';
 
 type Person = DepartmentOverview['people'][number];
 
@@ -122,7 +123,7 @@ export function PersonPanel({
       {person && (
         <div className="h-full space-y-7 overflow-y-auto px-6 py-6">
           <div className="flex flex-wrap items-center gap-3">
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getAvatarColor(person.name)}`}>
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${getAvatarColor(person.name)}`}>
               {getInitials(person.name)}
             </div>
             <div className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -163,7 +164,7 @@ export function PersonPanel({
           {/* ── Clients and projects ── */}
           <Section title="Clients and projects">
             {work.length === 0 ? (
-              <p className="text-sm text-secondary">No open work.</p>
+              <EmptyState size="sm" title="No open work." />
             ) : (
               <ul className="space-y-1 text-sm">
                 {work.map(([line, n]) => (

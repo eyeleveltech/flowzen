@@ -41,7 +41,7 @@ export function DuplicateNotice({
 
   return (
     <div
-      className={`-mt-2 rounded-xl border px-3.5 py-3 text-sm ${
+      className={`-mt-2 rounded-card border px-3.5 py-3 text-sm ${
         blocked
           ? 'border-danger/30 bg-danger-tint text-danger'
           : 'border-warning/30 bg-warning-tint text-warning-ink'

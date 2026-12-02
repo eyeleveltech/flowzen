@@ -179,7 +179,7 @@ export function EditRetainerModal({ retainer, companyName, companyId, openMonthL
               <p className="text-sm text-secondary">Done. Nothing is left at the old fee.</p>
             ) : (
               stale.map((pf) => (
-                <div key={pf.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/30 bg-warning-tint px-3 py-2.5">
+                <div key={pf.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning/30 bg-warning-tint px-3 py-2.5">
                   <p className="text-sm text-warning-ink">
                     Proforma <span className="font-mono">{pf.number}</span> for {pf.month ? monthLabel(pf.month) : 'the open month'} asks for{' '}
                     {formatMoney(pf.amount)} before GST. The client will be billed the old fee unless it is raised again.

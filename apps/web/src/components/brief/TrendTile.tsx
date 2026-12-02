@@ -6,6 +6,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sparkline, type SparkPoint } from './Sparkline';
 import { changePct } from './format';
+import { Card } from '@/components/ui/card';
 
 /**
  * A number that counts up to itself, once — when it first appears. A later
@@ -83,9 +84,9 @@ export function TrendTile({
         }.`;
 
   return (
-    <div
+    <Card padding="none"
       className={cn(
-        'group relative flex flex-col rounded-card border border-border bg-white p-4 transition-[border-color,box-shadow] hover:border-line hover:shadow-overlay',
+        'group relative flex flex-col p-4 transition-[border-color,box-shadow] hover:border-line hover:shadow-overlay',
         className,
       )}
     >
@@ -121,6 +122,6 @@ export function TrendTile({
       </div>
       <Sparkline points={points} format={pointFormat} label={trendWords} className="relative z-[1] mt-3" />
       <p className="pointer-events-none mt-2 text-xs text-secondary">{note}</p>
-    </div>
+    </Card>
   );
 }

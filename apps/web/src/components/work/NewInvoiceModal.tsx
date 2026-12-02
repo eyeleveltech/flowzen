@@ -201,7 +201,7 @@ export function NewInvoiceModal({ onClose, onCreated }: Props) {
           )}
 
           {proformaToLink && (
-            <label className="flex items-start gap-2 rounded-xl border border-border bg-subtle/60 px-3 py-2.5 text-sm text-body">
+            <label className="flex items-start gap-2 rounded-card border border-border bg-subtle/60 px-3 py-2.5 text-sm text-body">
               <input
                 type="checkbox"
                 className="mt-0.5"

@@ -74,6 +74,7 @@ import { withDueTime } from '@/lib/due-time';
 import { RepeatMark } from '@/components/work/RepeatMark';
 import { NotFoundPanel } from '@/components/ui/not-found-panel';
 import { changeTaskStatus } from '@/lib/task-status';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /*
  * Every dialog on this page, and the task drawer, fetched when first opened
@@ -562,7 +563,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
         <div className="flex items-center gap-3">
           <Link
             href="/companies"
-            className="p-2 rounded-xl border border-border hover:bg-subtle text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary/20"
+            className="p-2 rounded-card border border-border hover:bg-subtle text-secondary hover:text-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary/20"
             aria-label="Back to Company Directory"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -665,7 +666,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 </div>
                 <Button
                   onClick={() => setIsAddPersonOpen(true)}
-                  className="bg-primary text-white hover:bg-primary/90 rounded-xl px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
+                  className="bg-primary text-white hover:bg-primary/90 rounded-card px-3 py-1.5 text-xs font-medium flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Person</span>
@@ -673,13 +674,13 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
               </div>
 
               {!company.people || company.people.length === 0 ? (
-                <p className="text-xs text-muted py-4 text-center">No contact persons listed yet.</p>
+                <EmptyState size="sm" title="No contact persons listed yet." />
               ) : (
                 <div className="space-y-3">
                   {company.people.map((p: any) => (
                     <div
                       key={p.id}
-                      className="p-3.5 bg-subtle/40 border border-border rounded-xl flex items-center justify-between gap-3"
+                      className="p-3.5 bg-subtle/40 border border-border rounded-card flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -749,7 +750,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 retainer.
               */}
               {activeRetainer && (
-                <div className="p-4 bg-success-tint/40 border border-success/30 rounded-xl">
+                <div className="p-4 bg-success-tint/40 border border-success/30 rounded-card">
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="eyebrow text-success">
@@ -783,7 +784,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                     <Link
                       key={pr.id}
                       href={`/projects/${pr.id}?from=company`}
-                      className="block rounded-xl border border-info/30 bg-info-tint/40 p-4 transition-colors hover:bg-info-tint/70 outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="block rounded-card border border-info/30 bg-info-tint/40 p-4 transition-colors hover:bg-info-tint/70 outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <span className="eyebrow text-info">
                         Live Project
@@ -808,7 +809,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
               )}
 
               {!activeRetainer && liveProjects.length === 0 && pastProjects.length === 0 && (
-                <p className="text-xs text-muted py-3">No active retainer or project linked.</p>
+                <EmptyState size="sm" title="No active retainer or project linked." />
               )}
             </Card>
           </div>
@@ -1191,11 +1192,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
           </div>
 
           {!company.proposals || company.proposals.length === 0 ? (
-            <Card className="p-12 text-center">
-              <FileText className="w-10 h-10 text-muted mx-auto mb-3" />
-              <h3 className="text-sm font-semibold text-primary">No Proposals</h3>
-              <p className="text-xs text-secondary mt-1">No commercial proposals have been sent to this company yet.</p>
-            </Card>
+            <EmptyState icon={FileText} title="No proposals yet." hint="No commercial proposals have been sent to this company yet." />
           ) : (
             company.proposals.map((prop: any) => {
               const live = !prop.outcome;
@@ -1266,7 +1263,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                     {prop.versions?.map((v: any) => (
                       <div
                         key={v.id}
-                        className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                        className={`p-3 rounded-card border flex items-center justify-between gap-3 ${
                           prop.wonVersionId === v.id
                             ? 'bg-success-tint/40 border-success/30'
                             : 'bg-subtle/40 border-border'
@@ -1274,7 +1271,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-primary">v{v.n}</span>
+                            <span className="text-xs font-semibold text-primary">v{v.n}</span>
                             {canSeeDealValues && (
                               <span className="text-xs font-mono font-semibold tabular-nums text-primary">
                                 {formatMoney(v.value)}
@@ -1491,11 +1488,11 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
               Advance Proforma Invoices
             </h3>
             {!company.proformas || company.proformas.length === 0 ? (
-              <p className="text-xs text-muted py-2">No proforma advance requests generated.</p>
+              <EmptyState size="sm" title="No proforma advance requests generated." />
             ) : (
               <div className="space-y-2">
                 {company.proformas.map((pi: any) => (
-                  <div key={pi.id} className="p-3 bg-subtle/40 border border-border rounded-xl flex items-center justify-between">
+                  <div key={pi.id} className="p-3 bg-subtle/40 border border-border rounded-card flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-sm font-semibold text-primary">{pi.number}</span>
@@ -1567,11 +1564,11 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
               Tax Invoices (Tally Mirror)
             </h3>
             {!company.invoices || company.invoices.length === 0 ? (
-              <p className="text-xs text-muted py-2">No tax invoices recorded.</p>
+              <EmptyState size="sm" title="No tax invoices recorded." />
             ) : (
               <div className="space-y-2">
                 {company.invoices.map((inv: any) => (
-                  <div key={inv.id} className="p-3 bg-subtle/40 border border-border rounded-xl flex items-center justify-between">
+                  <div key={inv.id} className="p-3 bg-subtle/40 border border-border rounded-card flex items-center justify-between">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-sm font-semibold text-primary">{inv.number}</span>
@@ -1603,7 +1600,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
             Activity & Audit History
           </h3>
           {!company.activities || company.activities.length === 0 ? (
-            <p className="text-xs text-muted py-2">No recorded activities for this company.</p>
+            <EmptyState size="sm" title="No recorded activities for this company." />
           ) : (
             <div className="space-y-3">
               {/*
@@ -1645,7 +1642,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
       {/* ── Add Person Modal ── */}
       {isAddPersonOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white border border-border rounded-xl shadow-modal w-full max-w-md p-6 animate-in zoom-in-95">
+          <Card padding="none" className="shadow-modal w-full max-w-md p-6 animate-in zoom-in-95">
             <h2 className="text-lg font-semibold text-primary">Add Contact Person</h2>
             <p className="text-xs text-secondary mt-1">Add a key contact, approver, or billing payer for {company.name}.</p>
 
@@ -1658,7 +1655,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                   value={personName}
                   onChange={(e) => setPersonName(e.target.value)}
                   placeholder="e.g. Meera Krishnan"
-                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-xl text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-input text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
                 />
               </div>
 
@@ -1667,7 +1664,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 <select id="role"
                   value={personRole}
                   onChange={(e) => setPersonRole(e.target.value as any)}
-                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-xl text-body focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-input text-body focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
                 >
                   {CONTACT_ROLE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -1684,7 +1681,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                     onChange={(e) => setPersonEmail(e.target.value)}
                     placeholder="email@company.com"
                     aria-invalid={emailLooksWrong}
-                    className={`w-full px-3 py-2 text-sm bg-white border rounded-xl text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:outline-none ${
+                    className={`w-full px-3 py-2 text-sm bg-white border rounded-input text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:outline-none ${
                       emailLooksWrong
                         ? 'border-danger focus-visible:ring-danger/20'
                         : 'border-border focus-visible:ring-primary/20'
@@ -1709,7 +1706,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                     value={personPhone}
                     onChange={(e) => setPersonPhone(e.target.value)}
                     placeholder="+91 98401 00000"
-                    className="w-full px-3 py-2 text-sm bg-white border border-border rounded-xl text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
+                    className="w-full px-3 py-2 text-sm bg-white border border-border rounded-input text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
                   />
                 </div>
               </div>
@@ -1721,7 +1718,7 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                   value={personLinkedin}
                   onChange={(e) => setPersonLinkedin(e.target.value)}
                   placeholder="https://www.linkedin.com/in/…"
-                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-xl text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
+                  className="w-full px-3 py-2 text-sm bg-white border border-border rounded-input text-primary placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:outline-none"
                 />
               </div>
 
@@ -1729,20 +1726,20 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ id: st
                 <Button
                   type="button"
                   onClick={() => setIsAddPersonOpen(false)}
-                  className="bg-subtle text-secondary hover:text-primary rounded-xl px-4 py-2 text-sm font-medium"
+                  className="bg-subtle text-secondary hover:text-primary rounded-card px-4 py-2 text-sm font-medium"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
                   disabled={addingPerson || !personName.trim() || emailLooksWrong}
-                  className="bg-primary text-white hover:bg-primary/90 rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50"
+                  className="bg-primary text-white hover:bg-primary/90 rounded-card px-4 py-2 text-sm font-medium disabled:opacity-50"
                 >
                   {addingPerson ? 'Adding…' : 'Add Person'}
                 </Button>
               </div>
             </form>
-          </div>
+          </Card>
         </div>
       )}
 

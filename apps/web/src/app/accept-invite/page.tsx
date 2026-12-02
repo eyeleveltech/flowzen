@@ -68,7 +68,7 @@ function AcceptInvite() {
 
       <form onSubmit={submit} className="space-y-4">
         {error && (
-          <p className="rounded-xl border border-danger/20 bg-danger-tint px-4 py-3 text-sm text-danger">
+          <p className="rounded-card border border-danger/20 bg-danger-tint px-4 py-3 text-sm text-danger">
             {error}
           </p>
         )}
@@ -83,7 +83,7 @@ function AcceptInvite() {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
-              className="w-full rounded-xl border border-border bg-white px-4 py-2.5 pr-10 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+              className="w-full rounded-input border border-border bg-white px-4 py-2.5 pr-10 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
             />
             <button
               type="button"
@@ -104,14 +104,14 @@ function AcceptInvite() {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             required
-            className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="w-full rounded-input border border-border bg-white px-4 py-2.5 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
           />
         </div>
 
         <button
           type="submit"
           disabled={saving || password.length < 8}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-button bg-primary px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Set it and sign in

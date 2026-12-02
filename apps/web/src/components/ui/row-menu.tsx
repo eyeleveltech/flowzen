@@ -138,7 +138,7 @@ export function RowMenu({ actions, label }: { actions: RowAction[]; label: strin
               if (e.key === 'ArrowDown') move(e, 1);
               else if (e.key === 'ArrowUp') move(e, -1);
             }}
-            className="fixed z-9999 rounded-xl border border-border bg-white p-1.5 shadow-overlay"
+            className="fixed z-9999 rounded-card border border-border bg-white p-1.5 shadow-overlay"
             style={{
               width: MENU_WIDTH,
               // Right-aligned to the trigger: the menu hangs back into the

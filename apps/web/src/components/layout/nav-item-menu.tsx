@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff, MoreHorizontal, Pin, PinOff, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 const MENU_WIDTH = 200;
 
@@ -155,7 +156,7 @@ export function NavItemMenu({
       {open &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <Card padding="none"
             ref={menuRef}
             role="menu"
             aria-label={name}
@@ -163,7 +164,7 @@ export function NavItemMenu({
               if (e.key === 'ArrowDown') move(e, 1);
               else if (e.key === 'ArrowUp') move(e, -1);
             }}
-            className="fixed z-9999 rounded-xl border border-border bg-white p-1.5 shadow-overlay"
+            className="fixed z-9999 p-1.5 shadow-overlay"
             style={{
               width: MENU_WIDTH,
               // Hung from the button's right edge, back over the rail.
@@ -187,7 +188,7 @@ export function NavItemMenu({
                 {a.label}
               </button>
             ))}
-          </div>,
+          </Card>,
           document.body,
         )}
     </>

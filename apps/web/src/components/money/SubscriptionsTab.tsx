@@ -32,7 +32,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, FieldSelect } from '@/components/ui/field';
-import { Note, ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Drawer } from '@/components/ui/drawer';
 import { StatRow, StatTile } from '@/components/ui/stat-tile';
@@ -41,6 +41,7 @@ import { ExportCsvButton } from '@/components/ui/export-csv-button';
 import { TableSkeleton } from '@/components/ui/skeleton-loaders';
 import { useConfirmStore } from '@/stores/confirm';
 import { cn, plural } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 const KEY = ['subscriptions'] as const;
 const platformKey = (id: string) => [...KEY, 'platform', id] as const;
@@ -155,7 +156,7 @@ function InvoiceForm({
 }) {
   const set = (k: keyof FormValues) => (v: string) => onChange({ ...values, [k]: v });
   const unsure = (k: string) => (uncertain.includes(k) ? 'Check this. The reader was not sure.' : undefined);
-  const ring = (k: string) => (uncertain.includes(k) ? 'rounded-xl ring-2 ring-warning/50' : undefined);
+  const ring = (k: string) => (uncertain.includes(k) ? 'rounded-card ring-2 ring-warning/50' : undefined);
   const estimate =
     values.currency.toUpperCase() === 'USD' && !values.inrCharged.trim() && values.total.trim()
       ? usdInrRate
@@ -237,7 +238,7 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
       tabIndex={0}
       onKeyDown={(e) => e.key === 'Enter' && input.current?.click()}
       className={cn(
-        'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors',
+        'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed px-6 py-8 text-center transition-colors',
         over ? 'border-primary bg-primary/[0.04]' : 'border-line hover:border-primary/50 hover:bg-subtle',
       )}
     >
@@ -292,7 +293,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
   };
 
   return (
-    <div className="rounded-2xl border border-line bg-white">
+    <Card padding="none" className="border-line">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-primary">{card.name}</p>
@@ -317,7 +318,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
       {card.status === 'ready' && read && values && (
         <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="space-y-2">
-            <iframe src={api.subscriptions.fileHref(read.file.id)} title={card.name} className="h-72 w-full rounded-xl border border-line bg-subtle lg:h-[32rem]" />
+            <iframe src={api.subscriptions.fileHref(read.file.id)} title={card.name} className="h-72 w-full rounded-card border border-line bg-subtle lg:h-[32rem]" />
             <a href={api.subscriptions.fileHref(read.file.id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-secondary underline-offset-2 hover:text-primary hover:underline">
               <ExternalLink className="h-3 w-3" /> Open the file in a new tab
             </a>
@@ -331,7 +332,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
             <InvoiceForm values={values} onChange={setValues} platforms={read.platforms} uncertain={read.uncertain} usdInrRate={read.usdInrRate} />
 
             {read.recurringCost && (
-              <label className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning-tint px-3 py-2.5 text-xs text-warning-ink">
+              <label className="flex items-start gap-2.5 rounded-card border border-warning/40 bg-warning-tint px-3 py-2.5 text-xs text-warning-ink">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-line" checked={stopRecurring} onChange={(e) => setStopRecurring(e.target.checked)} />
                 <span>
                   Stop the old recurring cost for <span className="font-medium">{read.recurringCost.vendor}</span> ({formatMoney(read.recurringCost.amount)} a month, {read.recurringCost.category}) so it isn&rsquo;t
@@ -351,7 +352,7 @@ function ReviewCard({ card, onDone, onDiscard }: { card: Card; onDone: () => voi
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -394,7 +395,7 @@ function PlatformsTable({ rows, onOpen }: { rows: SubscriptionPlatformSummary[];
     [rows, sort],
   );
 
-  if (rows.length === 0) return <p className="px-1 py-4 text-sm text-secondary">No platforms yet. The first invoice you save creates one.</p>;
+  if (rows.length === 0) return <EmptyState size="sm" title="No platforms yet." hint="The first invoice you save creates one." />;
 
   return (
     <>
@@ -457,7 +458,7 @@ function PlatformsTable({ rows, onOpen }: { rows: SubscriptionPlatformSummary[];
       <ul className="space-y-2 md:hidden">
         {sorted.map((p) => (
           <li key={p.id}>
-            <button type="button" onClick={() => onOpen(p.id)} className="w-full rounded-xl border border-line bg-white px-4 py-3 text-left hover:bg-subtle">
+            <button type="button" onClick={() => onOpen(p.id)} className="w-full rounded-button border border-line bg-white px-4 py-3 text-left hover:bg-subtle">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium text-primary">{p.name}</span>
                 <Rupees inr={p.monthlyInr} estimated={p.monthlyEstimated} className="text-sm font-semibold text-primary" />
@@ -559,9 +560,9 @@ function PlatformDrawer({ id, platforms, onClose }: { id: string; platforms: { i
           <div>
             <p className="eyebrow mb-2">Invoices</p>
             {data.invoices.length === 0 ? (
-              <p className="text-sm text-secondary">No invoices left on this platform.</p>
+              <EmptyState size="sm" title="No invoices left on this platform." />
             ) : (
-              <ul className="divide-y divide-line rounded-xl border border-line">
+              <ul className="divide-y divide-line rounded-card border border-line">
                 {data.invoices.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">

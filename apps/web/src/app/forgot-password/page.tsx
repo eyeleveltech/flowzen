@@ -21,6 +21,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { apiPost, ApiError } from '@/lib/api-v2';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -47,7 +48,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-subtle px-4 py-12">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-white p-7">
+      <Card padding="none" className="w-full max-w-sm p-7">
         <h1 className="text-lg font-semibold text-primary">Reset your password</h1>
 
         {sent ? (
@@ -83,7 +84,7 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@eyelevelstudio.in"
-                className="w-full rounded-xl border border-border bg-white px-4 py-2.5 text-sm text-primary placeholder:text-secondary outline-none transition-colors duration-150 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:transition-none"
+                className="w-full rounded-input border border-border bg-white px-4 py-2.5 text-sm text-primary placeholder:text-secondary outline-none transition-colors duration-150 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:transition-none"
               />
             </div>
 
@@ -101,7 +102,7 @@ export default function ForgotPasswordPage() {
             </Link>
           </form>
         )}
-      </div>
+      </Card>
     </main>
   );
 }

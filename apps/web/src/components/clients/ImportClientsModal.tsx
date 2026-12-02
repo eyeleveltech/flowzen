@@ -101,7 +101,7 @@ export function ImportClientsModal({
       <ModalBody className="space-y-4">
         {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
 
-        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border p-4 transition-colors hover:bg-subtle">
+        <label className="flex cursor-pointer items-center gap-3 rounded-card border border-dashed border-border p-4 transition-colors hover:bg-subtle">
           <FileSpreadsheet className="h-5 w-5 shrink-0 text-secondary" strokeWidth={1.75} />
           <span className="min-w-0">
             <span className="block text-sm font-medium text-primary">
@@ -150,7 +150,7 @@ export function ImportClientsModal({
         </div>
 
         {showRules && rules && (
-          <dl className="max-h-56 space-y-2 overflow-y-auto rounded-xl border border-border bg-surface p-3 text-xs">
+          <dl className="max-h-56 space-y-2 overflow-y-auto rounded-card border border-border bg-surface p-3 text-xs">
             {rules.map((r) => (
               <div key={r.column}>
                 <dt className="font-medium text-body">
@@ -179,7 +179,7 @@ export function ImportClientsModal({
               <Tally tone="bad" label="unusable" value={preview.invalid} />
             </div>
 
-            <div className="max-h-64 overflow-y-auto overflow-x-auto rounded-xl border border-border">
+            <div className="max-h-64 overflow-y-auto overflow-x-auto rounded-card border border-border">
               <table className="w-full text-left text-xs data-table">
                 <tbody>
                   {preview.results.map((r) => (

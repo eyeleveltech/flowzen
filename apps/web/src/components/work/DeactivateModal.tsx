@@ -91,7 +91,7 @@ export function DeactivateModal({
         ) : held.length === 0 && heldSmall.length === 0 ? (
           <Note>They are not holding any company equipment.</Note>
         ) : (
-          <div className="rounded-xl border border-warning/30 bg-warning-tint p-4">
+          <div className="rounded-card border border-warning/30 bg-warning-tint p-4">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-warning-ink">
               <AlertTriangle className="h-4 w-4" strokeWidth={2} />
               Still holding {held.length + heldSmall.reduce((n, s) => n + s.qty, 0)} item

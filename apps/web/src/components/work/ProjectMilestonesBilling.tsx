@@ -20,7 +20,7 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, formatMoney, type MilestoneToBill } from '@/lib/api-v2';
 import { Button } from '@/components/ui/button';
-import { LoadError } from '@/components/ui/empty-state';
+import { EmptyState, LoadError } from '@/components/ui/empty-state';
 import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
 import { NewProformaModal } from '@/components/clients/NewProformaModal';
 import { MilestoneInvoiceModal } from '@/components/work/MilestoneInvoiceModal';
@@ -64,7 +64,7 @@ export function ProjectMilestonesBilling() {
       {error ? (
         <LoadError what="the project milestones" error={error} onRetry={() => void refetch()} />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden rounded-card border border-border">
           <div className="overflow-x-auto">
             <table className="w-full data-table">
               <thead>
@@ -82,8 +82,8 @@ export function ProjectMilestonesBilling() {
                   <TableRowsSkeleton cols={6} />
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-10 text-center text-sm text-secondary">
-                      No project milestones waiting to be billed or paid.
+                    <td colSpan={6} className="p-3">
+                      <EmptyState size="sm" title="No project milestones waiting to be billed or paid." />
                     </td>
                   </tr>
                 ) : (

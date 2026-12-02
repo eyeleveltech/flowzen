@@ -9,19 +9,19 @@ export function PageSkeleton() {
           <Skeleton className="h-8 w-48 rounded-lg mb-2" />
           <Skeleton className="h-4 w-72 rounded-md" />
         </div>
-        <Skeleton className="h-10 w-32 rounded-xl" />
+        <Skeleton className="h-10 w-32 rounded-card" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-border space-y-3">
+        <div className="bg-white p-6 rounded-card border border-border space-y-3">
           <Skeleton className="h-4 w-24 rounded" />
           <Skeleton className="h-8 w-36 rounded-lg" />
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-border space-y-3">
+        <div className="bg-white p-6 rounded-card border border-border space-y-3">
           <Skeleton className="h-4 w-28 rounded" />
           <Skeleton className="h-8 w-32 rounded-lg" />
         </div>
-        <div className="bg-white p-6 rounded-2xl border border-border space-y-3">
+        <div className="bg-white p-6 rounded-card border border-border space-y-3">
           <Skeleton className="h-4 w-20 rounded" />
           <Skeleton className="h-8 w-40 rounded-lg" />
         </div>
@@ -34,7 +34,7 @@ export function PageSkeleton() {
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="bg-white rounded-2xl border border-border overflow-hidden">
+    <div className="bg-white rounded-card border border-border overflow-hidden">
       <div className="p-4 border-b border-border flex items-center justify-between">
         <Skeleton className="h-5 w-32 rounded" />
         <Skeleton className="h-8 w-24 rounded-lg" />
@@ -43,7 +43,7 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 shrink-0">
-              <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
+              <Skeleton className="h-9 w-9 rounded-card shrink-0" />
               <div className="space-y-1.5">
                 <Skeleton className="h-4 w-36 rounded" />
                 <Skeleton className="h-3 w-24 rounded" />
@@ -66,7 +66,7 @@ export function ClientDetailSkeleton() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 sm:gap-4 mb-8">
         <div className="flex items-start gap-4">
-          <Skeleton className="h-16 w-16 rounded-2xl shrink-0" />
+          <Skeleton className="h-16 w-16 rounded-card shrink-0" />
           <div className="space-y-2">
             <Skeleton className="h-7 w-48 rounded-lg" />
             <div className="flex items-center gap-3">
@@ -75,7 +75,7 @@ export function ClientDetailSkeleton() {
             </div>
           </div>
         </div>
-        <Skeleton className="h-10 w-32 rounded-xl shrink-0" />
+        <Skeleton className="h-10 w-32 rounded-card shrink-0" />
       </div>
 
       <div className="border-b border-border flex gap-6 pb-2">
@@ -86,7 +86,7 @@ export function ClientDetailSkeleton() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-border space-y-4">
+        <div className="bg-white p-6 rounded-card border border-border space-y-4">
           <Skeleton className="h-5 w-32 rounded-md" />
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -113,7 +113,7 @@ export function ClientDetailSkeleton() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-border space-y-4">
+        <div className="bg-white p-6 rounded-card border border-border space-y-4">
           <Skeleton className="h-5 w-36 rounded-md" />
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -161,12 +161,12 @@ export function ProjectDetailSkeleton() {
           </div>
           <Skeleton className="h-4 w-40 rounded-md" />
         </div>
-        <Skeleton className="h-10 w-40 rounded-xl shrink-0" />
+        <Skeleton className="h-10 w-40 rounded-card shrink-0" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-white p-5 rounded-2xl border border-border space-y-3">
+          <div key={i} className="bg-white p-5 rounded-card border border-border space-y-3">
             <div className="flex items-center gap-2.5">
               <Skeleton className="h-5 w-5 rounded-md" />
               <Skeleton className="h-4 w-24 rounded" />

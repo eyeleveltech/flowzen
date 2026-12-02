@@ -42,12 +42,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, FieldSelect } from '@/components/ui/field';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
-import { ErrorNote, Note } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { RowMenu } from '@/components/ui/row-menu';
 import { Table, THead, TH, TBody, TR, TD } from '@/components/ui/table';
 import { PageSkeleton } from '@/components/ui/skeleton-loaders';
 import { useConfirmStore } from '@/stores/confirm';
 import { cn } from '@/lib/utils';
+import { Tabs } from '@/components/ui/tabs';
 import { useAuthStore } from '@/stores';
 import { WebhooksCard } from './WebhooksCard';
 
@@ -134,7 +135,7 @@ function AdminApiTab({ when, dayOf }: { when: (iso: string) => string; dayOf: (i
         }
       >
         {data.keys.length === 0 ? (
-          <p className="text-sm text-secondary">No keys yet. Make one for each tool, so one can be revoked without breaking the others.</p>
+          <EmptyState size="sm" title="No keys yet." hint="Make one for each tool, so one can be revoked without breaking the others." />
         ) : (
           <ul className="-mx-5 divide-y divide-line sm:-mx-6">
             {[...data.keys]
@@ -586,7 +587,7 @@ function CreateKeyModal({
             onChange={setExpiry}
             options={data.expiryChoices.map((c) => ({ value: c, label: EXPIRY_LABEL[c] ?? c }))}
           />
-          <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-info">
+          <div className="flex items-start gap-2.5 rounded-card border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-info">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
               This key acts as you, {data.me.name}. It can never see or do more than you can, and if your access changes,
@@ -623,7 +624,7 @@ function ShowKeyModal({ shown, onClose }: { shown: { key: string; name: string }
     <Modal open onClose={onClose} title={`"${shown.name}" is ready`} size="md">
       <ModalBody>
         <Note tone="warn">Copy it now. You won&rsquo;t see it again.</Note>
-        <div className="flex items-center gap-2 rounded-xl border border-line bg-subtle p-3">
+        <div className="flex items-center gap-2 rounded-card border border-line bg-subtle p-3">
           <code className="min-w-0 flex-1 break-all font-mono text-sm text-primary select-all">{shown.key}</code>
           <Button type="button" size="sm" icon={copied ? Check : Copy} onClick={() => void copy()}>
             {copied ? 'Copied' : 'Copy'}
@@ -716,7 +717,7 @@ function UsageModal({
         ) : error ? (
           <ErrorNote>{error instanceof ApiError ? error.message : 'Could not load the calls.'}</ErrorNote>
         ) : data.calls.length === 0 ? (
-          <p className="text-sm text-secondary">No calls yet.</p>
+          <EmptyState size="sm" title="No calls yet." />
         ) : (
           <Table>
             <THead>
@@ -882,7 +883,7 @@ function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-xl border border-line bg-subtle p-4 pr-20 font-mono text-xs leading-relaxed text-body">{code}</pre>
+      <pre className="overflow-x-auto rounded-card border border-line bg-subtle p-4 pr-20 font-mono text-xs leading-relaxed text-body">{code}</pre>
       <button
         type="button"
         onClick={() =>
@@ -922,7 +923,7 @@ function ConnectCard({ data }: { data: ApiKeysPage }) {
             { term: 'MCP (AI agents)', value: `${base}/mcp` },
             { term: 'OpenAPI file', value: `${base}/v1/openapi.json` },
           ].map((r) => (
-            <div key={r.term} className="min-w-0 rounded-xl border border-line px-3 py-2.5">
+            <div key={r.term} className="min-w-0 rounded-card border border-line px-3 py-2.5">
               <dt className="eyebrow">{r.term}</dt>
               <dd className="mt-1 break-all font-mono text-xs text-primary">{r.value}</dd>
             </div>
@@ -930,23 +931,7 @@ function ConnectCard({ data }: { data: ApiKeysPage }) {
         </dl>
 
         <div>
-          <div role="tablist" aria-label="Examples" className="mb-3 flex flex-wrap gap-1.5">
-            {EXAMPLES.map((e) => (
-              <button
-                key={e.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === e.key}
-                onClick={() => setTab(e.key)}
-                className={cn(
-                  'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                  tab === e.key ? 'bg-primary/[0.07] text-primary' : 'text-secondary hover:bg-subtle hover:text-primary',
-                )}
-              >
-                {e.label}
-              </button>
-            ))}
-          </div>
+          <Tabs<Example> tabs={EXAMPLES} active={tab} onChange={setTab} className="mb-3" />
           <p className="mb-2 text-sm text-secondary">{current.intro}</p>
           <CodeBlock code={current.code} />
           <p className="mt-2 text-sm text-secondary">{WHAT_CLAUDE_CAN_DO}</p>

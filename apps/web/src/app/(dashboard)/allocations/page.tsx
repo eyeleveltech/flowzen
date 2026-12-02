@@ -5,10 +5,11 @@ import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
 import toast from 'react-hot-toast';
 import { api, formatMoney } from '@/lib/api-v2';
 import { getInitials, getAvatarColor } from '@/lib/utils';
-import { LoadError } from '@/components/ui/empty-state';
+import { EmptyState, LoadError } from '@/components/ui/empty-state';
 import { usePageHeader } from '@/hooks/usePageHeader';
 import { StatTile, StatRow } from '@/components/ui/stat-tile';
 import { EditAllocationsModal } from '@/components/work/EditAllocationsModal';
+import { Card } from '@/components/ui/card';
 
 interface Allocation {
   id: string;
@@ -123,14 +124,14 @@ export default function AllocationsPage() {
         />
       </StatRow>
 
-      <div className="border border-border rounded-xl p-4 mb-6 bg-white">
+      <Card padding="none" className="p-4 mb-6">
         <p className="text-sm font-semibold text-primary mb-0.5">Proposed from completed work, not typed from scratch</p>
         <p className="text-sm text-secondary">
           From the 25th, each person&apos;s split is proposed automatically from that month&apos;s completed tasks. Review, adjust if it&apos;s wrong, then confirm.
         </p>
-      </div>
+      </Card>
 
-      <div className="border border-border rounded-xl overflow-hidden">
+      <div className="border border-border rounded-card overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full data-table">
           <thead>
@@ -149,12 +150,12 @@ export default function AllocationsPage() {
             {loading ? (
               <TableRowsSkeleton cols={canSeeFigures ? 6 : 5} />
             ) : members.length === 0 ? (
-              <tr><td colSpan={canSeeFigures ? 6 : 5} className="px-5 py-16 text-center text-sm text-secondary">No team members found.</td></tr>
+              <tr><td colSpan={canSeeFigures ? 6 : 5} className="p-3"><EmptyState size="sm" title="No team members found." /></td></tr>
             ) : members.map(m => (
               <tr key={m.id} className="hover:bg-subtle transition-colors">
                 <td className="">
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-micro font-bold ${getAvatarColor(m.name)}`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-micro font-semibold ${getAvatarColor(m.name)}`}>
                       {getInitials(m.name)}
                     </div>
                     <div>
@@ -166,7 +167,7 @@ export default function AllocationsPage() {
                 <td className="">
                   <div className="flex flex-wrap gap-1">
                     {m.allocations.length === 0 ? (
-                      <span className="text-micro text-secondary italic">No allocations</span>
+                      <span className="text-micro text-secondary">No allocations for this month.</span>
                     ) : m.allocations.map(a => (
                       <span key={a.id} className="text-micro bg-subtle border border-border px-2 py-0.5 rounded font-medium text-body" title={a.percent !== a.proposedPercent ? `Proposed ${a.proposedPercent}%` : undefined}>
                         {a.jobTitle} ({a.percent}%)
@@ -175,7 +176,7 @@ export default function AllocationsPage() {
                   </div>
                 </td>
                 <td className="text-center">
-                  <span className={`text-sm font-bold ${m.totalPercent > 100 ? 'text-danger' : m.totalPercent === 100 ? 'text-success' : 'text-warning-ink'}`}>
+                  <span className={`text-sm font-semibold ${m.totalPercent > 100 ? 'text-danger' : m.totalPercent === 100 ? 'text-success' : 'text-warning-ink'}`}>
                     {m.totalPercent}%
                   </span>
                 </td>

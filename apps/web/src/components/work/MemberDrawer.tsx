@@ -124,7 +124,7 @@ export function MemberDrawer({ memberId, onClose }: { memberId: string | null; o
       <div className="flex h-full flex-col">
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {error && (
-            <p className="rounded-xl border border-danger/30 bg-danger-tint px-3.5 py-3 text-sm text-danger">{error}</p>
+            <p className="rounded-card border border-danger/30 bg-danger-tint px-3.5 py-3 text-sm text-danger">{error}</p>
           )}
 
           {loading && !member && <p className="text-sm text-secondary">Loading…</p>}
@@ -133,7 +133,7 @@ export function MemberDrawer({ memberId, onClose }: { memberId: string | null; o
             <>
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAvatarColor(member.name)}`}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${getAvatarColor(member.name)}`}
                 >
                   {getInitials(member.name)}
                 </div>
@@ -200,7 +200,7 @@ export function MemberDrawer({ memberId, onClose }: { memberId: string | null; o
               })}
 
               {member.openTasksCount === 0 && (
-                <p className="rounded-xl border border-dashed border-line bg-subtle/40 px-3.5 py-3 text-sm text-secondary">
+                <p className="rounded-card border border-dashed border-line bg-subtle/40 px-3.5 py-3 text-sm text-secondary">
                   Nothing open. {done.length > 0 ? `${plural(done.length, 'task')} finished.` : ''}
                 </p>
               )}
@@ -262,7 +262,7 @@ function TaskRow({ task, muted = false }: { task: MemberTask; muted?: boolean })
   );
 
   const className =
-    'block rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-subtle outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+    'block rounded-card border border-border px-3.5 py-3 transition-colors hover:bg-subtle outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
 
   return task.work.href ? (
     <Link href={task.work.href} className={className}>

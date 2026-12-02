@@ -119,7 +119,7 @@ function FilterShell({
             role="dialog"
             aria-label={`Filter ${column}`}
             style={{ top: place.top, left: place.left }}
-            className="fixed z-9999 w-64 rounded-xl border border-border bg-white p-2 text-sm normal-case tracking-normal text-body shadow-modal"
+            className="fixed z-9999 w-64 rounded-card border border-border bg-white p-2 text-sm normal-case tracking-normal text-body shadow-modal"
           >
             {children}
             <div className="mt-1.5 flex items-center justify-between border-t border-border pt-1.5">

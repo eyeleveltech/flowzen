@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { compactMoney } from '@/components/brief/format';
 import { HEALTH } from '@/components/work/RetainerHealth';
 import { HealthChart, HealthLegend, MiniBars, ShareBar, monthTick } from '@/components/founder/charts';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const short = (n: number) => compactMoney(n);
 
@@ -243,7 +244,7 @@ function PipelineCard({ data }: { data: FounderStats }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-secondary">No deals lost.</p>
+        <EmptyState size="sm" title="No deals lost." />
       )}
     </Card>
   );
@@ -325,7 +326,7 @@ function ClientsCard({ data, className }: { data: FounderStats; className?: stri
               </table>
             </div>
           ) : (
-            <p className="text-sm text-secondary">Nothing invoiced in the last 12 months.</p>
+            <EmptyState size="sm" title="Nothing invoiced in the last 12 months." />
           )}
           <p className="mt-2 text-xs text-secondary">Profit is retainer months and finished projects with costs recorded. Never the fee when costs are missing.</p>
         </div>
@@ -367,7 +368,7 @@ function ClientsCard({ data, className }: { data: FounderStats; className?: stri
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-secondary">No active retainers.</p>
+            <EmptyState size="sm" title="No active retainers." />
           )}
         </div>
       </div>
@@ -416,7 +417,7 @@ function TeamCard({ data }: { data: FounderStats }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-secondary">No departments yet.</p>
+        <EmptyState size="sm" title="No departments yet." />
       )}
       <p className="mt-2 text-xs text-secondary">Bars: tasks done per month, last 6 (this month so far). On time: the last 3 months.</p>
 

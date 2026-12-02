@@ -162,7 +162,7 @@ export function LogActivityDialog({
                     key={option.value}
                     type="button"
                     onClick={() => setDirection(option.value)}
-                    className={`rounded-xl border p-2.5 text-left text-sm transition-colors ${
+                    className={`rounded-button border p-2.5 text-left text-sm transition-colors ${
                       direction === option.value
                         ? 'border-primary bg-subtle text-primary'
                         : 'border-border text-body hover:bg-subtle'

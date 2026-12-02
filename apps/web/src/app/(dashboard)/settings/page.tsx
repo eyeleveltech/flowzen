@@ -54,6 +54,7 @@ import { IntegrationsTab } from './components/IntegrationsTab';
 import { AssetsTab } from './components/AssetsTab';
 import { ApiTab } from './components/ApiTab';
 import { SETTINGS_GROUPS } from '@/config/settingsTabs';
+import { Tabs } from '@/components/ui/tabs';
 
 const GROUPS = SETTINGS_GROUPS;
 
@@ -1004,27 +1005,14 @@ export default function SettingsPage() {
 
         {tab === 'usage' && config.me.preset === 'MANAGEMENT' && (
           <div className="space-y-5">
-            <div role="tablist" aria-label="Usage view" className="flex gap-1.5">
-              {(
-                [
-                  { key: 'people', label: 'People' },
-                  { key: 'screens', label: 'Screens' },
-                ] as const
-              ).map((v) => (
-                <button
-                  key={v.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={usageView === v.key}
-                  onClick={() => setUsageView(v.key)}
-                  className={`rounded-lg border px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                    usageView === v.key ? 'border-primary/30 bg-primary/5 text-primary' : 'border-border text-secondary hover:bg-subtle'
-                  }`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
+            <Tabs<'people' | 'screens'>
+              tabs={[
+                { key: 'people', label: 'People' },
+                { key: 'screens', label: 'Screens' },
+              ]}
+              active={usageView}
+              onChange={setUsageView}
+            />
             {usageView === 'screens' ? (
               <UsageScreensView />
             ) : (
@@ -1061,7 +1049,7 @@ export default function SettingsPage() {
 function SaveBar({ saving, saved }: { saving: boolean; saved: boolean }) {
   return (
     /* Above the phone's tab bar, which is fixed to the bottom under `md`. */
-    <div className="sticky bottom-[4.75rem] z-10 flex items-center justify-end gap-3 rounded-xl border border-line bg-white/95 px-5 py-3 shadow-overlay backdrop-blur md:bottom-4">
+    <div className="sticky bottom-[4.75rem] z-10 flex items-center justify-end gap-3 rounded-card border border-line bg-white/95 px-5 py-3 shadow-overlay backdrop-blur md:bottom-4">
       <span className="mr-auto text-micro text-secondary">
         These settings apply to everybody in the agency.
       </span>

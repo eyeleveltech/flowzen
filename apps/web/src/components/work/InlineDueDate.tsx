@@ -26,6 +26,7 @@ import { dueTimeOptions, withDueTime } from '@/lib/due-time';
 import { useIsMobile } from '@/hooks/use-breakpoint';
 import { Drawer } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 /** A calendar day as the API wants it, from local parts — never through UTC. */
 const keyOf = (d: Date) =>
@@ -197,17 +198,17 @@ function Popover({
   }, [anchor, onClose]);
 
   return createPortal(
-    <div
+    <Card padding="none"
       ref={box}
       role="dialog"
       aria-label="Due date and time"
       // Clicks inside must not reach the row behind, which would open the task.
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-9999 rounded-xl border border-border bg-white p-3 shadow-overlay"
+      className="fixed z-9999 p-3 shadow-overlay"
       style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}
     >
       {children}
-    </div>,
+    </Card>,
     document.body,
   );
 }

@@ -20,6 +20,7 @@ import { Select } from '@/components/ui/select';
 import { ErrorNote } from '@/components/ui/empty-state';
 import { QuickView } from '@/components/calendar/QuickView';
 import { addDays, CalendarWeekView } from '@/components/calendar/calendarDrawing';
+import { Card } from '@/components/ui/card';
 
 export function CalendarTab({ overview, timezone }: { overview: DepartmentOverview; timezone: string }) {
   const router = useRouter();
@@ -84,7 +85,7 @@ export function CalendarTab({ overview, timezone }: { overview: DepartmentOvervi
 
       {error && <ErrorNote onDismiss={() => void refetch()}>{error instanceof Error ? error.message : 'Could not load the calendar'}</ErrorNote>}
 
-      <div className="overflow-x-auto rounded-card border border-border bg-white p-2">
+      <Card padding="none" className="overflow-x-auto p-2">
         <div className="min-w-[44rem]">
           <CalendarWeekView
             items={items}
@@ -95,7 +96,7 @@ export function CalendarTab({ overview, timezone }: { overview: DepartmentOvervi
             onItemClick={(item, rect) => setQuick({ item, rect })}
           />
         </div>
-      </div>
+      </Card>
 
       {quick && (
         <QuickView

@@ -211,7 +211,7 @@ export function Drawer({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className={cn('fixed bottom-0 left-0 right-0 z-201 max-h-[90dvh] overflow-hidden rounded-t-2xl bg-white border-t border-border flex flex-col', className)}
+              className={cn('fixed bottom-0 left-0 right-0 z-201 max-h-[90dvh] overflow-hidden rounded-t-card bg-white border-t border-border flex flex-col', className)}
               role="dialog"
               aria-modal="true"
               aria-label={title || ariaLabel || 'Drawer'}
@@ -257,7 +257,7 @@ export function Drawer({
                     <button
                       type="button"
                       onClick={() => void requestClose()}
-                      className="text-secondary hover:text-primary p-1.5 rounded-xl hover:bg-subtle transition-colors"
+                      className="text-secondary hover:text-primary p-1.5 rounded-button hover:bg-subtle transition-colors"
                       aria-label="Close"
                     >
                       <Icon as={X} size="lg" />
@@ -305,7 +305,7 @@ export function Drawer({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1 }}
                 transition={{ duration: 0.15 }}
-                className={cn('w-full max-w-lg pointer-events-auto rounded-2xl bg-white border border-border overflow-hidden', className)}
+                className={cn('w-full max-w-lg pointer-events-auto rounded-card bg-white border border-border overflow-hidden', className)}
                 role="dialog"
                 aria-modal="true"
                 aria-label={title || ariaLabel || 'Modal'}

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConfig, useDepartments, qk } from '@/hooks/queries';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { plural } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -404,7 +404,7 @@ export default function LiveWorkPage() {
           onClick={() => setShowAtRisk((v) => !v)}
           disabled={atRiskCount === 0}
           aria-expanded={showAtRisk}
-          className="rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default"
+          className="rounded-button text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default"
         >
           <StatTile
             label="At Risk"
@@ -417,7 +417,7 @@ export default function LiveWorkPage() {
       </StatRow>
 
       {showAtRisk && atRiskCount > 0 && (
-        <div className="mb-8 overflow-hidden rounded-xl border border-danger/30">
+        <div className="mb-8 overflow-hidden rounded-card border border-danger/30">
           <ul className="divide-y divide-border">
             {atRisk.map((x) => (
               <li key={x.id}>
@@ -447,7 +447,7 @@ export default function LiveWorkPage() {
       />
 
       {tab === 'RETAINERS' && (
-        <div className="border border-border rounded-xl overflow-hidden mt-6">
+        <div className="border border-border rounded-card overflow-hidden mt-6">
           <div className="overflow-x-auto">
             <table className="w-full data-table">
               <thead>
@@ -463,7 +463,7 @@ export default function LiveWorkPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {retainers.length === 0 && !loading && (
-                  <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-secondary">No active retainers.</td></tr>
+                  <tr><td colSpan={7} className="p-3"><EmptyState size="sm" title="No active retainers." /></td></tr>
                 )}
                 {retainers.map((r) => {
                   const monthPct = r.monthTasksTotal > 0 ? Math.round((r.monthTasksDone / r.monthTasksTotal) * 100) : 0;
@@ -587,7 +587,7 @@ export default function LiveWorkPage() {
               ))}
             </select>
           </div>
-          <div className="border border-border rounded-xl overflow-hidden">
+          <div className="border border-border rounded-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full data-table">
                 <thead>
@@ -603,7 +603,7 @@ export default function LiveWorkPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {projects.length === 0 && !loading && (
-                    <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-secondary">No projects match this filter.</td></tr>
+                    <tr><td colSpan={7} className="p-3"><EmptyState size="sm" title="No projects match this filter." /></td></tr>
                   )}
                   {projects.map((p) => {
                     const quoted = p.quotedValue != null ? Number(p.quotedValue) : null;
@@ -662,7 +662,7 @@ export default function LiveWorkPage() {
       )}
 
       {tab === 'SAMPLE' && (
-        <div className="border border-border rounded-xl overflow-hidden mt-6">
+        <div className="border border-border rounded-card overflow-hidden mt-6">
           <div className="overflow-x-auto">
             <table className="w-full data-table">
               <thead>
@@ -680,9 +680,12 @@ export default function LiveWorkPage() {
               <tbody className="divide-y divide-border">
                 {samples.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-secondary">
-                      Nothing given away. Record a sample reel, a pilot design or a trial piece on the client and
-                      what it costs shows up here.
+                    <td colSpan={6} className="p-3">
+                      <EmptyState
+                        size="sm"
+                        title="Nothing given away."
+                        hint="Record a sample reel, a pilot design or a trial piece on the client and what it costs shows up here."
+                      />
                     </td>
                   </tr>
                 )}
@@ -745,7 +748,7 @@ export default function LiveWorkPage() {
           */}
           <Link
             href="/all-work?noProject=1"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-white px-5 py-4 outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-white px-5 py-4 outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <div className="min-w-0">
               <p className="text-sm font-semibold text-primary">General (no project)</p>
@@ -805,7 +808,7 @@ export default function LiveWorkPage() {
             </label>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-hidden rounded-card border border-border">
             {shownInternal.length === 0 ? (
               <p className="px-5 py-12 text-center text-sm text-secondary">
                 {internalProjects.length === 0
@@ -918,8 +921,8 @@ export default function LiveWorkPage() {
       )}
 
       {!loading && liveProjects.length === 0 && retainers.length === 0 && (
-        <div className="border border-border rounded-xl py-16 text-center mt-6">
-          <p className="text-sm font-bold text-primary mb-1">Nothing live</p>
+        <div className="border border-border rounded-card py-16 text-center mt-6">
+          <p className="text-sm font-semibold text-primary mb-1">Nothing live</p>
           <p className="text-sm text-secondary">Win a deal and it will appear here automatically.</p>
         </div>
       )}

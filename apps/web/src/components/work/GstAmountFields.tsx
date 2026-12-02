@@ -128,7 +128,7 @@ export function GstAmountFields({
       {/* Said out loud — and for the two sides it says different things,
           because the recorded figure is a different one. */}
       {hasGst && (
-        <p className="rounded-xl border border-border bg-subtle/40 px-3 py-2 text-xs text-secondary">
+        <p className="rounded-card border border-border bg-subtle/40 px-3 py-2 text-xs text-secondary">
           {formatMoney(Number(amount))} + {rate}% GST ={' '}
           <span className="font-semibold text-primary">{formatMoney(gross)}</span>
           {mode === 'revenue'

@@ -39,6 +39,7 @@ import {
   VerbalYesModal,
   type SalesTarget,
 } from "@/components/sales/SalesDialogs";
+import { Card } from '@/components/ui/card';
 
 /*
  * The board starts where a number does.
@@ -527,7 +528,7 @@ export default function PipelinePage() {
       </StatRow>
 
       {/* Philosophy banner */}
-      <div className="border border-border rounded-xl p-4 mb-6 bg-white">
+      <Card padding="none" className="p-4 mb-6">
         <p className="text-sm font-semibold text-primary mb-0.5">
           Stage follows the record, not an opinion
         </p>
@@ -539,7 +540,7 @@ export default function PipelinePage() {
             Nobody can make this board look healthier than the business is.
           </span>
         </p>
-      </div>
+      </Card>
 
       {/* Kanban Board */}
       {loading ? (
@@ -556,7 +557,7 @@ export default function PipelinePage() {
             {columns.map((col) => (
               <div
                 key={col.stage}
-                className={`shrink-0 w-50 flex flex-col rounded-xl border overflow-hidden ${
+                className={`shrink-0 w-50 flex flex-col rounded-card border overflow-hidden ${
                   col.stage === "WON"
                     ? "bg-success-tint border-success/30"
                     : "bg-subtle border-border"
@@ -620,7 +621,7 @@ export default function PipelinePage() {
                       className={`h-125 overflow-y-auto space-y-2 p-2 transition-colors ${snapshot.isDraggingOver ? "bg-primary/5" : ""}`}
                     >
                       {col.cards.length === 0 && !snapshot.isDraggingOver && (
-                        <div className="border border-dashed border-border rounded-xl p-3 text-micro text-secondary text-center">
+                        <div className="border border-dashed border-border rounded-card p-3 text-micro text-secondary text-center">
                           {/*
                             An empty Prospect column is the normal state until
                             somebody promotes a lead — and "Empty" gives no clue
@@ -639,7 +640,7 @@ export default function PipelinePage() {
                           index={index}
                         >
                           {(dragProvided, dragSnapshot) => (
-                            <div
+                            <Card padding="none"
                               ref={dragProvided.innerRef}
                               {...dragProvided.draggableProps}
                               {...dragProvided.dragHandleProps}
@@ -655,7 +656,7 @@ export default function PipelinePage() {
                                 if ((e.target as HTMLElement).closest('[data-card-menu]')) return;
                                 router.push(`/companies/${card.companyId}?tab=PROPOSALS`);
                               }}
-                              className={`border border-border bg-white rounded-xl p-3 cursor-pointer hover:border-primary/30 transition-colors ${
+                              className={`p-3 cursor-pointer hover:border-primary/30 transition-colors ${
                                 dragSnapshot.isDragging
                                   ? "shadow-overlay border-primary/40"
                                   : ""
@@ -749,7 +750,7 @@ export default function PipelinePage() {
                                   Not quoted yet
                                 </p>
                               ) : showValues ? (
-                                <p className="text-sm font-bold text-primary mb-2">
+                                <p className="text-sm font-semibold text-primary mb-2">
                                   {formatMoney(card.quotedValue)}
                                 </p>
                               ) : null}
@@ -857,7 +858,7 @@ export default function PipelinePage() {
                                   {card.probability}% likely
                                 </button>
                               )}
-                            </div>
+                            </Card>
                           )}
                         </Draggable>
                       ))}
@@ -879,7 +880,7 @@ export default function PipelinePage() {
       )}
 
       {/* Stage-to-stage conversion */}
-      <div className="border border-border rounded-xl overflow-hidden mt-6">
+      <div className="border border-border rounded-card overflow-hidden mt-6">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-white">
           <h3 className="text-sm font-semibold text-primary">Stage to stage</h3>
           <span className="text-micro text-secondary">
@@ -916,7 +917,7 @@ export default function PipelinePage() {
                     <td className="text-body text-right">{s.in}</td>
                     <td className="text-body text-right">{s.movedOn}</td>
                     <td
-                      className={`font-bold text-right ${
+                      className={`font-semibold text-right ${
                         s.read === "Needs attention"
                           ? "text-danger"
                           : s.read === "Some drop-off"

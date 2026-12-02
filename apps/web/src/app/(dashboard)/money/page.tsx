@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
-import { LoadError, Note } from '@/components/ui/empty-state';
+import { EmptyState, LoadError, Note } from '@/components/ui/empty-state';
 import { plural } from '@/lib/utils';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -420,7 +420,7 @@ export default function MoneyPage() {
       {tab === 'INVOICES' && !canPrintTaxInvoice && <SellerGapsNote gaps={sellerGaps} className="mb-3" />}
 
       {tab === 'INVOICES' && (
-        <div className="border border-border rounded-xl overflow-hidden">
+        <div className="border border-border rounded-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-border bg-white">
             <Select
               ariaLabel="Which invoices"
@@ -455,8 +455,8 @@ export default function MoneyPage() {
                     <TableRowsSkeleton cols={7} />
                   ) : invoices.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-5 py-16 text-center text-sm text-secondary">
-                        {invoiceFilter ? 'No invoices match.' : 'No invoices yet.'}
+                      <td colSpan={7} className="p-3">
+                        <EmptyState size="sm" title={invoiceFilter ? 'No invoices match.' : 'No invoices yet.'} />
                       </td>
                     </tr>
                   ) : (
@@ -588,7 +588,7 @@ export default function MoneyPage() {
       )}
 
       {tab === 'COSTS' && (
-        <div className="border border-border rounded-xl overflow-hidden">
+        <div className="border border-border rounded-card overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-white">
             <p className="text-sm text-secondary">
               {costMeta ? plural(costMeta.total, 'cost') : '—'} recorded
@@ -623,8 +623,8 @@ export default function MoneyPage() {
                     <TableRowsSkeleton cols={8} />
                   ) : costs.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-5 py-16 text-center text-sm text-secondary">
-                        Nothing recorded yet.
+                      <td colSpan={8} className="p-3">
+                        <EmptyState size="sm" title="Nothing recorded yet." />
                       </td>
                     </tr>
                   ) : (
@@ -772,9 +772,9 @@ export default function MoneyPage() {
             </>
           )}
 
-          <div className="border border-border rounded-xl overflow-hidden">
+          <div className="border border-border rounded-card overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-white">
-              <p className="text-sm font-bold text-primary">Profit by client</p>
+              <p className="text-sm font-semibold text-primary">Profit by client</p>
               <p className="text-micro text-secondary">Retainers, {monthName(profitMonth)} · fees before GST</p>
             </div>
             {retainerProfitQuery.error ? (
@@ -807,8 +807,8 @@ export default function MoneyPage() {
                         <TableRowsSkeleton cols={6} />
                       ) : profitRows.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="px-5 py-16 text-center text-sm text-secondary">
-                            No retainer month cards for {monthName(profitMonth)}.
+                          <td colSpan={6} className="p-3">
+                            <EmptyState size="sm" title={`No retainer month cards for ${monthName(profitMonth)}.`} />
                           </td>
                         </tr>
                       ) : (
@@ -871,9 +871,9 @@ export default function MoneyPage() {
             Sorted worst margin first: the reason to open it is to find the
             job going wrong.
           */}
-          <div className="border border-border rounded-xl overflow-hidden">
+          <div className="border border-border rounded-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-border bg-white">
-              <p className="text-sm font-bold text-primary">Profit by project</p>
+              <p className="text-sm font-semibold text-primary">Profit by project</p>
               <p className="text-micro text-secondary">One-off work, whole contract · before GST</p>
             </div>
 
@@ -927,8 +927,8 @@ export default function MoneyPage() {
                         <TableRowsSkeleton cols={7} />
                       ) : !projectProfit || projectProfit.rows.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-5 py-16 text-center text-sm text-secondary">
-                            No projects yet.
+                          <td colSpan={7} className="p-3">
+                            <EmptyState size="sm" title="No projects yet." />
                           </td>
                         </tr>
                       ) : (
@@ -1081,9 +1081,9 @@ function CostTable({
 }) {
   const left = leftOut ? rows.filter(leftOut) : [];
   return (
-    <div className="border border-border rounded-xl overflow-hidden">
+    <div className="border border-border rounded-card overflow-hidden">
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-white">
-        <p className="text-sm font-bold text-primary">{title}</p>
+        <p className="text-sm font-semibold text-primary">{title}</p>
         <p className="text-micro text-secondary">As paid, GST included where there was any</p>
       </div>
       {error ? (

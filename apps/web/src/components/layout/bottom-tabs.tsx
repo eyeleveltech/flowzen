@@ -69,7 +69,7 @@ export function BottomTabs() {
     return (
       <Link key={item.href} href={item.href} onClick={close}>
         <div
-          className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-base font-medium transition-colors duration-150 motion-reduce:transition-none ${
+          className={`flex items-center gap-3.5 rounded-card px-4 py-3.5 text-base font-medium transition-colors duration-150 motion-reduce:transition-none ${
             isActive ? 'bg-primary text-white' : 'text-body hover:bg-surface'
           }`}
         >
@@ -145,7 +145,7 @@ export function BottomTabs() {
                       const isPinned = pinnedHrefs.has(item.href);
                       const isHidden = !isPinned && hiddenHrefs.has(item.href);
                       return (
-                        <li key={item.href} className="flex items-center gap-3 rounded-2xl px-4 py-2">
+                        <li key={item.href} className="flex items-center gap-3 rounded-card px-4 py-2">
                           <item.icon className={`h-5 w-5 shrink-0 ${isHidden ? 'text-muted' : 'text-secondary'}`} />
                           <span className={`flex-1 text-base font-medium ${isHidden ? 'text-muted' : 'text-body'}`}>
                             {item.label}
@@ -199,7 +199,7 @@ export function BottomTabs() {
                           onClick={() => setHiddenOpen((v) => !v)}
                           aria-expanded={hiddenOpen}
                           aria-controls="more-hidden-items"
-                          className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-base font-medium text-secondary outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary/40"
+                          className="flex w-full items-center gap-3.5 rounded-button px-4 py-3.5 text-base font-medium text-secondary outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
                           <EyeOff className="h-5 w-5" aria-hidden="true" />
                           <span className="flex-1 text-left">Hidden ({more.hidden.length})</span>
@@ -220,7 +220,7 @@ export function BottomTabs() {
                         logout();
                         window.location.href = '/login';
                       }}
-                      className="flex w-full items-center gap-3.5 rounded-2xl px-4 py-3.5 text-base font-medium text-danger hover:bg-danger-tint transition-colors"
+                      className="flex w-full items-center gap-3.5 rounded-button px-4 py-3.5 text-base font-medium text-danger hover:bg-danger-tint transition-colors"
                     >
                       <LogOut className="h-5 w-5" />
                       Sign out

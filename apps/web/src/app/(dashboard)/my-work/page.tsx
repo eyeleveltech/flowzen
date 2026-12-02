@@ -572,7 +572,7 @@ export default function MyWorkPage() {
     return (
       <div className="md:hidden">
         {filtering && shownTotal === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-secondary">No tasks match these filters.</p>
+          <EmptyState size="sm" title="No tasks match these filters." className="mx-4" />
         )}
         {groupBy === 'work'
           ? workGroups.map((g) => cardGroup(`work:${g.key}`, g.label, g.tasks, g.sub))
@@ -982,15 +982,20 @@ export default function MyWorkPage() {
               {filtering && shownTotal === 0 && (
                 <tbody>
                   <tr>
-                    <td colSpan={8} className="px-5 py-10 text-center text-sm text-secondary">
-                      No tasks match these filters.{' '}
-                      <button
-                        type="button"
-                        onClick={() => setFilters(NO_FILTERS)}
-                        className="rounded-sm font-semibold text-primary underline-offset-2 hover:underline"
-                      >
-                        Clear filters
-                      </button>
+                    <td colSpan={8} className="p-3">
+                      <EmptyState
+                        size="sm"
+                        title="No tasks match these filters."
+                        action={
+                          <button
+                            type="button"
+                            onClick={() => setFilters(NO_FILTERS)}
+                            className="rounded-sm text-sm font-semibold text-primary underline-offset-2 hover:underline"
+                          >
+                            Clear filters
+                          </button>
+                        }
+                      />
                     </td>
                   </tr>
                 </tbody>

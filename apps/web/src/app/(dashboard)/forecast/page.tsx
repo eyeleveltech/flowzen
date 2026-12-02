@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/select';
 import { usePageHeader } from '@/hooks/usePageHeader';
 import { StatTile, StatRow } from '@/components/ui/stat-tile';
 import { LoadError, Note } from '@/components/ui/empty-state';
+import { Card } from '@/components/ui/card';
 
 interface ForecastMonth {
   monthKey: string;
@@ -146,8 +147,8 @@ export default function ForecastPage() {
           would actually do to the next 3 months, instead of guessing from
           its stage-weighted sliver already baked into Pipeline (weighted). */}
       {deals.length > 0 && (
-        <div className="border border-border bg-white rounded-xl p-5 mb-8">
-          <p className="text-sm font-bold text-primary mb-1">What if this deal closes?</p>
+        <Card padding="none" className="p-5 mb-8">
+          <p className="text-sm font-semibold text-primary mb-1">What if this deal closes?</p>
           <p className="text-micro text-secondary mb-3">Treats one deal as signed: its full value moves into cash in, carrying the direct spend it would bring with it.</p>
           <div className="max-w-md">
             <Select
@@ -177,14 +178,14 @@ export default function ForecastPage() {
               )}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* 3-month forecast cards */}
       {!loading && forecast.length > 0 && (
         <div className="space-y-4">
           {forecast.map((m, idx) => (
-            <div key={m.monthKey} className={`border rounded-xl overflow-hidden ${m.status === 'SURPLUS' ? 'border-border' : 'border-danger/30'}`}>
+            <div key={m.monthKey} className={`border rounded-card overflow-hidden ${m.status === 'SURPLUS' ? 'border-border' : 'border-danger/30'}`}>
               {/* Month header */}
               <div className={`flex items-center justify-between px-6 py-4 border-b border-border ${idx === 0 ? 'bg-subtle' : 'bg-white'}`}>
                 <div className="flex items-center gap-3">
@@ -291,7 +292,7 @@ export default function ForecastPage() {
       )}
 
       {loading && (
-        <div className="border border-border rounded-xl py-16 text-center">
+        <div className="border border-border rounded-card py-16 text-center">
           <p className="text-sm text-secondary">Loading forecast…</p>
         </div>
       )}

@@ -170,7 +170,7 @@ export function EditProposalModal({ proposal, companyName, onSaved, onClose }: P
               {closed ? (
                 <>
                   <span className="eyebrow mb-1.25 block">Company</span>
-                  <div className="rounded-xl border border-border bg-subtle/40 px-4 py-2.5 text-sm font-medium text-primary">
+                  <div className="rounded-card border border-border bg-subtle/40 px-4 py-2.5 text-sm font-medium text-primary">
                     {companyName}
                   </div>
                   <p className="mt-1 text-micro text-secondary">

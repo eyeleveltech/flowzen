@@ -43,7 +43,7 @@ import { usePageHeader } from '@/hooks/usePageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/card';
-import { ErrorNote, Note } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { NotFoundPanel } from '@/components/ui/not-found-panel';
 import { IssueModal, CheckInModal, type IssueMode } from '@/components/assets/IssueModal';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -192,7 +192,7 @@ export default function AssetDetailPage() {
       )}
 
       {/* Hero: what it is on the left, what you can do with it on the right. */}
-      <div className="mb-6 flex flex-col gap-4 rounded-xl border border-border bg-white p-6 sm:flex-row sm:items-start sm:justify-between">
+      <Card padding="none" className="mb-6 flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-primary">{asset.name}</h1>
@@ -295,7 +295,7 @@ export default function AssetDetailPage() {
             </Button>
           </div>
         )}
-      </div>
+      </Card>
 
       {isClosed && (
         <div className="mb-6">
@@ -366,7 +366,7 @@ export default function AssetDetailPage() {
             </CardHeader>
             <CardBody>
               {asset.maintenance.length === 0 ? (
-                <p className="text-sm text-secondary">Nothing has gone wrong with it yet.</p>
+                <EmptyState size="sm" title="Nothing has gone wrong with it yet." />
               ) : (
                 <ul className="space-y-3">
                   {asset.maintenance.map((m) => (
@@ -458,7 +458,7 @@ export default function AssetDetailPage() {
               </CardBody>
             </Card>
           ) : (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-5">
+            <div className="rounded-card border border-dashed border-border bg-surface p-5">
               <p className="eyebrow">Money</p>
               <p className="mt-2 text-sm text-secondary">
                 What it cost and what it is worth are hidden. Where it is and who has had it are not.

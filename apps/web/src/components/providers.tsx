@@ -81,7 +81,7 @@ export function Providers({ children }: { children: ReactNode }) {
               toastOptions={{
                 duration: 3500,
                 error: { duration: 8000 },
-                className: 'rounded-2xl border border-border bg-white text-sm text-primary shadow-overlay',
+                className: 'rounded-card border border-border bg-white text-sm text-primary shadow-overlay',
               }}
             />
           </SocketProvider>

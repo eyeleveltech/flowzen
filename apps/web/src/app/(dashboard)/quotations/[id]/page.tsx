@@ -45,6 +45,7 @@ import { CompareView } from '@/components/proposals/CompareView';
 import { useConfirmStore } from '@/stores/confirm';
 import { useAuthStore } from '@/stores';
 import { usePageHeader } from '@/hooks/usePageHeader';
+import { Card } from '@/components/ui/card';
 
 type TabKey = 'DOCUMENT' | 'PRICING' | 'VERSIONS';
 
@@ -311,7 +312,7 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div>
                 {doc.status === 'IN_REVIEW' && (
-                  <p className="mb-4 rounded-xl border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-body">
+                  <p className="mb-4 rounded-card border border-info/30 bg-info-tint px-3 py-2.5 text-xs text-body">
                     With Management for review{doc.review?.by ? `, sent by ${doc.review.by}` : ''}.{' '}
                     {deal.canPrice
                       ? 'Price it, then finalise or send it back.'
@@ -319,12 +320,12 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
                   </p>
                 )}
                 {doc.status === 'DRAFT' && doc.reviewNote && (
-                  <p className="mb-4 rounded-xl border border-warning/40 bg-warning-tint px-3 py-2.5 text-xs text-body">
+                  <p className="mb-4 rounded-card border border-warning/40 bg-warning-tint px-3 py-2.5 text-xs text-body">
                     <span className="font-semibold">Sent back by Management:</span> {doc.reviewNote}
                   </p>
                 )}
                 {doc.status === 'FINAL' && (
-                  <p className="mb-4 rounded-xl bg-subtle px-3 py-2.5 text-xs text-secondary">
+                  <p className="mb-4 rounded-card bg-subtle px-3 py-2.5 text-xs text-secondary">
                     v{doc.n} is final{doc.finalisedBy ? `, by ${doc.finalisedBy}` : ''}
                     {doc.finalisedAt ? ` on ${formatDate(doc.finalisedAt, undefined, undefined, true)}` : ''}. It is locked. Start a new version to change it.
                   </p>
@@ -335,27 +336,14 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
                   </p>
                 )}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex rounded-xl bg-subtle p-1" role="tablist" aria-label="How to write">
-                    {(
-                      [
-                        ['SECTIONS', 'Sections', ListOrdered],
-                        ['AI', 'Write with AI', Sparkles],
-                      ] as const
-                    ).map(([key, label, Icon]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={mode === key}
-                        onClick={() => setMode(key)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                          mode === key ? 'bg-white font-semibold text-primary' : 'text-secondary hover:text-primary'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" /> {label}
-                      </button>
-                    ))}
-                  </div>
+                  <Tabs<'SECTIONS' | 'AI'>
+                    tabs={[
+                      { key: 'SECTIONS', label: 'Sections', icon: ListOrdered },
+                      { key: 'AI', label: 'Write with AI', icon: Sparkles },
+                    ]}
+                    active={mode}
+                    onChange={setMode}
+                  />
                   <label className="flex items-center gap-2 text-xs text-secondary">
                     Layout
                     <select
@@ -391,10 +379,10 @@ export default function ProposalPage({ params }: { params: Promise<{ id: string 
                     title={`Preview of ${doc.ref}`}
                     srcDoc={preview}
                     sandbox=""
-                    className="h-[78vh] w-full rounded-2xl border border-border bg-white"
+                    className="h-[78vh] w-full rounded-card border border-border bg-white"
                   />
                 ) : (
-                  <div className="flex h-[40vh] items-center justify-center rounded-2xl border border-dashed border-border text-sm text-secondary">
+                  <div className="flex h-[40vh] items-center justify-center rounded-card border border-dashed border-border text-sm text-secondary">
                     Loading the preview…
                   </div>
                 )}
@@ -527,7 +515,7 @@ function VersionsList({
         {deal.documents.map((d) => {
           const s = statusOf(d);
           return (
-            <li key={d.id} className={`rounded-2xl border bg-white p-4 ${d.id === activeId ? 'border-primary/50' : 'border-border'}`}>
+            <li key={d.id} className={`rounded-card border bg-white p-4 ${d.id === activeId ? 'border-primary/50' : 'border-border'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-primary">v{d.n}</span>
@@ -565,11 +553,11 @@ function VersionsList({
         })}
       </ol>
 
-      <div className="rounded-2xl border border-border bg-white p-4">
+      <Card padding="none" className="p-4">
         <h3 className="eyebrow text-secondary">On the pipeline</h3>
         <p className="mt-1 text-xs text-secondary">What was sent, as the pipeline counts it.</p>
         {deal.versions.length === 0 ? (
-          <p className="mt-3 text-sm text-secondary">Nothing sent yet.</p>
+          <EmptyState size="sm" title="Nothing sent yet." className="mt-3" />
         ) : (
           <ul className="mt-3 space-y-2 text-sm">
             {deal.versions.map((v) => (
@@ -586,7 +574,7 @@ function VersionsList({
             ))}
           </ul>
         )}
-      </div>
+      </Card>
     </div>
   );
 }
@@ -743,7 +731,7 @@ function StartFromProformaModal({
                 <button
                   type="button"
                   onClick={() => onPick(pf.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="flex w-full items-center justify-between gap-3 rounded-button border border-border px-3 py-2.5 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <span className="min-w-0">
                     <span className="block font-mono text-xs text-primary">{pf.number}</span>

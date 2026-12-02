@@ -87,8 +87,8 @@ export function MyKit() {
   if (isPending) {
     return (
       <div className="mt-4 space-y-3" aria-busy="true">
-        <Skeleton className="h-20 w-full rounded-xl" />
-        <Skeleton className="h-20 w-full rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-card" />
+        <Skeleton className="h-20 w-full rounded-card" />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export function MyKit() {
             hint="Have a company laptop, phone or camera that isn’t listed here? Add it, and the asset manager will confirm it."
           />
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="kit-held">
+          <ul className="divide-y divide-border rounded-card border border-border bg-white" data-testid="kit-held">
             {held.map((item) => (
               <li key={item.id} className={cn('flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between', item.needsCheck && 'bg-warning-tint/40')}>
                 <div className="min-w-0">
@@ -195,7 +195,7 @@ export function MyKit() {
           <h2 id="kit-small" className="mb-3 text-base font-semibold text-primary">
             Small items I have
           </h2>
-          <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="kit-small">
+          <ul className="divide-y divide-border rounded-card border border-border bg-white" data-testid="kit-small">
             {smallItems.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <Link href={`/assets/small/${s.id}`} className="min-w-0">
@@ -235,9 +235,9 @@ export function MyKit() {
           My requests
         </h2>
         {requests.length === 0 ? (
-          <p className="text-sm text-secondary">Nothing asked yet.</p>
+          <EmptyState size="sm" title="Nothing asked yet." />
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="my-requests">
+          <ul className="divide-y divide-border rounded-card border border-border bg-white" data-testid="my-requests">
             {requests.map((r) => (
               <li key={r.id} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

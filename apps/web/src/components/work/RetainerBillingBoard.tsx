@@ -23,7 +23,7 @@ import { NewProformaModal } from '@/components/clients/NewProformaModal';
 import { useConfirmStore } from '@/stores/confirm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
 import { BillingNext } from '@/components/work/RetainerBilling';
 import { BILLING_LABEL, monthLabel } from '@/lib/retainerBilling';
@@ -159,7 +159,7 @@ export function RetainerBillingBoard() {
 
       {error && <ErrorNote onDismiss={() => void refetch()}>{error instanceof Error ? error.message : 'Could not load billing'}</ErrorNote>}
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-card border border-border">
         <div className="overflow-x-auto">
           <table className="data-table w-full">
             <thead>
@@ -178,8 +178,8 @@ export function RetainerBillingBoard() {
                 <TableRowsSkeleton cols={7} />
               ) : rows.length === 0 && canRaiseEarly.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14 text-center text-sm text-secondary">
-                    No retainer has a month in {shown ? monthLabel(shown) : 'this month'}.
+                  <td colSpan={7} className="p-3">
+                    <EmptyState size="sm" title={`No retainer has a month in ${shown ? monthLabel(shown) : 'this month'}.`} />
                   </td>
                 </tr>
               ) : (
@@ -258,7 +258,7 @@ export function RetainerBillingHistory({ retainerId, onChanged }: { retainerId: 
 
       {error && <ErrorNote onDismiss={() => void refetch()}>{error instanceof Error ? error.message : 'Could not load billing'}</ErrorNote>}
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="overflow-hidden rounded-card border border-border">
         <div className="overflow-x-auto">
           <table className="data-table w-full">
             <thead>
@@ -276,8 +276,8 @@ export function RetainerBillingHistory({ retainerId, onChanged }: { retainerId: 
                 <TableRowsSkeleton cols={6} />
               ) : rows.length === 0 && canRaiseEarly.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-14 text-center text-sm text-secondary">
-                    No months yet. The first one is created on the retainer's start date.
+                  <td colSpan={6} className="p-3">
+                    <EmptyState size="sm" title="No months yet." hint="The first one is created on the retainer's start date." />
                   </td>
                 </tr>
               ) : (

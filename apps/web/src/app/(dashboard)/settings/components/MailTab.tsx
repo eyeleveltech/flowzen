@@ -152,7 +152,7 @@ export function MailTab({
     <form onSubmit={save} className="space-y-5">
       {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
       {detail && (
-        <p className="rounded-xl border border-border bg-subtle px-3 py-2 font-mono text-micro text-secondary">
+        <p className="rounded-card border border-border bg-subtle px-3 py-2 font-mono text-micro text-secondary">
           {detail}
         </p>
       )}

@@ -57,6 +57,7 @@ import { ZenMarkdown } from './ZenMarkdown';
 import { ZenMessageCard, ZenPlanCard } from './ZenCards';
 import { ZEN_DOCK_WIDTH } from '@/components/layout/zen-dock';
 import { shortcut } from '@/lib/shortcut';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /** Full-screen sheet on a phone; docked or expanded from 1024px. */
 export type ZenMode = 'sheet' | 'docked' | 'expanded';
@@ -606,7 +607,7 @@ export function ManagementAssistant({
 
   const threadList =
     threads.length === 0 ? (
-      <p className="px-4 py-6 text-center text-xs text-secondary">Nothing yet. Conversations are kept as you have them.</p>
+      <EmptyState size="sm" className="m-3" title="No conversations yet." hint="Conversations are kept as you have them." />
     ) : (
       <ul className="divide-y divide-border">
         {threads.map((t) => (
@@ -660,7 +661,7 @@ export function ManagementAssistant({
                     key={s}
                     type="button"
                     onClick={() => void ask(s)}
-                    className="rounded-xl border border-border bg-white px-3 py-2 text-left text-xs text-secondary transition-colors hover:border-primary/40 hover:text-primary"
+                    className="rounded-button border border-border bg-white px-3 py-2 text-left text-xs text-secondary transition-colors hover:border-primary/40 hover:text-primary"
                   >
                     {s}
                   </button>
@@ -694,7 +695,7 @@ export function ManagementAssistant({
                 {(m.from === 'you' || m.text !== '') && (
                   <div
                     className={cn(
-                      'max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm',
+                      'max-w-[85%] rounded-card px-3.5 py-2.5 text-sm',
                       m.from === 'you'
                         ? 'whitespace-pre-wrap rounded-br-md bg-primary text-white'
                         : m.failed
@@ -737,7 +738,7 @@ export function ManagementAssistant({
                 {m.proposed && (
                   <div
                     data-draft
-                    className="mt-1 w-[85%] overflow-hidden rounded-2xl rounded-bl-md border border-border bg-surface"
+                    className="mt-1 w-[85%] overflow-hidden rounded-card rounded-bl-md border border-border bg-surface"
                   >
                     <div className="flex items-baseline justify-between gap-2 border-b border-border px-3.5 py-2.5">
                       <span className="text-sm font-medium text-body">{m.proposed.shows.title}</span>

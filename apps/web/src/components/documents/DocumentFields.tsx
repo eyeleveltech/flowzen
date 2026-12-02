@@ -221,7 +221,7 @@ export function TotalsPreview({
   );
 
   return (
-    <div className="rounded-xl border border-border bg-subtle px-3.5 py-2">
+    <div className="rounded-card border border-border bg-subtle px-3.5 py-2">
       {row('Subtotal', subtotal)}
       {/*
         A proforma prints one GST line and a tax invoice prints the heads

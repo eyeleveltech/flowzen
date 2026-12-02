@@ -124,7 +124,7 @@ export function NotSignedInPeople() {
   );
 
   return (
-    <div className="mt-6 overflow-hidden rounded-xl border border-border">
+    <div className="mt-6 overflow-hidden rounded-card border border-border">
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-sm font-semibold text-primary">Not signed in</h2>
         <p className="text-micro text-secondary">Invited people who haven’t joined yet, and accounts that were switched off.</p>
@@ -192,7 +192,7 @@ function InviteLinkModal({ sent, onClose }: { sent: Sent; onClose: () => void })
             ? `Emailed to ${sent.person.email ?? 'them'}. The copy below is in case it does not arrive.`
             : 'Mail did not go out, so send this to them yourself.'}
         </p>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-subtle/40 px-3 py-2.5">
+        <div className="flex items-center gap-2 rounded-card border border-border bg-subtle/40 px-3 py-2.5">
           <code className="flex-1 truncate text-xs text-primary">{sent.link}</code>
           <Button
             type="button"

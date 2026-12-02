@@ -88,7 +88,7 @@ export function StatTile({
   return (
     <div
       className={cn(
-        frame === 'card' && cn('rounded-xl border', dense ? 'px-4 py-3' : 'p-5'),
+        frame === 'card' && cn('rounded-card border', dense ? 'px-4 py-3' : 'p-5'),
         frame === 'card' && (dark ? 'border-primary bg-primary' : 'border-border bg-white'),
         frame === 'inset' && cn(dense ? 'px-4 py-3' : 'px-5 py-4', dark ? 'bg-primary' : 'bg-white'),
         className,

@@ -182,7 +182,7 @@ export default function CostSheet() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="rounded-xl border border-border px-4 py-2 text-sm text-body transition-colors hover:bg-subtle"
+          className="rounded-button border border-border px-4 py-2 text-sm text-body transition-colors hover:bg-subtle"
         >
           Print again
         </button>

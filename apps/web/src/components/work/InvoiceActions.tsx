@@ -20,7 +20,7 @@ import { api, ApiError, formatMoney } from '@/lib/api-v2';
 import { RowMenu } from '@/components/ui/row-menu';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { useConfirmStore } from '@/stores/confirm';
 import { moneyDate, paymentModeLabel } from '@/lib/money';
 import { EditInvoiceModal } from '@/components/work/EditInvoiceModal';
@@ -207,9 +207,9 @@ function InvoicePaymentsModal({
               </span>
             </div>
             {data.payments.length === 0 ? (
-              <p className="text-sm text-secondary">Nothing has been received against this invoice.</p>
+              <EmptyState size="sm" title="Nothing has been received against this invoice." />
             ) : (
-              <ul className="divide-y divide-border rounded-xl border border-border">
+              <ul className="divide-y divide-border rounded-card border border-border">
                 {data.payments.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                     <div className="min-w-0">

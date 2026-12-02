@@ -90,8 +90,8 @@ export function AssetRequests() {
   if (isPending) {
     return (
       <div className="mt-4 space-y-3" aria-busy="true">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-card" />
+        <Skeleton className="h-24 w-full rounded-card" />
       </div>
     );
   }
@@ -117,7 +117,7 @@ export function AssetRequests() {
       ) : (
         <ul className="space-y-3">
           {data.data.map((r) => (
-            <li key={r.id} className="rounded-xl border border-border bg-white p-4" data-testid="asset-request">
+            <li key={r.id} className="rounded-card border border-border bg-white p-4" data-testid="asset-request">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm text-body">

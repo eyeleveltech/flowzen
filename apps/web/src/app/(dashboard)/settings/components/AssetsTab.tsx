@@ -191,7 +191,7 @@ export function AssetsTab({
             <p className="py-6 text-center text-sm text-secondary">Building it…</p>
           ) : register && register.rows.length > 0 ? (
             <>
-              <div className="overflow-x-auto rounded-xl border border-border">
+              <div className="overflow-x-auto rounded-card border border-border">
                 <table className="w-full data-table">
                   <thead>
                     <tr className="border-b border-border bg-surface/60">

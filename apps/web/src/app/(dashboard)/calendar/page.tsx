@@ -683,7 +683,7 @@ function CalendarScreen() {
         type="button"
         aria-label="Create"
         onClick={() => setChooser({ date: today })}
-        className="gc-fab fixed bottom-24 right-4 z-30 grid h-14 w-14 place-items-center rounded-2xl bg-white xl:hidden"
+        className="gc-fab fixed bottom-24 right-4 z-30 grid h-14 w-14 place-items-center rounded-button bg-white xl:hidden"
       >
         <Plus className="h-7 w-7" strokeWidth={2} />
       </button>

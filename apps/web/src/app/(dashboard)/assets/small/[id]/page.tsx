@@ -64,8 +64,8 @@ export default function SmallItemPage() {
   if (isPending) {
     return (
       <div className="page-shell space-y-3" aria-busy="true">
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-card" />
+        <Skeleton className="h-14 w-full rounded-card" />
       </div>
     );
   }
@@ -119,7 +119,7 @@ export default function SmallItemPage() {
       )}
 
       {/* The count and the two thumb buttons: what a scan is for. */}
-      <section className="rounded-xl border border-border bg-white p-5" data-testid="small-item">
+      <section className="rounded-card border border-border bg-white p-5" data-testid="small-item">
         <h1 className="text-2xl font-semibold tracking-tight text-primary">{item.name}</h1>
         <p className="mt-1 text-xs text-secondary">
           {[assetCategoryLabel(item.category), comesBack ? 'Comes back' : 'Gets used up', item.location].filter(Boolean).join(' · ')}
@@ -207,7 +207,7 @@ export default function SmallItemPage() {
         {item.moves.length === 0 ? (
           <p className="text-sm text-secondary">Nothing yet.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="moves">
+          <ul className="divide-y divide-border rounded-card border border-border bg-white" data-testid="moves">
             {item.moves.map((m) => (
               <li key={m.id} className="px-4 py-3 text-sm">
                 <p className="text-body">

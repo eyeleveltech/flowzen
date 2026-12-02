@@ -57,7 +57,7 @@ export function WaitingOnDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-white p-6 shadow-modal"
+            className="relative z-10 w-full max-w-sm overflow-hidden rounded-card border border-border bg-white p-6 shadow-modal"
           >
             <button
               type="button"
@@ -79,7 +79,7 @@ export function WaitingOnDialog() {
                   type="button"
                   autoFocus={i === 0}
                   onClick={() => choose(o.value)}
-                  className="flex w-full items-start gap-3 rounded-xl border border-border px-3.5 py-3 text-left transition-colors hover:border-line hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+                  className="flex w-full items-start gap-3 rounded-button border border-border px-3.5 py-3 text-left transition-colors hover:border-line hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                 >
                   <Icon as={o.icon} size="md" className="mt-0.5 shrink-0 text-secondary" />
                   <span className="min-w-0">

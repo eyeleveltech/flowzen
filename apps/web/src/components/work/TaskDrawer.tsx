@@ -808,7 +808,7 @@ export function TaskDrawer({
                 {task.notes ? (
                   <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-primary">{task.notes}</p>
                 ) : (
-                  <p className="mt-1.5 rounded-xl border border-dashed border-line bg-subtle/40 px-3.5 py-3 text-sm text-secondary">
+                  <p className="mt-1.5 rounded-card border border-dashed border-line bg-subtle/40 px-3.5 py-3 text-sm text-secondary">
                     Nothing written down yet. Edit the task to leave one.
                   </p>
                 )}

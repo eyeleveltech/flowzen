@@ -64,7 +64,7 @@ export function ResetLinkModal({
                 : 'Mail did not go out, so send this to them yourself.'}
             </p>
 
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-subtle/40 px-3 py-2.5">
+            <div className="flex items-center gap-2 rounded-card border border-border bg-subtle/40 px-3 py-2.5">
               <code className="flex-1 truncate text-xs text-primary">{link}</code>
               <Button
                 type="button"

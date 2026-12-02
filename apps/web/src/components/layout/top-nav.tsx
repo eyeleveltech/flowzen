@@ -241,14 +241,14 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-white text-secondary hover:bg-surface hover:text-primary transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button border border-border bg-white text-secondary hover:bg-surface hover:text-primary transition-colors"
             title="Go back"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
         ) : isMobile ? (
           <div className="flex items-center gap-1.5 shrink-0 sm:hidden">
-          <div className="h-7 w-7 rounded-lg bg-primary text-white font-bold flex items-center justify-center text-xs">
+          <div className="h-7 w-7 rounded-lg bg-primary text-white font-semibold flex items-center justify-center text-xs">
               F
             </div>
             {/* The word only where there is room for it beside the "?": on a
@@ -297,7 +297,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
         {/* Search button on Mobile (compact icon button) */}
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="flex sm:hidden h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-secondary hover:bg-white hover:text-primary transition-colors shrink-0"
+          className="flex sm:hidden h-9 w-9 items-center justify-center rounded-button border border-border bg-surface text-secondary hover:bg-white hover:text-primary transition-colors shrink-0"
           title="Search"
         >
           <Search className="h-4 w-4" />
@@ -306,7 +306,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
         {/* Search bar on Desktop */}
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="hidden sm:flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm text-secondary hover:bg-white hover:border-line transition-colors duration-150 motion-reduce:transition-none w-64"
+          className="hidden sm:flex items-center gap-2 rounded-button border border-border bg-surface px-4 py-2 text-sm text-secondary hover:bg-white hover:border-line transition-colors duration-150 motion-reduce:transition-none w-64"
         >
           <Search className="h-4 w-4 shrink-0" />
           <span className="truncate">Search…</span>
@@ -323,7 +323,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
             aria-label="Ask Zen"
             title={`Ask Zen (${zenKey})`}
             onClick={() => { setZenOpen(true); setShowNotifications(false); setShowUserMenu(false); }}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="flex h-9 w-9 items-center justify-center rounded-button border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
           >
             <Sparkles className="h-4 w-4" />
           </button>
@@ -334,7 +334,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
           <button
             aria-label="Quick Create"
             onClick={() => { setShowQuickCreate(!showQuickCreate); setShowNotifications(false); setShowUserMenu(false); }}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="flex h-9 w-9 items-center justify-center rounded-button border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -346,7 +346,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   <button
                     key={item.label}
                     onClick={() => { router.push(item.href); setShowQuickCreate(false); }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
+                    className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle">
                       <item.icon className="h-5 w-5 text-secondary" />
@@ -364,13 +364,13 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-white p-1.5"
+                  className="absolute right-0 mt-2 w-48 rounded-card border border-border bg-white p-1.5"
                 >
                   {quickCreateItems.map((item) => (
                     <button
                       key={item.label}
                       onClick={() => { router.push(item.href); setShowQuickCreate(false); }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
                     >
                       <item.icon className="h-4 w-4 text-secondary" />
                       {item.label}
@@ -388,7 +388,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
             aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
             aria-expanded={showNotifications}
             onClick={() => { setShowNotifications(!showNotifications); setShowQuickCreate(false); setShowUserMenu(false); }}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="relative flex h-9 w-9 items-center justify-center rounded-button border border-border text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
           >
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
@@ -462,7 +462,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-96 rounded-2xl border border-border bg-white"
+                  className="absolute right-0 mt-2 w-96 rounded-card border border-border bg-white"
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-subtle">
                     <div>
@@ -544,7 +544,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
           <button
             aria-label="User Menu"
             onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false); setShowQuickCreate(false); }}
-            className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-surface transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25 shrink-0"
+            className="flex items-center gap-2 rounded-button px-2 py-1.5 hover:bg-surface transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25 shrink-0"
           >
             <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${user?.name ? getAvatarColor(user.name) : 'bg-subtle text-secondary'}`}>
               {user?.name ? getInitials(user.name) : <UserIcon className="h-4 w-4 text-secondary" />}
@@ -554,7 +554,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
 
           {isMobile ? (
             <Drawer isOpen={showUserMenu} onClose={() => setShowUserMenu(false)} title="Account">
-              <div className="px-4 py-3.5 mb-3 bg-surface rounded-xl border border-border flex items-center gap-3">
+              <div className="px-4 py-3.5 mb-3 bg-surface rounded-card border border-border flex items-center gap-3">
                 <div className={`flex h-12 w-12 items-center justify-center rounded-full text-sm font-semibold ${user?.name ? getAvatarColor(user.name) : 'bg-subtle text-secondary'}`}>
                   {user?.name ? getInitials(user.name) : <UserIcon className="h-5 w-5 text-secondary" />}
                 </div>
@@ -566,7 +566,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
               <div className="flex flex-col gap-1 pb-4">
                 <button
                   onClick={() => { router.push('/profile'); setShowUserMenu(false); }}
-                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
+                  className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle">
                     <UserIcon className="h-5 w-5 text-secondary" />
@@ -575,7 +575,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                 </button>
                 <button
                   onClick={() => { setShowUserMenu(false); setShowFeedback(true); }}
-                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
+                  className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle">
                     <MessageCircleQuestion className="h-5 w-5 text-secondary" />
@@ -585,7 +585,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                 {user?.permissions?.includes('setup.admin') && (
                   <button
                     onClick={() => { router.push('/settings'); setShowUserMenu(false); }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
+                    className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle">
                       <Settings className="h-5 w-5 text-secondary" />
@@ -596,7 +596,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                 {canRestore && (
                   <button
                     onClick={() => { router.push('/trash'); setShowUserMenu(false); }}
-                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
+                    className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-body hover:bg-surface active:bg-subtle transition-colors"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-subtle">
                       <Trash2 className="h-5 w-5 text-secondary" />
@@ -606,7 +606,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                 )}
                 <button
                   onClick={() => { logout(); window.location.href = '/login'; }}
-                  className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-base text-danger hover:bg-danger-tint active:bg-danger-tint transition-colors"
+                  className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-danger hover:bg-danger-tint active:bg-danger-tint transition-colors"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-danger-tint text-danger">
                     <LogOut className="h-5 w-5" />
@@ -623,7 +623,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-56 rounded-2xl border border-border bg-white p-1.5"
+                  className="absolute right-0 mt-2 w-56 rounded-card border border-border bg-white p-1.5"
                 >
                   <div className="px-3 py-2 mb-1">
                     <p className="text-sm font-medium text-primary">{user?.name}</p>
@@ -632,14 +632,14 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   <div className="border-t border-subtle pt-1">
                     <button
                       onClick={() => { router.push('/profile'); setShowUserMenu(false); }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
                     >
                       <UserIcon className="h-4 w-4 text-secondary" />
                       My Profile
                     </button>
                     <button
                       onClick={() => { setShowUserMenu(false); setShowFeedback(true); }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
                     >
                       <MessageCircleQuestion className="h-4 w-4 text-secondary" />
                       Something confusing? Tell us
@@ -647,7 +647,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                     {user?.permissions?.includes('setup.admin') && (
                       <button
                         onClick={() => { router.push('/settings'); setShowUserMenu(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
+                        className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
                       >
                         <Settings className="h-4 w-4 text-secondary" />
                         Settings
@@ -656,7 +656,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                     {canRestore && (
                       <button
                         onClick={() => { router.push('/trash'); setShowUserMenu(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
+                        className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-body hover:bg-surface transition-colors"
                       >
                         <Trash2 className="h-4 w-4 text-secondary" />
                         Trash
@@ -664,7 +664,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                     )}
                     <button
                       onClick={() => { logout(); window.location.href = '/login'; }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-danger hover:bg-danger-tint transition-colors"
+                      className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-danger hover:bg-danger-tint transition-colors"
                     >
                       <LogOut className="h-4 w-4" />
                       Sign out

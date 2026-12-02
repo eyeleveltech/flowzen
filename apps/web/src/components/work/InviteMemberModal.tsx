@@ -75,7 +75,7 @@ export function InviteMemberModal({ onClose, onInvited }: { onClose: () => void;
               : 'Mail did not go out, so send this link to them yourself.'}{' '}
             It signs them in to set their own password.
           </p>
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-subtle/40 px-3 py-2.5">
+          <div className="flex items-center gap-2 rounded-card border border-border bg-subtle/40 px-3 py-2.5">
             <code className="flex-1 truncate text-xs text-primary">{link}</code>
             <Button
               type="button"

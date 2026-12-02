@@ -71,7 +71,7 @@ export function AssigneeField({
     return (
       <div>
         <span className="eyebrow mb-1.25 block">{label}</span>
-        <div className="w-full rounded-xl border border-border bg-subtle/40 px-4 py-2.5 text-sm font-medium text-primary">
+        <div className="w-full rounded-card border border-border bg-subtle/40 px-4 py-2.5 text-sm font-medium text-primary">
           {myName}
         </div>
         <p className="mt-1 text-micro text-secondary">

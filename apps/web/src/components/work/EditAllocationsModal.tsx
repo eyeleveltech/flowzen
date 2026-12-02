@@ -12,7 +12,7 @@ import { ApiError, api, type Company } from '@/lib/api-v2';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { FieldSelect } from '@/components/ui/field';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 
 /** A company as the task form's targets name it. */
 type TargetCompany = { id: string; name: string; jobs: { key: string; label: string; workType: string; monthCardId?: string; projectId?: string }[] };
@@ -224,10 +224,10 @@ export function EditAllocationsModal({
     <Modal open onClose={onClose} title={`Time split · ${member.name}`} description={new Date(month + '-01').toLocaleString('en-IN', { month: 'long', year: 'numeric' })}>
       <ModalBody className="space-y-3">
         {rows.length === 0 && !adding && (
-          <p className="text-sm text-secondary">No work items yet. Add one below.</p>
+          <EmptyState size="sm" title="No work items yet." hint="Add one below." />
         )}
         {rows.map((r) => (
-          <div key={r.key} className="flex items-center gap-3 rounded-xl border border-border p-3">
+          <div key={r.key} className="flex items-center gap-3 rounded-card border border-border p-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-body">{r.jobTitle}</p>
               {r.proposedPercent > 0 && Number(r.percent) !== r.proposedPercent && (
@@ -251,7 +251,7 @@ export function EditAllocationsModal({
         ))}
 
         {adding ? (
-          <div className="space-y-3 rounded-xl border border-dashed border-border p-3">
+          <div className="space-y-3 rounded-card border border-dashed border-border p-3">
             <FieldSelect
               label="Company"
               value={companyId}

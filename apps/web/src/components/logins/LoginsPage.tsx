@@ -31,7 +31,7 @@ import { usePageHeader } from '@/hooks/usePageHeader';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, FieldSelect } from '@/components/ui/field';
-import { Note, ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, Note } from '@/components/ui/empty-state';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Drawer } from '@/components/ui/drawer';
 import { ScreenMessage } from '@/components/ui/screen-message';
@@ -312,7 +312,7 @@ function LoginsList({
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search name, website or username"
             aria-label="Search logins"
-            className="w-full rounded-xl border border-border bg-white py-2 pl-9 pr-3 text-sm text-primary placeholder:text-secondary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="w-full rounded-input border border-border bg-white py-2 pl-9 pr-3 text-sm text-primary placeholder:text-secondary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
           />
         </div>
         {scope === 'CLIENT' && (
@@ -331,9 +331,11 @@ function LoginsList({
       ) : error ? (
         <ErrorNote>{error instanceof ApiError ? error.message : 'Could not load the logins.'}</ErrorNote>
       ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-secondary">
-          {q ? 'Nothing matches.' : scope === 'INTERNAL' ? 'No internal logins yet. Add one, or import your sheet.' : 'No client logins yet.'}
-        </p>
+        <EmptyState
+          size="sm"
+          title={q ? 'Nothing matches.' : scope === 'INTERNAL' ? 'No internal logins yet.' : 'No client logins yet.'}
+          hint={!q && scope === 'INTERNAL' ? 'Add one, or import your sheet.' : undefined}
+        />
       ) : (
         groups.map((g) => (
           <div key={g.key}>
@@ -389,7 +391,7 @@ function LoginsList({
             {/* Phone: cards. */}
             <ul className="space-y-2 md:hidden">
               {g.rows.map((row) => (
-                <li key={row.id} className="rounded-xl border border-line bg-white px-4 py-3">
+                <li key={row.id} className="rounded-card border border-line bg-white px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-primary">{row.name}</p>
@@ -576,7 +578,7 @@ function LoginModal({ row, onClose }: { row: CredentialRow | null; onClose: () =
           {notesLoaded ? (
             <Field label="Notes" value={notes} onChange={setNotes} textarea rows={3} placeholder="Security questions, who holds the 2FA phone, anything worth knowing." />
           ) : (
-            <div className="rounded-xl border border-line bg-subtle px-3 py-2.5 text-xs text-secondary">
+            <div className="rounded-card border border-line bg-subtle px-3 py-2.5 text-xs text-secondary">
               This login has notes. They are encrypted; opening them to edit is logged like a Show.{' '}
               <button type="button" onClick={() => void loadNotes()} className="font-medium text-primary underline-offset-2 hover:underline">
                 Open the notes
@@ -626,7 +628,7 @@ function HistoryDrawer({ row, when, onClose }: { row: CredentialRow; when: (iso:
       ) : data.entries.length === 0 ? (
         <p className="text-sm text-secondary">Nobody has opened it yet.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line">
           {data.entries.map((e) => (
             <LogLine key={e.id} e={e} when={when} showLogin={false} />
           ))}
@@ -662,9 +664,9 @@ function LogTab({ when, initialUser }: { when: (iso: string) => string; initialU
       ) : error || !data ? (
         <ErrorNote>{error instanceof ApiError ? error.message : 'Could not load the log.'}</ErrorNote>
       ) : data.entries.length === 0 ? (
-        <p className="text-sm text-secondary">Nothing logged yet.</p>
+        <EmptyState size="sm" title="Nothing logged yet." />
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+        <ul className="divide-y divide-line rounded-card border border-line bg-white">
           {data.entries.map((e) => (
             <LogLine key={e.id} e={e} when={when} />
           ))}
@@ -695,9 +697,9 @@ function DeletedDrawer({ dayOf, onClose }: { dayOf: (iso: string) => string; onC
       ) : error || !data ? (
         <ErrorNote>{error instanceof ApiError ? error.message : 'Could not load.'}</ErrorNote>
       ) : data.credentials.length === 0 ? (
-        <p className="text-sm text-secondary">Nothing deleted recently.</p>
+        <EmptyState size="sm" title="Nothing deleted recently." />
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line">
           {data.credentials.map((row) => (
             <li key={row.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
@@ -803,7 +805,7 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
             <Note tone="info">
               Google Sheets: File → Download → CSV. Excel: Save As → CSV UTF-8. At most 1,000 rows and 2 MB. The file is read here and sent once; it is never stored.
             </Note>
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line px-6 py-8 text-center hover:border-primary/50 hover:bg-subtle">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-card border-2 border-dashed border-line px-6 py-8 text-center hover:border-primary/50 hover:bg-subtle">
               <FileUp className="h-6 w-6 text-secondary" />
               <span className="text-sm font-medium text-primary">Choose the CSV</span>
               <span className="text-xs text-secondary">Columns are matched from their headers; you can change any of them next.</span>
@@ -838,7 +840,7 @@ function ImportWizard({ onClose }: { onClose: () => void }) {
                     {preview.counts.skipped ? ` · ${preview.counts.skipped} duplicates skipped` : ''}
                     {preview.counts.problems ? ` · ${preview.counts.problems} to fix` : ''}
                   </p>
-                  <div className="max-h-80 overflow-auto rounded-xl border border-line">
+                  <div className="max-h-80 overflow-auto rounded-card border border-line">
                     <Table>
                       <THead>
                         <tr>

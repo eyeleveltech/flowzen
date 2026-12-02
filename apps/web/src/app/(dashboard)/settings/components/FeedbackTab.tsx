@@ -15,7 +15,7 @@ import toast from 'react-hot-toast';
 import { Monitor, Smartphone } from 'lucide-react';
 import { api, ApiError, type FeedbackNote, type FeedbackStatus } from '@/lib/api-v2';
 import { SectionCard } from '@/components/ui/section-card';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatRelativeDate, cn } from '@/lib/utils';
@@ -80,9 +80,11 @@ export function FeedbackTab({ tz, locale }: { tz: string; locale: string }) {
           ))}
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-card border border-dashed border-border px-4 py-8 text-center text-sm text-secondary">
-          {notes.length === 0 ? 'No feedback yet. When somebody sends a note, it shows here and you get a bell.' : 'Nothing here.'}
-        </p>
+        <EmptyState
+          size="sm"
+          title={notes.length === 0 ? 'No feedback yet.' : 'Nothing here.'}
+          hint={notes.length === 0 ? 'When somebody sends a note, it shows here and you get a bell.' : undefined}
+        />
       ) : (
         <ul className="space-y-3">
           {shown.map((n) => (
@@ -154,7 +156,7 @@ function FeedbackRow({
             onChange={(e) => setReply(e.target.value.slice(0, 2000))}
             rows={2}
             placeholder="Leave is under Calendar → Time off. Added it to the help."
-            className="w-full resize-none rounded-xl border border-border bg-white px-4 py-2.5 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="w-full resize-none rounded-input border border-border bg-white px-4 py-2.5 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

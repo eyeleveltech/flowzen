@@ -218,7 +218,7 @@ export default function AssetsPage() {
             dark
           />
         ) : (
-          <div className="rounded-xl border border-dashed border-border bg-surface p-5">
+          <div className="rounded-card border border-dashed border-border bg-surface p-5">
             <p className="eyebrow">Book value</p>
             <p className="mt-2 text-sm text-secondary">
               What the kit cost and what it is worth are hidden. What you can see is where every item
@@ -235,7 +235,7 @@ export default function AssetsPage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Tag, name, make or serial"
           aria-label="Search the register"
-          className="h-9 w-full max-w-xs rounded-xl border border-border bg-white px-3 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+          className="h-9 w-full max-w-xs rounded-input border border-border bg-white px-3 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
         />
         <div className="w-52">
           <Select
@@ -247,7 +247,7 @@ export default function AssetsPage() {
         </div>
         {/* The stock check (assets self-service plan): held items nobody has ticked yet. */}
         {access.canManage && (check.open || notConfirmed) && (
-          <label className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-white px-3 text-sm text-body">
+          <label className="inline-flex h-9 items-center gap-2 rounded-card border border-border bg-white px-3 text-sm text-body">
             <input type="checkbox" checked={notConfirmed} onChange={(e) => setNotConfirmed(e.target.checked)} className="h-4 w-4 rounded border-border" />
             Not confirmed in this check
             <span className="text-secondary">({check.notConfirmed})</span>
@@ -285,7 +285,7 @@ export default function AssetsPage() {
       />
 
       {error && (
-        <div className="mt-4 rounded-xl border border-danger/30 bg-danger-tint px-3 py-2.5 text-sm text-danger">
+        <div className="mt-4 rounded-card border border-danger/30 bg-danger-tint px-3 py-2.5 text-sm text-danger">
           {error}
         </div>
       )}
@@ -299,7 +299,7 @@ export default function AssetsPage() {
       ) : tab === 'OUT' ? (
         <OutNowBoard movements={outNow} loading={loading} onOpen={(id) => router.push(`/assets/${id}`)} />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-hidden rounded-card border border-border">
           <div className="overflow-x-auto">
             <table className="w-full data-table">
               <thead>
@@ -489,7 +489,7 @@ function OutNowBoard({
         <button
           key={m.id}
           onClick={() => onOpen(m.asset.id)}
-          className={`rounded-xl border p-4 text-left transition-colors hover:bg-subtle ${
+          className={`rounded-button border p-4 text-left transition-colors hover:bg-subtle ${
             m.overdue ? 'border-danger/30 bg-danger-tint/50' : 'border-border bg-white'
           }`}
         >

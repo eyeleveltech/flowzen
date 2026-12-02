@@ -13,6 +13,7 @@ import { formatDate, type DepartmentOverview } from '@/lib/api-v2';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { eventTime } from './PeopleTab';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export function EquipmentTab({ overview }: { overview: DepartmentOverview }) {
   const nameOf = new Map(overview.people.map((p) => [p.id, p.name]));
@@ -49,7 +50,7 @@ export function EquipmentTab({ overview }: { overview: DepartmentOverview }) {
           <span className="text-micro text-secondary">Checked out to the team, with the day it is due back</span>
         </CardHeader>
         {out.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-secondary">Nothing is out on a booking.</p>
+          <EmptyState size="sm" title="Nothing is out on a booking." className="m-4" />
         ) : (
           <ul className="divide-y divide-border">{out.map(gearRow)}</ul>
         )}
@@ -72,7 +73,7 @@ export function EquipmentTab({ overview }: { overview: DepartmentOverview }) {
           <span className="text-micro text-secondary">Set aside on the calendar. Nothing leaves until it is checked out.</span>
         </CardHeader>
         {reserved.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-secondary">No gear is reserved for anything coming up.</p>
+          <EmptyState size="sm" title="No gear is reserved for anything coming up." className="m-4" />
         ) : (
           <ul className="divide-y divide-border">
             {reserved.map((r) => (

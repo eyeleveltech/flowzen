@@ -163,7 +163,7 @@ export default function StickersPage() {
               max={layout.perSheet}
               value={startAt}
               onChange={(e) => setStartAt(e.target.value)}
-              className="h-9 w-24 rounded-xl border border-border bg-white px-3 text-sm text-body"
+              className="h-9 w-24 rounded-input border border-border bg-white px-3 text-sm text-body"
               aria-label="Start at sticker number"
             />
           </label>

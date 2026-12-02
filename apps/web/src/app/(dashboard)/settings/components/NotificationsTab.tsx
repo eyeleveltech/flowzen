@@ -101,7 +101,7 @@ export function NotificationsTab() {
         {d.topErrors.length > 0 && (
           <div>
             <p className="eyebrow mb-1.5">Commonest errors</p>
-            <ul className="divide-y divide-border rounded-xl border border-border" data-health="errors">
+            <ul className="divide-y divide-border rounded-card border border-border" data-health="errors">
               {d.topErrors.map((e) => (
                 <li key={e.message} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
                   <span className="min-w-0 break-words font-mono text-xs text-body">{e.message || 'No message'}</span>

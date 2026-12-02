@@ -132,7 +132,7 @@ export function NewProposalModal({ companyId, companyName, proposalId, nextStep,
           {companyId ? (
             <div>
               <span className="block text-sm font-medium text-body mb-1.5">Company</span>
-              <div className="w-full rounded-xl border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
+              <div className="w-full rounded-card border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
                 {companyName}
               </div>
             </div>

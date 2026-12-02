@@ -20,7 +20,7 @@ import { SectionCard } from '@/components/ui/section-card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { INDUSTRY_OPTIONS } from '@/lib/vertical';
 
 const INPUT =
@@ -189,13 +189,13 @@ function ServicesCard() {
       description="What the studio sells, at its standard rate. The Pricing tab of a proposal picks from this list; the rate can still be changed there."
     >
       {loadError && <ErrorNote>{loadError}</ErrorNote>}
-      {items && items.length === 0 && !adding && <p className="text-sm text-secondary">No services yet. Add the ones you quote most.</p>}
+      {items && items.length === 0 && !adding && <EmptyState size="sm" title="No services yet." hint="Add the ones you quote most." />}
       <div className="space-y-2">
         {items?.map((i) => <ServiceRow key={i.id} item={i} onSaved={() => void load()} />)}
       </div>
 
       {adding ? (
-        <div className="rounded-xl border border-primary/30 p-3">
+        <div className="rounded-card border border-primary/30 p-3">
           <ServiceFields value={adding} onChange={setAdding} />
           <div className="mt-3 flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setAdding(null)}>Cancel</Button>
@@ -231,7 +231,7 @@ function ServiceRow({ item, onSaved }: { item: ServiceCatalogItem; onSaved: () =
   };
 
   return (
-    <div className={`rounded-xl border p-3 ${item.active ? 'border-border' : 'border-dashed border-border opacity-70'}`}>
+    <div className={`rounded-card border p-3 ${item.active ? 'border-border' : 'border-dashed border-border opacity-70'}`}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-primary">{item.name}</p>
@@ -369,7 +369,7 @@ function ClientRatesCard() {
       description="A rate agreed with one client for one service: a partner rate, a renewal price. A proposal for that client uses it before the standard rate while it holds."
     >
       {loadError && <ErrorNote>{loadError}</ErrorNote>}
-      {rates && shown.length === 0 && !adding && <p className="text-sm text-secondary">No agreed rates. Every client gets the standard rates.</p>}
+      {rates && shown.length === 0 && !adding && <EmptyState size="sm" title="No agreed rates." hint="Every client gets the standard rates." />}
       {shown.length > 0 && (
         <div className="overflow-x-auto">
           <table className="data-table w-full text-sm">
@@ -417,7 +417,7 @@ function ClientRatesCard() {
       )}
 
       {adding ? (
-        <div className="rounded-xl border border-primary/30 p-3">
+        <div className="rounded-card border border-primary/30 p-3">
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="block">
               <span className="text-micro text-secondary">Client</span>

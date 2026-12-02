@@ -64,7 +64,7 @@ export function PageHelp({
         // element marked expanded (that is how it lets a dropdown close first),
         // so it would stop Escape closing this panel while the "?" has focus.
         title="Help for this page"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:h-8 sm:w-8"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button text-secondary hover:bg-surface hover:text-primary transition-colors duration-150 motion-reduce:transition-none outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:h-8 sm:w-8"
       >
         <HelpCircle className="h-4.5 w-4.5" aria-hidden="true" />
       </button>

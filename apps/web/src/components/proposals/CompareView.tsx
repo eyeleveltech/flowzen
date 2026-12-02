@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { api, ApiError, formatMoney, type ProposalCompare, type ProposalCompareLine, type ProposalDocSummary } from '@/lib/api-v2';
 import { readableDiff } from '@/lib/wordDiff';
+import { Card } from '@/components/ui/card';
 
 const SELECT =
   'rounded-lg border border-border bg-white px-2.5 py-1.5 text-sm text-body outline-none focus-visible:ring-2 focus-visible:ring-primary/25';
@@ -71,7 +72,7 @@ export function CompareView({ proposalId, documents }: { proposalId: string; doc
           {shown.price ? (
             <PriceChanges compare={shown} />
           ) : (
-            <p className="rounded-xl bg-subtle px-3 py-2.5 text-xs text-secondary">Price changes show to Management, or between two final versions.</p>
+            <p className="rounded-card bg-subtle px-3 py-2.5 text-xs text-secondary">Price changes show to Management, or between two final versions.</p>
           )}
           <TextChanges compare={shown} />
         </>
@@ -99,7 +100,7 @@ function PriceChanges({ compare }: { compare: ProposalCompare }) {
   ].filter((r) => r.a || r.b);
   const changed = price.lines.filter((l) => JSON.stringify(l.a) !== JSON.stringify(l.b));
   return (
-    <div className="rounded-2xl border border-border bg-white p-4">
+    <Card padding="none" className="p-4">
       <h3 className="eyebrow text-secondary">The price</h3>
       <table className="data-table mt-2 w-full text-sm tabular-nums">
         <thead>
@@ -136,7 +137,7 @@ function PriceChanges({ compare }: { compare: ProposalCompare }) {
           ))}
         </ul>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -153,16 +154,16 @@ function TextChanges({ compare }: { compare: ProposalCompare }) {
   return (
     <div className="space-y-3">
       {titleChanged && (
-        <div className="rounded-2xl border border-border bg-white p-4">
+        <Card padding="none" className="p-4">
           <h3 className="text-sm font-semibold text-primary">Title</h3>
           <Words before={compare.a.title ?? ''} after={compare.b.title ?? ''} />
-        </div>
+        </Card>
       )}
       {rows.map(({ title, before, after }) => {
         if (after.type === 'COMMERCIAL') return null;
         const same = before && before.body === after.body && before.title === after.title && before.visible === after.visible;
         return (
-          <div key={after.id} className={`rounded-2xl border bg-white p-4 ${same ? 'border-border opacity-60' : 'border-primary/30'}`}>
+          <Card padding="none" key={after.id} className={`p-4 ${same ? 'border-border opacity-60' : 'border-primary/30'}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold text-primary">{title}</h3>
               <span className="text-micro text-secondary">
@@ -170,11 +171,11 @@ function TextChanges({ compare }: { compare: ProposalCompare }) {
               </span>
             </div>
             {!same && <Words before={before?.body ?? ''} after={after.body} />}
-          </div>
+          </Card>
         );
       })}
       {removed.map((s) => (
-        <div key={s.id} className="rounded-2xl border border-danger/30 bg-white p-4">
+        <div key={s.id} className="rounded-card border border-danger/30 bg-white p-4">
           <div className="flex items-baseline justify-between">
             <h3 className="text-sm font-semibold text-primary">{s.title}</h3>
             <span className="text-micro text-danger">removed</span>

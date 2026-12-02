@@ -90,7 +90,7 @@ export function ZenPlanCard({
   };
 
   return (
-    <div data-plan className="mt-1 w-[85%] overflow-hidden rounded-2xl rounded-bl-md border border-border bg-surface">
+    <div data-plan className="mt-1 w-[85%] overflow-hidden rounded-card rounded-bl-md border border-border bg-surface">
       <div className="flex items-baseline justify-between gap-2 border-b border-border px-3.5 py-2.5">
         <span className="text-sm font-medium text-body">{card.title}</span>
         {card.link && (
@@ -241,7 +241,7 @@ export function ZenMessageCard({ card }: { card: Message }) {
   };
   const action = 'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-micro font-medium';
   return (
-    <div data-message-card className="mt-1 w-[85%] overflow-hidden rounded-2xl rounded-bl-md border border-border bg-surface">
+    <div data-message-card className="mt-1 w-[85%] overflow-hidden rounded-card rounded-bl-md border border-border bg-surface">
       <div className="flex items-baseline justify-between gap-2 border-b border-border px-3.5 py-2.5">
         <span className="text-sm font-medium text-body">{card.title}</span>
         {card.link && (
@@ -257,7 +257,7 @@ export function ZenMessageCard({ card }: { card: Message }) {
             {card.to ? `${card.to.name} (${card.to.role.toLowerCase()})${card.to.phone ? ` · ${card.to.phone}` : ''}${card.to.email ? ` · ${card.to.email}` : ''}` : 'nobody on file'}
           </span>
         </p>
-        <p className="whitespace-pre-wrap rounded-xl border border-border bg-white px-3 py-2 text-xs text-body">{card.text}</p>
+        <p className="whitespace-pre-wrap rounded-card border border-border bg-white px-3 py-2 text-xs text-body">{card.text}</p>
         {card.note && <p className="text-warning-ink">{card.note}</p>}
         <p className="text-secondary">Flowzen doesn&apos;t send this. Send it yourself from WhatsApp or your email.</p>
       </div>

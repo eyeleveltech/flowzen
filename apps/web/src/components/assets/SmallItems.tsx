@@ -57,8 +57,8 @@ export function SmallItems() {
   if (isPending) {
     return (
       <div className="mt-4 space-y-3" aria-busy="true">
-        <Skeleton className="h-16 w-full rounded-xl" />
-        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-card" />
+        <Skeleton className="h-16 w-full rounded-card" />
       </div>
     );
   }
@@ -118,7 +118,7 @@ export function SmallItems() {
           }
         />
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-white" data-testid="small-list">
+        <ul className="divide-y divide-border rounded-card border border-border bg-white" data-testid="small-list">
           {items.map((i) => (
             <li key={i.id} className="flex items-start gap-3 p-4">
               {canManage && (

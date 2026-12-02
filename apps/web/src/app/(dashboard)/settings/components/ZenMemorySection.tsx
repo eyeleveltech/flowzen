@@ -20,6 +20,7 @@ import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
 import { api, ApiError, formatDate } from '@/lib/api-v2';
 import { SectionCard } from '@/components/ui/section-card';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export function ZenMemorySection() {
   const queryClient = useQueryClient();
@@ -47,10 +48,11 @@ export function ZenMemorySection() {
       {isPending ? (
         <p className="text-xs text-secondary">Loading…</p>
       ) : memories.length === 0 ? (
-        <p className="text-xs text-secondary">
-          Nothing yet. Tell Zen how you like something done (who design work usually goes to, say) and it will keep
-          that.
-        </p>
+        <EmptyState
+          size="sm"
+          title="Nothing remembered yet."
+          hint="Tell Zen how you like something done (who design work usually goes to, say) and it will keep that."
+        />
       ) : (
         <ul className="divide-y divide-border">
           {memories.map((m) => (

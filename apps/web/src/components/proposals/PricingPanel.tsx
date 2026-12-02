@@ -33,6 +33,7 @@ import {
 } from '@/lib/api-v2';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 const FIELD =
   'rounded-lg border border-border bg-white px-2.5 py-1.5 text-sm text-body outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 disabled:bg-subtle disabled:text-secondary';
@@ -324,13 +325,13 @@ export function PricingPanel({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-3">
         {!editable && (
-          <p className="flex items-center gap-2 rounded-xl bg-subtle px-3 py-2.5 text-xs text-secondary">
+          <p className="flex items-center gap-2 rounded-card bg-subtle px-3 py-2.5 text-xs text-secondary">
             <Lock className="h-3.5 w-3.5" /> v{doc.n} is final. Its prices are frozen. Start a new version to change them.
           </p>
         )}
 
         {lines.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-border px-5 py-10 text-center">
+          <div className="rounded-card border border-dashed border-border px-5 py-10 text-center">
             <p className="text-sm font-semibold text-primary">No services priced yet</p>
             <p className="mt-1 text-xs text-secondary">Add what the client is buying, monthly or one-time. Ad spend goes in as paid by the client.</p>
           </div>
@@ -340,7 +341,7 @@ export function PricingPanel({
           const p = pricedFor(l);
           const discounted = Number(l.discountAmount) > 0;
           return (
-            <div key={l.key} className="rounded-2xl border border-border bg-white p-4">
+            <Card padding="none" key={l.key} className="p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   aria-label="Service"
@@ -464,12 +465,12 @@ export function PricingPanel({
                   </div>
                 );
               })()}
-            </div>
+            </Card>
           );
         })}
 
         {(hasOneTime || split.length > 0) && (
-          <div className="rounded-2xl border border-border bg-white p-4">
+          <Card padding="none" className="p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold text-primary">How the one-time fee is paid</h3>
               {split.length > 0 && (
@@ -546,7 +547,7 @@ export function PricingPanel({
                 )}
               </div>
             )}
-          </div>
+          </Card>
         )}
 
         {editable && (
@@ -578,7 +579,7 @@ export function PricingPanel({
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-        <div className="rounded-2xl border border-border bg-white p-4">
+        <Card padding="none" className="p-4">
           <div className="flex items-center justify-between">
             <h3 className="eyebrow text-secondary">Totals</h3>
             {dirty && <Badge tone="warn">Not saved</Badge>}
@@ -608,10 +609,10 @@ export function PricingPanel({
               {!splitOk && <p className="mt-2 text-micro text-danger">The payment parts need names and must add up to 100%.</p>}
             </>
           )}
-        </div>
+        </Card>
 
         {floor?.applies && (
-          <div className={`rounded-2xl border p-4 ${floor.passes ? 'border-border bg-white' : 'border-warning/40 bg-warning-tint'}`}>
+          <div className={`rounded-card border p-4 ${floor.passes ? 'border-border bg-white' : 'border-warning/40 bg-warning-tint'}`}>
             <div className="flex items-start gap-2">
               {floor.passes ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-success" /> : <AlertTriangle className="mt-0.5 h-4 w-4 text-warning-ink" />}
               <div className="text-sm">
@@ -622,7 +623,7 @@ export function PricingPanel({
               </div>
             </div>
             {!floor.passes && doc.floorOverride && (
-              <p className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-xs text-body">
+              <p className="mt-3 rounded-card bg-white/70 px-3 py-2 text-xs text-body">
                 Allowed by {doc.floorOverride.by ?? 'Management'}: “{doc.floorOverride.reason}”
               </p>
             )}
@@ -646,7 +647,7 @@ export function PricingPanel({
         )}
 
         {editable && (
-          <div className="rounded-2xl border border-border bg-white p-4">
+          <Card padding="none" className="p-4">
             <h3 className="eyebrow text-secondary">Before it goes out</h3>
             {problems.length === 0 && !dirty ? (
               <p className="mt-2 flex items-center gap-2 text-sm text-primary">
@@ -667,7 +668,7 @@ export function PricingPanel({
               Finalise v{doc.n}
             </Button>
             <p className="mt-2 text-micro text-secondary">Locks the text and the prices, and keeps the PDF exactly as it is.</p>
-          </div>
+          </Card>
         )}
       </aside>
     </div>

@@ -800,7 +800,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
             tone={headingForLoss ? 'danger' : undefined}
           />
         ) : (
-          <div className="rounded-xl border border-dashed border-border bg-surface p-5">
+          <div className="rounded-card border border-dashed border-border bg-surface p-5">
             <p className="eyebrow">Profit</p>
             <p className="mt-2 text-sm text-secondary">
               What this job costs and makes is hidden. The work on it is yours to see.
@@ -817,7 +817,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
       */}
       {project.costRisk && project.costRisk.reason && (
         <div
-          className={`mb-6 rounded-xl border px-4 py-3 ${
+          className={`mb-6 rounded-card border px-4 py-3 ${
             project.costRisk.level === 'LOSS'
               ? 'border-danger/30 bg-danger-tint'
               : 'border-warning/30 bg-warning-tint'
@@ -1155,10 +1155,12 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                   </tbody>
                 </table>
                 {visibleTasks.length === 0 && (
-                  <p className="px-5 py-10 text-center text-sm text-secondary">
-                    Nothing matches that. {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} on this
-                    project altogether.
-                  </p>
+                  <EmptyState
+                    size="sm"
+                    className="m-4"
+                    title="Nothing matches that."
+                    hint={`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} on this project altogether.`}
+                  />
                 )}
               </div>
             )}
@@ -1672,7 +1674,7 @@ function EditProjectModal({
           <FieldSelect label="Priority" value={priority} onChange={setPriority} options={PRIORITY_OPTIONS} />
           <Field label="Description" value={description} onChange={setDescription} textarea rows={3} />
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-subtle/40 p-3">
+          <label className="flex cursor-pointer items-start gap-3 rounded-card border border-border bg-subtle/40 p-3">
             <input
               type="checkbox"
               checked={isSample}
@@ -1703,12 +1705,12 @@ function EditProjectModal({
           <div className={`space-y-2 ${isSample ? 'hidden' : ''}`}>
             <span className="eyebrow block">Billing milestones</span>
             {rows.length === 0 && (
-              <p className="text-xs text-secondary">No milestones. This project bills in one go.</p>
+              <EmptyState size="sm" title="No milestones." hint="This project bills in one go." />
             )}
             {rows.map((row, idx) => (
               <div key={row.id ?? `new-${idx}`} className="flex items-center gap-2">
                 <input
-                  className="flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                  className="flex-1 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                   value={row.label}
                   onChange={(e) => setRow(idx, { label: e.target.value })}
                   placeholder="Milestone label"
@@ -1716,7 +1718,7 @@ function EditProjectModal({
                   disabled={row.locked}
                 />
                 <input
-                  className="w-20 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                  className="w-20 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                   type="number"
                   value={row.percent}
                   onChange={(e) => setRow(idx, rowFromPercent(e.target.value))}
@@ -1725,7 +1727,7 @@ function EditProjectModal({
                   disabled={row.locked}
                 />
                 <input
-                  className="w-28 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                  className="w-28 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none disabled:bg-subtle/60 disabled:text-secondary focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                   type="number"
                   value={row.amount}
                   onChange={(e) => setRow(idx, rowFromAmount(e.target.value))}

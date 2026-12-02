@@ -2,6 +2,7 @@
 
 import type { BriefTeamRow } from '@/lib/api-v2';
 import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 
 /** The three pieces of open work, in the order the bar draws them. */
 const PIECES = [
@@ -22,7 +23,7 @@ export function TeamBars({ rows }: { rows: BriefTeamRow[] }) {
   const widest = Math.max(1, ...rows.map(total));
 
   return (
-    <div className="rounded-card border border-border bg-white px-4 py-3">
+    <Card padding="none" className="px-4 py-3">
       <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-micro text-secondary" aria-label="Key">
         {PIECES.map((p) => (
           <li key={p.key} className="inline-flex items-center gap-1.5">
@@ -67,6 +68,6 @@ export function TeamBars({ rows }: { rows: BriefTeamRow[] }) {
         {rows.reduce((s, r) => s + r.dueThisWeek, 0)} due in the next seven days ·{' '}
         {rows.reduce((s, r) => s + r.doneLastWeek, 0)} done last week (a task with two departments counts in each).
       </p>
-    </div>
+    </Card>
   );
 }

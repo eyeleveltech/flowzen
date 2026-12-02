@@ -35,7 +35,7 @@ export interface SelectProps {
   scrollTo?: string; // open the list here when nothing is chosen — a long list of times opens at 9:00 am, not midnight
 }
 
-export function Select({ id, value, onChange, options, placeholder = 'Select...', className = '', disabled = false, required = false, rounded = 'rounded-xl', ariaLabel, buttonClassName, leadingIcon, hideChevron = false, scrollTo }: SelectProps) {
+export function Select({ id, value, onChange, options, placeholder = 'Select...', className = '', disabled = false, required = false, rounded = 'rounded-card', ariaLabel, buttonClassName, leadingIcon, hideChevron = false, scrollTo }: SelectProps) {
   // Ties this list's options to it, so opening can scroll to one of them.
   const listId = useId();
   const [isOpen, setIsOpen] = useState(false);
@@ -216,7 +216,7 @@ export function Select({ id, value, onChange, options, placeholder = 'Select...'
                   placeholder="Search..."
                   aria-label="Search options"
                   autoComplete="off"
-                  className="w-full rounded-xl border border-border bg-white py-2.5 pl-10 pr-3 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                  className="w-full rounded-input border border-border bg-white py-2.5 pl-10 pr-3 text-sm text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                 />
               </div>
             )}
@@ -233,7 +233,7 @@ export function Select({ id, value, onChange, options, placeholder = 'Select...'
                   setSearchQuery('');
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors ${value === option.value
+                className={`w-full text-left px-4 py-2 rounded-button text-sm transition-colors ${value === option.value
                   ? 'bg-subtle text-primary font-semibold'
                   : 'text-body active:bg-surface'
                   }`}
@@ -269,7 +269,7 @@ export function Select({ id, value, onChange, options, placeholder = 'Select...'
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.15 }}
-                  className="fixed z-9999 overflow-y-auto rounded-xl border border-border bg-white p-1.5"
+                  className="fixed z-9999 overflow-y-auto rounded-card border border-border bg-white p-1.5"
                   style={{
                     width: rect ? Math.max(rect.width, 160) : 'auto',
                     left: rect ? rect.left : 0,

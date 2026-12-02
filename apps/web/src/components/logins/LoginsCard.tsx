@@ -18,7 +18,7 @@ export function LoginsCard({ companyId }: { companyId: string }) {
   return (
     <Card className="p-4">
       <Link href={`/logins?client=${companyId}`} className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-subtle text-secondary">
+        <span className="flex h-9 w-9 items-center justify-center rounded-card bg-subtle text-secondary">
           <KeyRound className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">

@@ -24,6 +24,7 @@ import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { ErrorNote, Note } from '@/components/ui/empty-state';
 import { ASSET_CATEGORY_LABEL } from '@/lib/assets';
+import { Card } from '@/components/ui/card';
 
 const RECOGNISED =
   'name, category, make, model, serial, condition, held by, bookable, purchase price, purchased at, vendor, invoice number, write-off months, salvage value, warranty until, insured until, bill link, photo link, notes';
@@ -76,7 +77,7 @@ export function ImportAssetsModal({
       <ModalBody className="space-y-5">
         {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
 
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-8 text-center transition-colors hover:bg-subtle">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border bg-surface px-6 py-8 text-center transition-colors hover:bg-subtle">
           <FileSpreadsheet className="h-6 w-6 text-secondary" strokeWidth={1.75} />
           <span className="text-sm font-medium text-primary">
             {fileName || 'Choose a CSV of what the office owns'}
@@ -102,7 +103,7 @@ export function ImportAssetsModal({
 
         {preview && (
           <div className="space-y-3">
-            <div className="rounded-xl border border-border bg-white p-4">
+            <Card padding="none" className="p-4">
               <p className="text-sm font-semibold text-primary">
                 {preview.willCreate} item{preview.willCreate === 1 ? '' : 's'} will be added
               </p>
@@ -119,10 +120,10 @@ export function ImportAssetsModal({
                   ))}
                 </ul>
               )}
-            </div>
+            </Card>
 
             {preview.problems.length > 0 && (
-              <div className="rounded-xl border border-warning/30 bg-warning-tint p-4">
+              <div className="rounded-card border border-warning/30 bg-warning-tint p-4">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-warning-ink">
                   <AlertTriangle className="h-4 w-4" strokeWidth={2} />
                   {preview.problems.length} row{preview.problems.length === 1 ? '' : 's'} will be skipped

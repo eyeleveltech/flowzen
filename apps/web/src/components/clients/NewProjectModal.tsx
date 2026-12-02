@@ -366,14 +366,14 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
       <form onSubmit={submit}>
         <ModalBody className="space-y-4">
           {handedFrom && (
-            <p className="rounded-xl bg-subtle px-3 py-2 text-xs text-secondary">
+            <p className="rounded-card bg-subtle px-3 py-2 text-xs text-secondary">
               Filled in from proposal {handedFrom}, its payment split as the milestones. Change anything before you create it.
             </p>
           )}
           {prefill ? (
             <div>
               <span className="block text-sm font-medium text-body mb-1.5">Company</span>
-              <div className="w-full rounded-xl border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
+              <div className="w-full rounded-card border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
                 {prefill.companyName}
               </div>
             </div>
@@ -462,14 +462,14 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
             <FieldSelect label="Billing" value={billing} onChange={(v) => setBilling(v as Billing)} options={BILLING_OPTIONS} />
           )}
           {!isSample && !splits && (
-            <p className="rounded-xl border border-border bg-subtle/40 px-3 py-2.5 text-xs text-secondary">
+            <p className="rounded-card border border-border bg-subtle/40 px-3 py-2.5 text-xs text-secondary">
               No price yet, so nothing is split for billing. Once the price is agreed, set the quoted value on the
               project and add its milestones there.
             </p>
           )}
 
           {splits && billing !== 'CUSTOM' && (
-            <div className="rounded-xl border border-border bg-subtle/40 p-3 text-xs text-secondary space-y-1">
+            <div className="rounded-card border border-border bg-subtle/40 p-3 text-xs text-secondary space-y-1">
               {milestonesForBilling().map((m) => (
                 <div key={m.label} className="flex justify-between">
                   <span>{m.label} · {m.percent}%</span>
@@ -485,14 +485,14 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
                 return (
                   <div key={idx} className="flex items-center gap-2">
                     <input
-                      className="flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                      className="flex-1 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                       value={row.label}
                       onChange={(e) => updateRow(idx, { label: e.target.value })}
                       placeholder="Milestone label"
                       aria-label={`Milestone ${idx + 1} label`}
                     />
                     <input
-                      className="w-20 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                      className="w-20 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                       type="number"
                       value={row.percent}
                       onChange={(e) => updateRow(idx, fromPercent(e.target.value))}
@@ -500,7 +500,7 @@ export function NewProjectModal({ open, onClose, onCreated, prefill, initial, de
                       aria-label={`Milestone ${idx + 1} percent of the quote`}
                     />
                     <input
-                      className="w-28 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                      className="w-28 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
                       type="number"
                       value={row.amount}
                       onChange={(e) => updateRow(idx, fromAmount(e.target.value))}

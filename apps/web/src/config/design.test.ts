@@ -379,3 +379,66 @@ describe('a record title', () => {
     expect(new Set(titles).size, `record titles differ:\n${[...new Set(titles)].join('\n')}`).toBeLessThanOrEqual(1);
   });
 });
+
+/*
+ * Design Plan 1: one shape for the same thing. A white box was built at three
+ * corner sizes (8, 12 and 16px), search boxes at 12px beside 8px forms, most
+ * pages had no loading screen, and empty lists were written several ways.
+ */
+describe('one shape for the same thing', () => {
+  // The sidebar's nav items are a different object: a highlight inside the dark rail.
+  const notSidebar = (path: string) => /components\/layout\/sidebar\.tsx$/.test(path);
+  /** A comment describing the old habit is not a corner. */
+  const inComment = (hit: string) => {
+    const [, path, line] = /^(.*):(\d+) {2}/.exec(hit) ?? [];
+    const text = FILES.find(([p]) => p === path)?.[1].split('\n')[Number(line) - 1] ?? '';
+    return /^\s*(\*|\/\/|\/\*)/.test(text);
+  };
+
+  it('gives every box one corner: no 12px or 16px corners outside the sidebar', () => {
+    const hits = findAll(/\b(?:[a-z0-9-]+:)*rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br))?-(?:xl|2xl)\b/, notSidebar).filter(
+      (hit) => !inComment(hit),
+    );
+    expect(hits, 'use rounded-card (boxes), rounded-input (fields) or rounded-button; all are 8px').toEqual([]);
+  });
+
+  it('never builds a white bordered box at 12px or 16px', () => {
+    const hits = findAll(/rounded-(?:xl|2xl)[^"'`]*border border-border|border border-border[^"'`]*rounded-(?:xl|2xl)/, notSidebar);
+    expect(hits).toEqual([]);
+  });
+
+  it('gives a hand-built input, select or textarea the input corner', () => {
+    const hits: string[] = [];
+    for (const [path, source] of FILES) {
+      for (const m of source.matchAll(/<(input|select|textarea)\b[^>]*?rounded-(?:xl|2xl)/g)) {
+        hits.push(`${path}:${source.slice(0, m.index).split('\n').length}  <${m[1]}>`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it('gives every dashboard page a loading screen', () => {
+    const dashboard = join(SRC, 'app', '(dashboard)');
+    // A static explainer, and the catch-all "not found" route.
+    const STATIC = ['how-it-works', '[...missing]'];
+    const missing = readdirSync(dashboard).filter((entry) => {
+      const dir = join(dashboard, entry);
+      if (!statSync(dir).isDirectory() || STATIC.includes(entry)) return false;
+      const has = (f: string) => {
+        try {
+          return statSync(join(dir, f)).isFile();
+        } catch {
+          return false;
+        }
+      };
+      return has('page.tsx') && !has('loading.tsx');
+    });
+    expect(missing, 'add a loading.tsx shaped like the page (components/ui/skeleton-screens)').toEqual([]);
+  });
+
+  it('writes empty text in sentence case', () => {
+    // "No Proposals" was the one that read like a heading.
+    const hits = findAll(/>\s*No [A-Z][a-z]/);
+    expect(hits).toEqual([]);
+  });
+});

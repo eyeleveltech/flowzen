@@ -218,7 +218,7 @@ export function NewRetainerModal({ open, onClose, onCreated, prefill, initial, d
           {prefill ? (
             <div>
               <span className="block text-sm font-medium text-body mb-1.5">Company</span>
-              <div className="w-full rounded-xl border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
+              <div className="w-full rounded-card border border-border bg-subtle/40 px-4 py-2.5 text-sm text-primary font-medium">
                 {prefill.companyName}
               </div>
             </div>
@@ -272,7 +272,7 @@ export function NewRetainerModal({ open, onClose, onCreated, prefill, initial, d
               Left blank it falls back to "Monthly Retainer Work" -- a name
               nobody chose, which is what this field exists to avoid. */}
           {handedFrom && (
-            <p className="rounded-xl bg-subtle px-3 py-2 text-xs text-secondary">
+            <p className="rounded-card bg-subtle px-3 py-2 text-xs text-secondary">
               Filled in from proposal {handedFrom}. Change anything before you create it.
             </p>
           )}

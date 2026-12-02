@@ -391,11 +391,11 @@ export default function HowItWorksPage() {
             <li
               key={s.n}
               className={cn(
-                'flex items-center gap-2.5 rounded-xl px-3 py-2.5',
+                'flex items-center gap-2.5 rounded-card px-3 py-2.5',
                 mine(s.n) ? 'bg-white/25 ring-2 ring-accent/70' : 'bg-white/10 opacity-70',
               )}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
                 {s.n}
               </span>
               <s.icon className="h-4 w-4 shrink-0 text-white/70" />
@@ -415,7 +415,7 @@ export default function HowItWorksPage() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         className={cn(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white',
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white',
                           mine(s.n) ? 'bg-accent' : 'bg-primary',
                         )}
                       >

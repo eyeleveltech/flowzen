@@ -855,7 +855,7 @@ export default function RetainerMonthCardPage() {
       <button
         type="button"
         onClick={() => router.push(openProjectHref(project.id))}
-        className="flex flex-col rounded-xl border border-border bg-white p-4 text-left outline-none transition-colors hover:border-primary/40 hover:bg-subtle/40 focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="flex flex-col rounded-button border border-border bg-white p-4 text-left outline-none transition-colors hover:border-primary/40 hover:bg-subtle/40 focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         <div className="flex items-start justify-between gap-2">
           <span
@@ -1260,7 +1260,7 @@ export default function RetainerMonthCardPage() {
           )}
 
           {!canEnterMoney && (
-            <div className="mb-5 rounded-xl border border-dashed border-line bg-subtle/40 px-4 py-3.5 text-xs text-secondary">
+            <div className="mb-5 rounded-card border border-dashed border-line bg-subtle/40 px-4 py-3.5 text-xs text-secondary">
               <b className="mb-0.5 block font-semibold text-body">Cost and profit are hidden</b>
               The work on this card is yours to see. The figures need the money figures permission.
             </div>
@@ -1480,7 +1480,7 @@ export default function RetainerMonthCardPage() {
                       one that looked fine.
                     */}
                     <div
-                      className={`flex items-center justify-between rounded-xl border p-4 ${
+                      className={`flex items-center justify-between rounded-card border p-4 ${
                         invoiceOverdueDays > 0 ? 'border-danger/40 bg-danger-tint/40' : 'border-border'
                       }`}
                     >
@@ -1720,7 +1720,7 @@ function StopRetainerModal({
             No more month cards will be created on the 1st, the monthly tasks stop being scheduled, and the fee comes out
             of the recurring revenue figure.
           </p>
-          <p className="rounded-xl border border-border bg-subtle/60 px-3.5 py-3 text-sm text-secondary">
+          <p className="rounded-card border border-border bg-subtle/60 px-3.5 py-3 text-sm text-secondary">
             A month that has been worked stays open on the books and still wants invoicing. A month nothing has happened
             on yet is removed, so nobody bills for a month that never ran.
           </p>

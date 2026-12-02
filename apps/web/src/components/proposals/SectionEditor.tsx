@@ -15,7 +15,7 @@ import { api, ApiError, type ProposalDoc, type ProposalDocResponse, type Proposa
 import { Button } from '@/components/ui/button';
 
 const INPUT =
-  'w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 disabled:bg-subtle disabled:text-secondary';
+  'w-full rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 disabled:bg-subtle disabled:text-secondary';
 
 /** What each section is for, under its title while it is empty. */
 const PROMPT: Partial<Record<ProposalSection['type'], string>> = {
@@ -134,7 +134,7 @@ export function SectionEditor({
           return (
             <li
               key={s.id}
-              className={`rounded-2xl border bg-white p-4 transition-opacity ${s.visible ? 'border-border' : 'border-dashed border-border opacity-60'}`}
+              className={`rounded-card border bg-white p-4 transition-opacity ${s.visible ? 'border-border' : 'border-dashed border-border opacity-60'}`}
             >
               <div className="flex items-center gap-2">
                 <input
@@ -165,7 +165,7 @@ export function SectionEditor({
                 )}
               </div>
               {drawn ? (
-                <p className="mt-3 rounded-xl bg-subtle px-3 py-2.5 text-xs text-secondary">
+                <p className="mt-3 rounded-card bg-subtle px-3 py-2.5 text-xs text-secondary">
                   Drawn from the Pricing tab: the services, the monthly and one-time fees, and GST. Prices never go in the text.
                 </p>
               ) : (

@@ -28,7 +28,7 @@ export function SellerGapsNote({ gaps, className = '' }: { gaps: SellerGap[]; cl
 
   return (
     <div
-      className={`rounded-xl border px-3.5 py-3 ${
+      className={`rounded-card border px-3.5 py-3 ${
         blocking ? 'border-warning/40 bg-warning-tint' : 'border-border bg-subtle'
       } ${className}`}
       role={blocking ? 'alert' : undefined}

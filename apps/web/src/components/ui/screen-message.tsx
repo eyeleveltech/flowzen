@@ -73,7 +73,7 @@ export function ScreenMessage({
 }) {
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center py-12 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-subtle text-secondary">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-card border border-border bg-subtle text-secondary">
         <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
       </div>
       <h2 className="text-balance text-lg font-semibold text-primary">{title}</h2>

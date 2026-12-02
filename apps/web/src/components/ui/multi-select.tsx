@@ -135,7 +135,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
             if (e.key === 'Escape') setIsOpen(false);
           }}
           className={cn(
-            "flex h-10.5 w-full items-center justify-between rounded-xl border border-border bg-white px-4 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1 transition-colors duration-150 motion-reduce:transition-none text-left",
+            "flex h-10.5 w-full items-center justify-between rounded-button border border-border bg-white px-4 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1 transition-colors duration-150 motion-reduce:transition-none text-left",
             triggerClassName
           )}
         >
@@ -151,7 +151,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
       ) : (
         <div
           id={id}
-          className="min-h-10.5 w-full rounded-xl border border-border bg-white px-3 py-2 text-sm text-primary cursor-pointer flex flex-wrap gap-2 items-center transition-colors duration-150 motion-reduce:transition-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 focus-within:ring-offset-1"
+          className="min-h-10.5 w-full rounded-card border border-border bg-white px-3 py-2 text-sm text-primary cursor-pointer flex flex-wrap gap-2 items-center transition-colors duration-150 motion-reduce:transition-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 focus-within:ring-offset-1"
           onClick={() => setIsOpen(true)}
         >
           {selectedOptions.length === 0 && (
@@ -215,7 +215,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
                 aria-label="Search options"
-                className="w-full rounded-xl border border-border bg-white py-2.5 px-3 text-base text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1 mb-2"
+                className="w-full rounded-input border border-border bg-white py-2.5 px-3 text-base text-primary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1 mb-2"
               />
             )}
             {filteredOptions.length === 0 ? (
@@ -233,7 +233,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
                         onChange(options.map(o => o.value));
                       }
                     }}
-                    className="flex w-full items-center text-left gap-3 px-4 py-3.5 rounded-xl text-base transition-colors text-primary active:bg-surface font-semibold border-b border-border/50 mb-1"
+                    className="flex w-full items-center text-left gap-3 px-4 py-3.5 rounded-button text-base transition-colors text-primary active:bg-surface font-semibold border-b border-border/50 mb-1"
                   >
                     <div className={`flex items-center justify-center h-5 w-5 rounded border shrink-0 ${value.length === options.length ? 'bg-primary border-primary' : 'border-line'}`}>
                       {value.length === options.length && <Icon as={Check} size="sm" className="text-white" />}
@@ -248,7 +248,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
                       type="button"
                       key={opt.value}
                       onClick={(e) => { e.stopPropagation(); handleSelect(opt.value); }}
-                      className={`flex w-full items-center text-left gap-3 px-4 py-3.5 rounded-xl text-base transition-colors ${isSelected
+                      className={`flex w-full items-center text-left gap-3 px-4 py-3.5 rounded-button text-base transition-colors ${isSelected
                           ? 'bg-subtle text-primary font-semibold'
                           : 'text-body active:bg-surface'
                         }`}
@@ -282,7 +282,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Selec
             data-multiselect-dropdown
             role="listbox"
             aria-multiselectable="true"
-            className="fixed z-9999 overflow-y-auto rounded-xl border border-border bg-white py-1.5"
+            className="fixed z-9999 overflow-y-auto rounded-card border border-border bg-white py-1.5"
             style={{
               width: rect ? Math.max(rect.width, 200) : 'auto',
               left: rect ? rect.left : 0,

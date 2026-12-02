@@ -38,7 +38,7 @@ import { Field } from '@/components/ui/field';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Button } from '@/components/ui/button';
 import { ExportCsvButton } from '@/components/ui/export-csv-button';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
 import { SortableTH, type SortDir } from '@/components/ui/table';
 import { Select } from '@/components/ui/select';
@@ -374,7 +374,7 @@ export default function AllWorkPage() {
                           <span
                             key={a.id}
                             title={a.name}
-                            className={`flex h-6 w-6 items-center justify-center rounded-full text-micro font-bold ${getAvatarColor(a.name)}`}
+                            className={`flex h-6 w-6 items-center justify-center rounded-full text-micro font-semibold ${getAvatarColor(a.name)}`}
                           >
                             {getInitials(a.name)}
                           </span>
@@ -592,8 +592,8 @@ export default function AllWorkPage() {
               {isPending && <TableRowsSkeleton rows={6} cols={8} />}
               {!isPending && tasks.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-12 text-center text-sm text-secondary">
-                    {filtered ? 'Nothing matches those filters.' : 'No work on anybody’s plate.'}
+                  <td colSpan={7} className="p-3">
+                    <EmptyState size="sm" title={filtered ? 'Nothing matches those filters.' : 'No work on anybody’s plate.'} />
                   </td>
                 </tr>
               )}

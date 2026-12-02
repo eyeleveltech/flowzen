@@ -111,7 +111,7 @@ function FixedField({ label, value, note }: { label: string; value: string; note
           still a field, and a heavier label on the one that is not editable
           reads as the most important question. */}
       <span className="eyebrow mb-1.25 block">{label}</span>
-      <div className="w-full rounded-xl border border-border bg-subtle/40 px-4 py-2.5">
+      <div className="w-full rounded-card border border-border bg-subtle/40 px-4 py-2.5">
         <p className="text-sm font-medium text-primary">{value}</p>
         {note && <p className="mt-0.5 text-micro text-secondary">{note}</p>}
       </div>

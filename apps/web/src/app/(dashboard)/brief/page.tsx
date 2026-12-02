@@ -50,6 +50,7 @@ import { WeekTimeline } from '@/components/brief/WeekTimeline';
 import { TeamBars } from '@/components/brief/TeamBars';
 import { DetailsDrawer } from '@/components/brief/DetailsDrawer';
 import { addDays, compactMoney, weekLabel } from '@/components/brief/format';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /*
  * The scoreboard's five tiles: three across, then two wide — and on a phone
@@ -463,7 +464,7 @@ export default function MondayBriefPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-secondary">No risks flagged.</p>
+                <EmptyState size="sm" title="No risks flagged." />
               )}
             </m.section>
 
@@ -472,7 +473,7 @@ export default function MondayBriefPage() {
               <Heading aside={<span className="text-xs text-secondary">Counts only. Nobody is named here.</span>}>
                 <span id="team">Team by department</span>
               </Heading>
-              {team.length > 0 ? <TeamBars rows={team} /> : <p className="text-sm text-secondary">No open work.</p>}
+              {team.length > 0 ? <TeamBars rows={team} /> : <EmptyState size="sm" title="No open work." />}
             </m.section>
 
             {/* ─── Management only: who hasn't opened Flowzen ────────── */}

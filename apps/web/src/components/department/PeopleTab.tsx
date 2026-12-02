@@ -117,7 +117,7 @@ function PersonCard({
     >
       {/* Who — and the three things you do with a person: call, mail, give them work. */}
       <header className="flex items-center gap-3 px-5 pt-5">
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getAvatarColor(p.name)}`}>
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${getAvatarColor(p.name)}`}>
           {getInitials(p.name)}
         </div>
         <div className="min-w-0 flex-1">

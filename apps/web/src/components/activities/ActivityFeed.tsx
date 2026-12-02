@@ -1,6 +1,7 @@
 
 
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export type FeedItem = {
   key: string;
@@ -15,7 +16,7 @@ export type FeedItem = {
 
 export function ActivityFeed({ items }: { items: FeedItem[] }) {
   if (items.length === 0) {
-    return <p className="text-sm text-secondary">Nothing recorded yet.</p>;
+    return <EmptyState size="sm" title="Nothing recorded yet." />;
   }
 
   // Ordered by when it HAPPENED. Something agreed on Tuesday

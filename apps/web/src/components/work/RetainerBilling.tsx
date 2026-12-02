@@ -292,7 +292,7 @@ export function RetainerBillingStrip({
     return (
       <section
         aria-label={`Billing for ${monthLabel(subject.month)}`}
-        className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-white px-4 py-3.5"
+        className="mb-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-card border border-border bg-white px-4 py-3.5"
       >
         <p className="eyebrow">Billing · {monthLabel(subject.month)}</p>
         <p className="text-sm text-secondary">No fee this month, nothing to bill.</p>
@@ -303,7 +303,7 @@ export function RetainerBillingStrip({
   return (
     <section
       aria-label={`Billing for ${monthLabel(subject.month)}`}
-      className="mb-5 rounded-xl border border-border bg-white px-4 py-3.5"
+      className="mb-5 rounded-card border border-border bg-white px-4 py-3.5"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="eyebrow">Billing · {monthLabel(subject.month)}</p>

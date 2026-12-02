@@ -25,7 +25,7 @@ import { api, ApiError, type DocumentSettings, type SellerGap } from '@/lib/api-
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/section-card';
 import { Field, FieldCheckbox } from '@/components/ui/field';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { PageSkeleton } from '@/components/ui/skeleton-loaders';
 import { SellerGapsNote } from '@/components/documents/SellerGapsNote';
 
@@ -231,7 +231,7 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
             field is how the two quietly stop agreeing — and the state in
             particular is what decides CGST+SGST against IGST on every document.
           */}
-          <div className="rounded-xl border border-border bg-subtle px-3.5 py-3">
+          <div className="rounded-card border border-border bg-subtle px-3.5 py-3">
             <span className="eyebrow">Also printed, set elsewhere</span>
             <dl className="mt-2 space-y-1 text-sm">
               <div className="flex gap-3">
@@ -395,7 +395,7 @@ export function DocumentSettingsTab({ canEdit }: { canEdit: boolean }) {
         bodyClassName="space-y-3"
       >
           {form.sacCodes.length === 0 && (
-            <p className="text-xs text-secondary">None saved yet. Add the ones you use.</p>
+            <EmptyState size="sm" title="None saved yet." hint="Add the ones you use." />
           )}
           {form.sacCodes.map((code, i) => (
             <div key={i} className="flex items-center gap-2">

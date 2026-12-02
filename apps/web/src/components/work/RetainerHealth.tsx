@@ -24,9 +24,10 @@ import { api, ApiError, type ClientHealth, type DeliverableSummary, type Retaine
 import { Button } from '@/components/ui/button';
 import { Modal, ModalBody, ModalFooter } from '@/components/ui/modal';
 import { Field } from '@/components/ui/field';
-import { ErrorNote } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { monthLabel } from '@/lib/retainerBilling';
+import { Card } from '@/components/ui/card';
 
 export const HEALTH: Record<ClientHealth, { label: string; dot: string; pill: string }> = {
   GREEN: { label: 'Green', dot: 'bg-success', pill: 'border-success/40 bg-success-tint text-primary' },
@@ -212,7 +213,7 @@ export function MonthHealthPanel({
   };
 
   return (
-    <div className="mb-5 rounded-card border border-border bg-white" data-month-health>
+    <Card padding="none" className="mb-5" data-month-health>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="eyebrow">Client health</span>
@@ -315,7 +316,7 @@ export function MonthHealthPanel({
           />
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -374,12 +375,12 @@ function DeliverableDetail({
   };
 
   return (
-    <div className="mt-3 rounded-xl border border-border bg-subtle/40 p-3 text-sm" data-deliverable-detail={d.name}>
+    <div className="mt-3 rounded-card border border-border bg-subtle/40 p-3 text-sm" data-deliverable-detail={d.name}>
       <p className="mb-2 font-medium text-primary">
         {d.name}: {d.done} from finished tasks{d.adjusted ? ` ${d.adjusted > 0 ? '+' : '−'} ${Math.abs(d.adjusted)} adjusted` : ''} = {d.delivered} of {d.promised}
       </p>
       {d.tasks.length === 0 ? (
-        <p className="text-xs text-secondary">No finished task counts towards it yet. Tag a task with “{d.name}” and it counts once it is done.</p>
+        <EmptyState size="sm" title="No finished task counts towards it yet." hint={`Tag a task with “${d.name}” and it counts once it is done.`} />
       ) : (
         <ul className="space-y-0.5 text-xs text-body">
           {d.tasks.map((t) => (
@@ -507,7 +508,7 @@ export function DeliverablesEditor({
                 onChange={(e) => set(i, { name: e.target.value.slice(0, 60) })}
                 placeholder="Posts"
                 aria-label="Deliverable"
-                className="min-w-0 flex-1 rounded-xl border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                className="min-w-0 flex-1 rounded-input border border-border bg-white px-3 py-2 text-sm text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
               />
               <input
                 value={r.perMonth}
@@ -515,7 +516,7 @@ export function DeliverablesEditor({
                 placeholder="12"
                 inputMode="numeric"
                 aria-label="A month"
-                className="w-20 rounded-xl border border-border bg-white px-3 py-2 text-sm tabular-nums text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
+                className="w-20 rounded-input border border-border bg-white px-3 py-2 text-sm tabular-nums text-body outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25"
               />
               <span className="w-14 text-micro text-secondary">a month</span>
               <button

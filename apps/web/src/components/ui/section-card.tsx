@@ -42,7 +42,7 @@ export function SectionCard({
         </div>
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
-      <div className="rounded-xl border border-line bg-white">
+      <div className="rounded-card border border-line bg-white">
         <div className={cn(flush ? 'divide-y divide-border' : 'p-5 sm:p-6', bodyClassName && !flush ? bodyClassName : undefined)}>
           {children}
         </div>

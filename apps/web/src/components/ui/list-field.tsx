@@ -126,7 +126,7 @@ export function ListField({
           ))}
         </ul>
       ) : (
-        <p className="mb-2 rounded-xl border border-dashed border-border px-3 py-2.5 text-xs text-secondary">
+        <p className="mb-2 rounded-card border border-dashed border-border px-3 py-2.5 text-xs text-secondary">
           {empty}
         </p>
       )}
@@ -157,7 +157,7 @@ export function ListField({
             aria-label={addLabel}
             aria-invalid={Boolean(problem)}
             aria-describedby={problem ? `${id}-problem` : hint ? `${id}-hint` : undefined}
-            className={`min-w-[10rem] flex-1 rounded-xl border bg-white px-4 py-2.5 text-sm text-body outline-none transition-colors duration-150 motion-reduce:transition-none ${
+            className={`min-w-[10rem] flex-1 rounded-input border bg-white px-4 py-2.5 text-sm text-body outline-none transition-colors duration-150 motion-reduce:transition-none ${
               problem
                 ? 'border-danger'
                 : 'border-border focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1'

@@ -6,7 +6,7 @@ import { TableRowsSkeleton } from '@/components/ui/skeleton-loaders';
 import { financialYearStart, todayIn } from '@/lib/money';
 import { NextStepLine, isNextStepMissing } from '@/components/sales/NextStep';
 import { LastContactModal } from '@/components/sales/SalesDialogs';
-import { ErrorNote, LoadError } from '@/components/ui/empty-state';
+import { EmptyState, ErrorNote, LoadError } from '@/components/ui/empty-state';
 import { plural } from '@/lib/utils';
 import Link from 'next/link';
 import { api, fileUrl, formatMoney, formatDate } from '@/lib/api-v2';
@@ -327,7 +327,7 @@ export default function ProposalsPage() {
       />
 
       {/* Table */}
-      <div className="border border-border rounded-xl overflow-hidden">
+      <div className="border border-border rounded-card overflow-hidden">
         <div className="overflow-x-auto">
         {tab === 'DELETED' ? (
           <table className="w-full data-table">
@@ -510,7 +510,7 @@ export default function ProposalsPage() {
               {loading ? (
                 <TableRowsSkeleton cols={canRestore ? 8 : 7} />
               ) : shown.length === 0 ? (
-                <tr><td colSpan={(canRestore ? 11 : 9) - (showValues ? 0 : 1)} className="px-5 py-16 text-center text-sm text-secondary">No proposals found.</td></tr>
+                <tr><td colSpan={(canRestore ? 11 : 9) - (showValues ? 0 : 1)} className="p-3"><EmptyState size="sm" title="No proposals found." /></td></tr>
               ) : shown.map(p => {
                 const latestVersion = p.versions[0];
                 const v1 = p.versions[p.versions.length - 1];

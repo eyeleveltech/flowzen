@@ -92,7 +92,7 @@ export function DepartmentHeader({
                 onClick={() => onOpenPerson(p.id)}
                 className="group/face flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-3 text-left outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/12 text-micro font-bold text-white ring-1 ring-white/25">
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/12 text-micro font-semibold text-white ring-1 ring-white/25">
                   {getInitials(p.name)}
                   {/* They have said what they are on — the only thing this dot means. */}
                   {p.nowTaskId && (
