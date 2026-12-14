@@ -58,6 +58,7 @@ import { ZenMessageCard, ZenPlanCard } from './ZenCards';
 import { ZEN_DOCK_WIDTH } from '@/components/layout/zen-dock';
 import { shortcut } from '@/lib/shortcut';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useAuthStore } from '@/stores';
 
 /** Full-screen sheet on a phone; docked or expanded from 1024px. */
 export type ZenMode = 'sheet' | 'docked' | 'expanded';
@@ -146,7 +147,28 @@ const SUGGESTIONS_BY_SCREEN: Record<string, string[]> = {
   '/profile': ['How do I connect Google Calendar?', 'How do I change my password?', 'What kit am I holding?'],
 };
 
-const suggestionsFor = (screenKey: string): string[] => SUGGESTIONS_BY_SCREEN[screenKey] ?? SUGGESTIONS;
+/*
+ * A team leader's Zen sees their departments' work and people, the kit and
+ * their bell, and no money unless their access shows it. So their questions
+ * are about the work, and a screen's money question is left off for them.
+ */
+const LEAD_SUGGESTIONS = [
+  'What is late in my team, and how long?',
+  'Who in my team is carrying the most?',
+  'What is due this week?',
+  'What needs my attention today?',
+];
+const LEAD_SUGGESTIONS_BY_SCREEN: Record<string, string[]> = {
+  project: ['Add a task here for Friday', 'What is left on this project?', 'Who is on this project?'],
+  retainer: ['Add a task to this month', 'What is still open this month?', 'Who is working on this client?'],
+};
+const MONEY_WORDS = /profit|cost|owe|billing|bill|invoice|proforma|fee|spend|spent|forecast|margin|deal|lead|client/i;
+
+const suggestionsFor = (screenKey: string, lead = false): string[] => {
+  if (!lead) return SUGGESTIONS_BY_SCREEN[screenKey] ?? SUGGESTIONS;
+  const own = LEAD_SUGGESTIONS_BY_SCREEN[screenKey] ?? (SUGGESTIONS_BY_SCREEN[screenKey] ?? []).filter((q) => !MONEY_WORDS.test(q));
+  return own.length ? own : LEAD_SUGGESTIONS;
+};
 
 /**
  * What to say while Zen is looking something up.
@@ -251,6 +273,8 @@ export function ManagementAssistant({
   /** Changes when somebody opens Zen, which is when the box should take focus. */
   focusToken?: number;
 }) {
+  // A team leader, not Management: their own starters, and no Settings link.
+  const isLead = useAuthStore((st) => st.user?.preset === 'HEAD');
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
@@ -656,7 +680,7 @@ export function ManagementAssistant({
                 Ask about the money, the pipeline, the work, or who is carrying it.
               </p>
               <div className="flex flex-col gap-2">
-                {suggestionsFor(screen.key).map((s) => (
+                {suggestionsFor(screen.key, isLead).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -969,13 +993,18 @@ export function ManagementAssistant({
 
       {!configured ? (
         <div className="p-5">
-          <p className="text-sm text-secondary">
-            Add an AI key in{' '}
-            <a href="/settings?tab=zen" className="font-medium text-primary hover:underline">
-              Settings → Zen assistant
-            </a>{' '}
-            to turn this on.
-          </p>
+          {isLead ? (
+            // Settings is Management's; a team leader can only ask for it.
+            <p className="text-sm text-secondary">Zen is not switched on yet. Ask Management to add an AI key in Settings → Zen assistant.</p>
+          ) : (
+            <p className="text-sm text-secondary">
+              Add an AI key in{' '}
+              <a href="/settings?tab=zen" className="font-medium text-primary hover:underline">
+                Settings → Zen assistant
+              </a>{' '}
+              to turn this on.
+            </p>
+          )}
         </div>
       ) : expanded ? (
         // The saved chats down the left, the conversation on the right.

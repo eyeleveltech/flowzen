@@ -1265,8 +1265,26 @@ const companyUpdateSchema = z.object({
   stateName: z.string().optional().nullable(),
   stateCode: z.string().max(2).optional().nullable(),
   ownerId: z.string().optional().nullable(),
-  status: z.nativeEnum(CompanyStatus).optional(),
+  /*
+   * Only "past" is set by hand (the remove dialog). A client is one because a
+   * deal was won, and a past company comes back through /reactivate, which
+   * works out which it is. This took any status, so a lead could be made a
+   * client with no deal behind it.
+   */
+  status: z
+    .nativeEnum(CompanyStatus)
+    .refine((s) => s === CompanyStatus.PAST, 'A company becomes a client by winning a deal, and a past one comes back with Make active again.')
+    .optional(),
   lostReason: z.string().optional().nullable(),
+  /*
+   * "Follow up on" from the command palette. There is no such column, so it
+   * was dropped and the palette said it was saved. It is a task, as on create.
+   */
+  followUpDate: z
+    .string()
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), 'That is not a date.')
+    .optional()
+    .nullable(),
 });
 
 companiesRouter.patch('/:id', requirePermission('company.write'), async (req: AuthRequest, res: Response, next) => {
@@ -1325,13 +1343,38 @@ companiesRouter.patch('/:id', requirePermission('company.write'), async (req: Au
           // go of one.
           resolveState({ code: nextCode, name: nextName });
 
+    const { followUpDate, ...fields } = parsed.data;
     const updated = await prisma.company.update({
       where: { id },
       data: {
-        ...parsed.data,
+        ...fields,
         ...(resolvedState ? { stateName: resolvedState.name, stateCode: resolvedState.code } : {}),
       },
     });
+
+    let followUpTaskId: string | null = null;
+    if (followUpDate) {
+      const ownerUserId = updated.ownerId ?? req.user!.userId;
+      const followUp = await prisma.task.create({
+        data: {
+          organizationId: orgId,
+          title: `Follow up: ${updated.name}`,
+          workType: TaskWorkType.INTERNAL,
+          taskType: FOLLOW_UP_TASK_TYPE,
+          companyId: updated.id,
+          assigneeId: ownerUserId,
+          createdById: req.user!.userId,
+          assignedById: req.user!.userId,
+          dueDate: new Date(followUpDate),
+          assignedAt: new Date(),
+          status: TaskStatus.TODO,
+          assignees: { create: { userId: ownerUserId } },
+          departmentId: await resolveTaskDepartment(prisma, orgId, [ownerUserId]),
+        },
+        select: { id: true },
+      });
+      followUpTaskId = followUp.id;
+    }
 
     await prisma.activity.create({
       data: {
@@ -1343,7 +1386,7 @@ companiesRouter.patch('/:id', requirePermission('company.write'), async (req: Au
         payload: {
           name: updated.name,
           changed: changesBetween(company, updated, [
-            ...Object.keys(parsed.data),
+            ...Object.keys(fields),
             ...(resolvedState ? ['stateName', 'stateCode'] : []),
           ]),
         } as Prisma.InputJsonValue,
@@ -1352,7 +1395,7 @@ companiesRouter.patch('/:id', requirePermission('company.write'), async (req: Au
 
     emitToOrganization(req.user!.organizationId, 'lead:updated', { companyId: updated.id });
 
-    res.json({ success: true, company: updated });
+    res.json({ success: true, company: updated, ...(followUpTaskId ? { followUpTaskId } : {}) });
   } catch (error) {
     next(error);
   }
@@ -1747,8 +1790,16 @@ companiesRouter.delete('/:id', requirePermission('company.write'), async (req: A
     }
 
     await prisma.$transaction(async (tx) => {
-      // The placeholder deal, which exists only to put the company on the board.
-      await tx.proposal.deleteMany({ where: { companyId: id, versions: { none: {} } } });
+      /*
+       * The placeholder deal, which exists only to put the company on the
+       * board — to Trash, not destroyed. "No version sent" is not "empty": a
+       * deal can hold proposal documents still being written, and deleting the
+       * deal cascaded them away for good. In Trash they can be brought back.
+       */
+      await tx.proposal.updateMany({
+        where: { companyId: id, versions: { none: {} }, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
       await tx.company.update({ where: { id }, data: { archivedAt: new Date() } });
       await tx.activity.create({
         data: {

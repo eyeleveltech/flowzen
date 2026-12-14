@@ -4,6 +4,7 @@ import { logger } from '../utils/logger.js';
 import { BELL_URL, currentKeyTag, logPushKeysProblemOnce, pushConfigured, vapidPrivateKey, vapidPublicKey, vapidSubject } from '../services/push.js';
 import { removeDevicesWithOldKey, removeRefusedDevice } from '../services/pushDevices.js';
 import { queueTimedPushes } from '../services/pushScheduled.js';
+import { isPushServiceUrl } from '../utils/pushHosts.js';
 
 /**
  * Sends the phone notifications that are due (services/push.ts queues them).
@@ -53,7 +54,10 @@ type Device = { id: string; endpoint: string; p256dh: string; auth: string; keyT
 export type Deliver = (device: Device, payload: string) => Promise<unknown>;
 
 let vapidSet = false;
-const webPushDeliver: Deliver = (device, payload) => {
+const webPushDeliver: Deliver = async (device, payload) => {
+  // A device saved before push addresses were checked: removed as gone,
+  // never posted to.
+  if (!isPushServiceUrl(device.endpoint)) throw Object.assign(new Error('Not a push service'), { statusCode: 410 });
   if (!vapidSet) {
     // Checked at boot (pushKeysProblem); the worker does not run without them.
     webpush.setVapidDetails(vapidSubject(), vapidPublicKey()!, vapidPrivateKey());

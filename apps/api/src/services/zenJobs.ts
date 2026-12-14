@@ -9,6 +9,8 @@ import { addDays, loadWorkCalendar, nextWorkingDay } from '../utils/workCalendar
 import { companyLink, retainerMonthLink, taskLink } from '../utils/recordLink.js';
 import { draftTask, type DraftArgs, type TaskDraft } from './zenDraft.js';
 import { ACTIVE_DEAL_WHERE, isActiveDeal } from './activeDeal.js';
+import { taskChangeableWhere } from './taskAccess.js';
+import type { ZenAsker } from './zenAccess.js';
 
 /**
  * Whole jobs Zen prepares and a person carries out (Zen Plan 4).
@@ -336,12 +338,14 @@ export async function runZenJob(
   organizationId: string,
   askerId: string,
   now = new Date(),
+  /** Who is asking, for what they may change (taskAccess.ts). Left out: the whole studio. */
+  asker?: ZenAsker,
 ): Promise<JobOutcome> {
   switch (name) {
     case 'prepareTasks':
       return prepareTasks(args, organizationId, askerId, now);
     case 'prepareTaskChanges':
-      return prepareTaskChanges(args, organizationId, askerId, now);
+      return prepareTaskChanges(args, organizationId, askerId, now, asker);
     case 'prepareFollowUp':
       return prepareFollowUp(args, organizationId, askerId, now);
     case 'prepareSalesStep':
@@ -504,7 +508,7 @@ const TASK_SELECT = {
 const taskLabel = (t: { title: string; dueDate: Date; assignees: { user: { name: string } }[] }) =>
   `${t.title} — ${t.assignees.map((a) => firstName(a.user.name)).join(', ') || 'nobody'} · due ${dayLabel(utcDay(t.dueDate))}`;
 
-async function prepareTaskChanges(args: Record<string, unknown>, orgId: string, askerId: string, now: Date): Promise<JobOutcome> {
+async function prepareTaskChanges(args: Record<string, unknown>, orgId: string, askerId: string, now: Date, asker?: ZenAsker): Promise<JobOutcome> {
   const today = ymd(now);
   const wants = {
     due: args.newDueDate,
@@ -561,7 +565,9 @@ async function prepareTaskChanges(args: Record<string, unknown>, orgId: string, 
   else if (status === 'LATE') where.push({ status: { in: ['TODO', 'IN_PROGRESS'] }, dueDate: { lt: new Date(`${today}T00:00:00Z`) } });
   else if (status) where.push({ status });
 
-  const tasks = await prisma.task.findMany({ where: { AND: where } as never, select: TASK_SELECT, orderBy: { dueDate: 'asc' }, take: 51 });
+  // Only tasks this person may change: a Head's departments, the rest their own.
+  const changeable = asker ? await taskChangeableWhere(asker, { AND: where } as never) : ({ AND: where } as never);
+  const tasks = await prisma.task.findMany({ where: changeable, select: TASK_SELECT, orderBy: { dueDate: 'asc' }, take: 51 });
   if (tasks.length === 0) {
     return says({ found: 0, because: 'No tasks match that.', hint: 'Try getTasks to see what there is.' });
   }

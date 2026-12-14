@@ -102,6 +102,35 @@ export function workingMinutesOn(
   );
 }
 
+/**
+ * Working minutes a hold took, from `waitingSince` to `until`.
+ *
+ * `waitingTotalMinutes` is taken off a *working-time* total, so what goes into
+ * it must be working time too. Resuming used to add wall-clock minutes, so a
+ * task held from Friday evening to Monday morning had ~60 hours taken off a
+ * clock that had only counted the few working hours in between — and every
+ * task held over a weekend came out at or near zero.
+ */
+export function heldMinutesOn(calendar: WorkCalendar, waitingSince: Date | string | null | undefined, until: Date | string): number {
+  if (!waitingSince) return 0;
+  return workingMinutesOn(calendar, waitingSince, until).totalMinutes;
+}
+
+/**
+ * A task's working time: assigned → finished (or now), less every hold —
+ * the ones already closed (`waitingTotalMinutes`) and one still running
+ * (`waitingSince`), so a task sitting on hold does not keep ageing.
+ */
+export function taskWorkingTime(
+  calendar: WorkCalendar,
+  t: { assignedAt: Date | string; completedAt?: Date | string | null; waitingTotalMinutes?: number | null; waitingSince?: Date | string | null },
+  now: Date = new Date(),
+): WorkingTimeResult {
+  const end = t.completedAt ?? now;
+  const open = heldMinutesOn(calendar, t.waitingSince, end);
+  return workingMinutesOn(calendar, t.assignedAt, end, (t.waitingTotalMinutes ?? 0) + open);
+}
+
 /** The length of this studio's working day in minutes — what "1d" means when time is shown in days and hours. */
 export const dayMinutesOf = (calendar: WorkCalendar): number => Math.max(60, (calendar.endHour - calendar.startHour) * 60);
 

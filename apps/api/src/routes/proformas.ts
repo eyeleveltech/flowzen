@@ -252,7 +252,7 @@ proformasRouter.post('/', requireAnyPermission('pipeline.write', 'money.figures'
 // so, and the rest still go out. Stopping the lot over one would mean nobody
 // is billed because of somebody else's paperwork.
 
-const retainerBatchSchema = z.object({
+export const retainerBatchSchema = z.object({
   monthCardIds: z.array(z.string().min(1)).min(1, 'Choose at least one month').max(200),
 });
 
@@ -387,6 +387,27 @@ proformasRouter.patch('/:id/status', requireAnyPermission('pipeline.write', 'mon
       return;
     }
 
+    /*
+     * Cancelling is the one change made by hand. Paid follows the invoice's
+     * payments, Expired follows the valid-till date, and Unpaid is where it
+     * starts — this route set any of them on anything, so a proforma nobody had
+     * paid could be marked Paid, and a cancelled one brought back.
+     */
+    const refusal =
+      status !== 'CANCELLED'
+        ? 'A proforma is only cancelled by hand. Paid follows the payments against its invoice, and Expired its valid-till date.'
+        : existing.status === 'CANCELLED'
+          ? 'This proforma is already cancelled.'
+          : existing.status === 'PAID'
+            ? 'This proforma is paid. Remove the payment on its invoice first if it should not be.'
+            : existing.invoiceId
+              ? 'An invoice has been entered against this proforma. Cancel the invoice first.'
+              : null;
+    if (refusal) {
+      res.status(400).json({ success: false, error: refusal });
+      return;
+    }
+
     const proforma = await prisma.proforma.update({
       where: { id },
       data: { status: status as ProformaStatus },
@@ -459,7 +480,7 @@ proformasRouter.patch('/:id/status', requireAnyPermission('pipeline.write', 'mon
 // exists to catch. Raise a fresh one instead (as this app's own workflow
 // already does when correcting a wrong figure).
 
-const proformaEditSchema = z.object({
+export const proformaEditSchema = z.object({
   amount: z.number().positive('Proforma amount must be positive').optional(),
   raisedAt: z.coerce.date().optional(),
   validDays: z.number().min(1).optional(),

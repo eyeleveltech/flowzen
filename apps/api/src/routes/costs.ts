@@ -205,7 +205,13 @@ costsRouter.get('/trash', requirePermission('cost.enter'), async (req: AuthReque
       orderBy: { deletedAt: 'desc' },
       include: { enteredBy: { select: { id: true, name: true } } },
     });
-    res.json({ success: true, costs });
+    // The same rule as the live list: cost.enter puts a cost back, money.figures
+    // sees what it came to. The bin handed every amount to a Head in full.
+    const canSeeFigures = hasPermission(req.user!, 'money.figures');
+    res.json({
+      success: true,
+      costs: canSeeFigures ? costs : costs.map((c) => ({ ...c, amount: null })),
+    });
   } catch (error) {
     next(error);
   }

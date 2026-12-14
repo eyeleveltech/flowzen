@@ -11,21 +11,35 @@ import {
 import { providerChoices } from '../services/ai/index.js';
 import { openThread, recordExchange, discardIfUnused } from '../services/zenThreads.js';
 import { prisma } from '../lib/prisma.js';
+import { moneyClock, orgMonth } from '../utils/moneyDates.js';
+import { mayUseZen } from '../services/zenAccess.js';
 
 /**
  * Asking about the business.
  *
- * MANAGEMENT only, and that is a preset check rather than a permission one on
- * purpose. The assistant is handed figures from across the whole business —
- * margins by client, the pipeline, what is overdue, who is carrying what — so
- * whoever can ask it can read all of that in one answer. No single permission
- * switch means "may see everything at once": `money.figures` comes closest and
- * ACCOUNTS holds it, which would put the accounts desk through a door meant
- * for the people running the studio.
+ * Management, and team leaders (the HEAD preset). It was Management's alone,
+ * because every answer could pull figures from the whole studio. It is still a
+ * preset check, not a permission one, but what Zen reads is now the asker's
+ * own view (services/zenAccess.ts): a team leader's Zen gets the tools their
+ * screens allow, narrowed to their departments, with no figures unless they
+ * have money.figures. The AI provider settings stay Management's.
  */
 export const assistantRouter = Router();
 
 assistantRouter.use(authenticate);
+
+/** Management and team leaders. Everybody else is told who it is for. */
+const requireZen = (req: AuthRequest, res: Response, next: () => void) => {
+  if (!req.user) {
+    res.status(401).json({ success: false, error: 'Authentication required' });
+    return;
+  }
+  if (!mayUseZen(req.user)) {
+    res.status(403).json({ success: false, error: 'Zen is for Management and team leaders.' });
+    return;
+  }
+  next();
+};
 
 const askSchema = z.object({
   question: z.string().trim().min(1, 'Ask something').max(1000, 'That question is too long'),
@@ -90,7 +104,7 @@ const askSchema = z.object({
     .optional(),
 });
 
-assistantRouter.post('/ask', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.post('/ask', requireZen, async (req: AuthRequest, res: Response, next) => {
   /** Set once a thread is created, so a failure below can take it away again. */
   let opened: string | null = null;
   try {
@@ -100,9 +114,7 @@ assistantRouter.post('/ask', requireManagement(), async (req: AuthRequest, res: 
       return;
     }
 
-    const now = new Date();
-    const month =
-      parsed.data.month ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const month = parsed.data.month ?? orgMonth((await moneyClock(req.user!.organizationId)).timezone);
 
     /*
      * The thread, opened before the question is asked.
@@ -130,6 +142,7 @@ assistantRouter.post('/ask', requireManagement(), async (req: AuthRequest, res: 
       history: thread.turns.length > 0 ? thread.turns : parsed.data.history,
       page: parsed.data.page,
       harder: parsed.data.harder,
+      asker: req.user!,
     });
 
     // Written after the answer is known, so a question that failed does not
@@ -190,7 +203,7 @@ assistantRouter.post('/ask', requireManagement(), async (req: AuthRequest, res: 
  * belongs to whoever had it, and an id from somebody else reads as not found.
  */
 
-assistantRouter.get('/threads', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.get('/threads', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const threads = await prisma.zenConversation.findMany({
       where: { userId: req.user!.userId, organizationId: req.user!.organizationId },
@@ -211,7 +224,7 @@ assistantRouter.get('/threads', requireManagement(), async (req: AuthRequest, re
   }
 });
 
-assistantRouter.get('/threads/:id', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.get('/threads/:id', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const thread = await prisma.zenConversation.findFirst({
       where: { id: String(req.params.id), userId: req.user!.userId, organizationId: req.user!.organizationId },
@@ -244,7 +257,7 @@ assistantRouter.get('/threads/:id', requireManagement(), async (req: AuthRequest
   }
 });
 
-assistantRouter.delete('/threads/:id', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.delete('/threads/:id', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const owned = await prisma.zenConversation.findFirst({
       where: { id: String(req.params.id), userId: req.user!.userId, organizationId: req.user!.organizationId },
@@ -273,7 +286,7 @@ assistantRouter.delete('/threads/:id', requireManagement(), async (req: AuthRequ
  * Recording is all this does: the change itself was the browser's request to
  * the real endpoint, made before this was called.
  */
-assistantRouter.post('/messages/:id/acted', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.post('/messages/:id/acted', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const taskId = typeof req.body?.taskId === 'string' ? req.body.taskId : null;
     const step = typeof req.body?.step === 'string' && /^\d{1,2}\.\d{1,2}$/.test(req.body.step) ? req.body.step : null;
@@ -319,7 +332,7 @@ assistantRouter.post('/messages/:id/acted', requireManagement(), async (req: Aut
  * notes: a memory nobody can read is a memory nobody can correct.
  */
 
-assistantRouter.get('/memory', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.get('/memory', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const memories = await prisma.zenMemory.findMany({
       where: { userId: req.user!.userId },
@@ -332,7 +345,7 @@ assistantRouter.get('/memory', requireManagement(), async (req: AuthRequest, res
   }
 });
 
-assistantRouter.delete('/memory/:id', requireManagement(), async (req: AuthRequest, res: Response, next) => {
+assistantRouter.delete('/memory/:id', requireZen, async (req: AuthRequest, res: Response, next) => {
   try {
     const owned = await prisma.zenMemory.findFirst({
       where: { id: String(req.params.id), userId: req.user!.userId },
@@ -399,16 +412,14 @@ assistantRouter.get('/models', requireManagement(), async (req: AuthRequest, res
  * the time the provider refuses the key the response has already begun and its
  * status is 200 — you cannot change your mind about that afterwards.
  */
-assistantRouter.post('/stream', requireManagement(), async (req: AuthRequest, res: Response) => {
+assistantRouter.post('/stream', requireZen, async (req: AuthRequest, res: Response) => {
   const parsed = askSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ success: false, error: parsed.error.issues[0].message });
     return;
   }
 
-  const now = new Date();
-  const month =
-    parsed.data.month ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const month = parsed.data.month ?? orgMonth((await moneyClock(req.user!.organizationId)).timezone);
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -454,6 +465,7 @@ assistantRouter.post('/stream', requireManagement(), async (req: AuthRequest, re
       history: thread.turns.length > 0 ? thread.turns : parsed.data.history,
       page: parsed.data.page,
       harder: parsed.data.harder,
+      asker: req.user!,
     })) {
       // `tool` says what Zen went to look at. Sent through so a pause of a few
       // seconds has a reason on screen rather than looking like nothing is

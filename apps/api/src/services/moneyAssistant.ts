@@ -15,6 +15,7 @@ import {
 } from './ai/index.js';
 import { ZEN_TOOLS, runZenTool } from './zenTools.js';
 import { ZEN_JOB_TOOLS, isZenJob, runZenJob, type ZenCard } from './zenJobs.js';
+import { asSeenBy, isManagement, seesClients, seesMoney, zenToolAllowed, zenToolsFor, type ZenAsker } from './zenAccess.js';
 import {
   ZEN_DRAFT_TOOLS,
   draftTask,
@@ -98,7 +99,7 @@ const REMEMBER_TOOL = {
 } as const;
 
 /** Everything Zen may call: ways to look, ways to prepare (never to do), one to remember. */
-const ALL_TOOLS = [...ZEN_TOOLS, ...ZEN_DRAFT_TOOLS, ...ZEN_JOB_TOOLS, REMEMBER_TOOL];
+export const ALL_TOOLS = [...ZEN_TOOLS, ...ZEN_DRAFT_TOOLS, ...ZEN_JOB_TOOLS, REMEMBER_TOOL];
 
 /**
  * How creative Zen is allowed to be about figures — for the providers that
@@ -211,10 +212,19 @@ async function runTool(
   args: Record<string, unknown>,
   organizationId: string,
   userId: string,
+  asker: ZenAsker,
 ): Promise<{ result: unknown; draft?: TaskDraft; cards?: ZenCard[] }> {
+  // Only what this person was offered. The model is never shown the rest; this
+  // is the check behind that, in case it names one anyway.
+  if (!zenToolAllowed(asker, name)) {
+    return { result: { error: 'That is not part of what your access shows, so Zen cannot look it up for you.' } };
+  }
   // A whole job, prepared as a card: the model is told in words, the browser
   // gets the card — and nothing is written until somebody presses a step.
-  if (isZenJob(name)) return runZenJob(name, args, organizationId, userId);
+  if (isZenJob(name)) {
+    const job = await runZenJob(name, args, organizationId, userId, undefined, isManagement(asker) ? undefined : asker);
+    return { ...job, result: asSeenBy(asker, job.result) };
+  }
   if (name === 'rememberThis') {
     const fact = String((args as { fact?: unknown }).fact ?? '').trim();
     if (!fact) return { result: { remembered: false, why: 'Nothing to remember.' } };
@@ -224,7 +234,9 @@ async function runTool(
     return { result: { remembered: true, fact } };
   }
   if (name !== 'draftTask') {
-    return { result: await runZenTool(name, args, organizationId) };
+    // Management reads the whole studio, as before; anybody else is narrowed.
+    const result = await runZenTool(name, args, organizationId, isManagement(asker) ? undefined : asker);
+    return { result: asSeenBy(asker, result) };
   }
   const outcome = await draftTask(args as DraftArgs, organizationId, userId);
   return 'draft' in outcome
@@ -331,24 +343,31 @@ const MAX_TOOL_ROUNDS = 4;
  * answered from this in one round trip; anything deeper spends a tool call,
  * which is the trade that keeps the common case cheap.
  */
-async function orientation(organizationId: string, month: string) {
+async function orientation(organizationId: string, month: string, asker: ZenAsker) {
+  // The client list and the month's money only for those whose screens show them.
+  const clientsShown = seesClients(asker);
+  const moneyShown = seesMoney(asker);
   const [org, clients, team, cards] = await Promise.all([
     prisma.organization.findUnique({ where: { id: organizationId }, select: { currency: true } }),
-    prisma.company.findMany({
-      where: { organizationId },
-      select: { name: true, status: true },
-      orderBy: { name: 'asc' },
-      take: 60,
-    }),
+    clientsShown
+      ? prisma.company.findMany({
+          where: { organizationId },
+          select: { name: true, status: true },
+          orderBy: { name: 'asc' },
+          take: 60,
+        })
+      : Promise.resolve([] as { name: string; status: string }[]),
     prisma.user.findMany({
       where: { organizationId, active: true },
       select: { name: true, department: { select: { name: true } } },
       orderBy: { name: 'asc' },
     }),
-    prisma.monthCard.findMany({
-      where: { month, retainer: { organizationId } },
-      select: { revenue: true, costs: { select: { amount: true } } },
-    }),
+    moneyShown
+      ? prisma.monthCard.findMany({
+          where: { month, retainer: { organizationId } },
+          select: { revenue: true, costs: { select: { amount: true } } },
+        })
+      : Promise.resolve([] as { revenue: unknown; costs: { amount: unknown }[] }[]),
   ]);
 
   const fee = cards.reduce((s, c) => s + Number(c.revenue ?? 0), 0);
@@ -364,14 +383,18 @@ async function orientation(organizationId: string, month: string) {
     today: todayHere(),
     month,
     currency: org?.currency ?? 'INR',
-    clients: clients.map((c) => `${c.name} (${c.status})`),
+    ...(clientsShown ? { clients: clients.map((c) => `${c.name} (${c.status})`) } : {}),
     team: team.map((u) => `${u.name} — ${u.department?.name ?? ''}`),
-    thisMonthTotals: {
-      retainerFee: fee,
-      retainerCost: cost,
-      retainerProfit: cost === null ? null : fee - cost,
-      costsEntered: `${costed.length} of ${cards.length} retainers`,
-    },
+    ...(moneyShown
+      ? {
+          thisMonthTotals: {
+            retainerFee: fee,
+            retainerCost: cost,
+            retainerProfit: cost === null ? null : fee - cost,
+            costsEntered: `${costed.length} of ${cards.length} retainers`,
+          },
+        }
+      : {}),
   };
 }
 
@@ -456,14 +479,34 @@ const SYSTEM = GUIDE ? [FIXED_RULES, '', 'THE GUIDE TO FLOWZEN:', GUIDE].join(St
  * the same on every round of one question, so the conversation up to it is
  * cached too.
  */
+/**
+ * Who they are, in a line or three. Management runs the business; a team
+ * leader sees their part of it, and Zen says plainly when a question is past
+ * that rather than guessing at it.
+ */
+function whoIsAsking(askerName: string, asker: ZenAsker): string[] {
+  if (isManagement(asker)) return [`You are talking to ${askerName}, who runs the business.`];
+  const cannot = [
+    seesMoney(asker) ? null : 'money figures (fees, costs, profit, invoice and quote amounts)',
+    seesClients(asker) ? null : 'client records and leads',
+  ].filter(Boolean);
+  return [
+    `You are talking to ${askerName}, a team leader. They lead their departments' work and people; the functions you have are the ones their access allows, already narrowed to what they can see in Flowzen.`,
+    ...(cannot.length
+      ? [`Their access does not show ${cannot.join(', or ')}. If they ask for those, say it is not part of their access and that Management can answer it. Never estimate or work it out another way.`]
+      : []),
+  ];
+}
+
 function contextFor(
   orient: Awaited<ReturnType<typeof orientation>>,
   askerName: string,
+  asker: ZenAsker,
   where: string | null,
   memories: string[],
 ): string {
   return [
-    `You are talking to ${askerName}, who runs the business.`,
+    ...whoIsAsking(askerName, asker),
     'Today is ' + orient.today + '.',
     '',
     /*
@@ -576,6 +619,8 @@ export async function* streamMoneyAssistant(opts: {
   page?: PageContext;
   /** "Think harder": the same question, one effort level up. */
   harder?: boolean;
+  /** Their session: what Zen may read for them (zenAccess.ts). */
+  asker: ZenAsker;
 }): AsyncGenerator<
   | { kind: 'text'; text: string }
   | { kind: 'tool'; name: string }
@@ -592,13 +637,15 @@ export async function* streamMoneyAssistant(opts: {
   const [{ provider, apiKey, model, baseUrl }, asker, orient, where, memories] = await Promise.all([
     settingsFor(opts.organizationId),
     prisma.user.findUnique({ where: { id: opts.userId }, select: { name: true } }),
-    orientation(opts.organizationId, opts.month),
+    orientation(opts.organizationId, opts.month, opts.asker),
     describeWhereTheyAre(opts.page, opts.organizationId),
     recall(opts.userId),
   ]);
 
   const turns = openingTurns(opts.history, opts.question, opts.harder);
-  const context = contextFor(orient, asker?.name ?? 'somebody', where, memories);
+  const context = contextFor(orient, asker?.name ?? 'somebody', opts.asker, where, memories);
+  // What this person may use. Management's list is the whole of it, as before.
+  const tools = zenToolsFor(opts.asker, ALL_TOOLS);
   const used: string[] = [];
   /** Whether anything has been said yet, so a later round starts a new paragraph rather than mid-word. */
   let saidSomething = false;
@@ -623,7 +670,7 @@ export async function* streamMoneyAssistant(opts: {
       system: SYSTEM,
       context,
       turns,
-      tools: ALL_TOOLS,
+      tools,
       toolChoice: last ? 'none' : 'auto',
       temperature: TEMPERATURE,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -674,7 +721,7 @@ export async function* streamMoneyAssistant(opts: {
         // The organisation and the asker both come from the session. A
         // model-supplied one would be a way into another studio's books, or a
         // way to put work on somebody else's plate under their own name.
-        const out = await runTool(c.name, c.args, opts.organizationId, opts.userId);
+        const out = await runTool(c.name, c.args, opts.organizationId, opts.userId, opts.asker);
         return { call: c, ...out };
       }),
     );
@@ -705,6 +752,8 @@ export async function askMoneyAssistant(opts: {
   page?: PageContext;
   /** "Think harder": the same question, one effort level up. */
   harder?: boolean;
+  /** Their session: what Zen may read for them (zenAccess.ts). */
+  asker: ZenAsker;
 }): Promise<{
   answer: string;
   model: string;
@@ -719,13 +768,15 @@ export async function askMoneyAssistant(opts: {
   const [{ provider, apiKey, model, baseUrl }, asker, orient, where, memories] = await Promise.all([
     settingsFor(opts.organizationId),
     prisma.user.findUnique({ where: { id: opts.userId }, select: { name: true } }),
-    orientation(opts.organizationId, opts.month),
+    orientation(opts.organizationId, opts.month, opts.asker),
     describeWhereTheyAre(opts.page, opts.organizationId),
     recall(opts.userId),
   ]);
 
   const turns = openingTurns(opts.history, opts.question, opts.harder);
-  const context = contextFor(orient, asker?.name ?? 'somebody', where, memories);
+  const context = contextFor(orient, asker?.name ?? 'somebody', opts.asker, where, memories);
+  // What this person may use. Management's list is the whole of it, as before.
+  const tools = zenToolsFor(opts.asker, ALL_TOOLS);
   const used: string[] = [];
   const effort = opts.harder ? ZEN_EFFORT.harder : ZEN_EFFORT.usual;
   const clock = startTiming(effort);
@@ -752,7 +803,7 @@ export async function askMoneyAssistant(opts: {
       system: SYSTEM,
       context,
       turns,
-      tools: ALL_TOOLS,
+      tools,
       toolChoice: last ? 'none' : 'auto',
       temperature: TEMPERATURE,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -791,7 +842,7 @@ export async function askMoneyAssistant(opts: {
         used.push(c.name);
         // The organisation and the asker both come from the session. A
         // model-supplied one would be a way into another studio's books.
-        const out = await runTool(c.name, c.args, opts.organizationId, opts.userId);
+        const out = await runTool(c.name, c.args, opts.organizationId, opts.userId, opts.asker);
         return { call: c, ...out };
       }),
     );

@@ -104,3 +104,25 @@ describe('elapsed time reads in days and hours only', () => {
     expect(r.formatted).toBe('2d 2h');
   });
 });
+
+describe('taskWorkingTime — every hold comes off, the open one too', async () => {
+  const { taskWorkingTime, heldMinutesOn, DEFAULT_WORK_CALENDAR } = await import('./workCalendar.js');
+  const cal = DEFAULT_WORK_CALENDAR;
+
+  it('a hold is measured in working minutes, so a weekend does not wipe the clock', () => {
+    // Sat 29 Aug 18:00 IST → Mon 31 Aug 11:00 IST: 60 + 60 working minutes.
+    expect(heldMinutesOn(cal, '2026-08-29T12:30:00Z', '2026-08-31T05:30:00Z')).toBe(120);
+    expect(heldMinutesOn(cal, null, '2026-08-31T05:30:00Z')).toBe(0);
+  });
+
+  it('a task still on hold stops ageing while it waits', () => {
+    // Assigned Mon 10:00, on hold since Mon 13:00; it is now Tue 19:00 → 3h of work, not 18h.
+    const t = { assignedAt: '2026-08-24T04:30:00Z', completedAt: null, waitingTotalMinutes: 0, waitingSince: '2026-08-24T07:30:00Z' };
+    expect(taskWorkingTime(cal, t, new Date('2026-08-25T13:30:00Z')).totalMinutes).toBe(180);
+  });
+
+  it('closed holds are still taken off a finished task', () => {
+    const t = { assignedAt: '2026-08-24T04:30:00Z', completedAt: '2026-08-24T13:30:00Z', waitingTotalMinutes: 60, waitingSince: null };
+    expect(taskWorkingTime(cal, t).totalMinutes).toBe(480);
+  });
+});

@@ -8,6 +8,7 @@ import { logger } from '../utils/logger.js';
 import { currentKeyTag, preferencesOf, pushConfigured, queuePush, vapidPublicKey } from '../services/push.js';
 import { closeTurnOnAgain } from '../services/pushDevices.js';
 import { runPushWorker } from '../workers/push.cron.js';
+import { isPushServiceUrl } from '../utils/pushHosts.js';
 
 /**
  * Profile → Phone notifications.
@@ -80,7 +81,7 @@ const subscribeSchema = z.object({
     .string()
     .max(2048)
     .url()
-    .refine((u) => u.startsWith('https://'), 'That is not a push address'),
+    .refine(isPushServiceUrl, 'That is not a push address'),
   keys: z.object({
     p256dh: z.string().min(1).max(512),
     auth: z.string().min(1).max(512),

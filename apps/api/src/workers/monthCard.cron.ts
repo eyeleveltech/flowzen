@@ -3,15 +3,27 @@ import { snapshotDeliverables } from '../services/deliverables.js';
 import { logger } from '../utils/logger.js';
 import { hasStartedBy } from '../utils/retainerMonths.js';
 import { defaultProjectId } from '../services/retainerProjects.js';
+import { DEFAULT_TZ, orgMonth } from '../utils/moneyDates.js';
+
+/** How long a month an admin reopened stays open before the roll closes it again. */
+export const REOPEN_GRACE_DAYS = 7;
 
 /**
  * 1st-of-the-month Retainer MonthCard creation and task schedule engine.
  */
-export async function rollActiveRetainers(specifiedMonth?: string): Promise<{ createdCards: number; createdTasks: number }> {
-  const now = new Date();
-  const year = now.getFullYear();
-  const monthNum = String(now.getMonth() + 1).padStart(2, '0');
-  const targetMonth = specifiedMonth || `${year}-${monthNum}`;
+export async function rollActiveRetainers(
+  specifiedMonth?: string,
+  /**
+   * Only this organisation's retainers and cards. The admin "roll month"
+   * button passed none, so one organisation's admin closed and opened every
+   * organisation's months.
+   */
+  organizationId?: string,
+): Promise<{ createdCards: number; createdTasks: number }> {
+  // The month where the studio is, not where the server is: a server on UTC
+  // still read 1 November 00:00–05:30 IST as October.
+  const targetMonth = specifiedMonth || orgMonth(DEFAULT_TZ);
+  const inOrg = organizationId ? { retainer: { organizationId } } : {};
 
   logger.info(`🔄 Running 1st-of-month roll for MonthCards: ${targetMonth}`);
 
@@ -35,12 +47,39 @@ export async function rollActiveRetainers(specifiedMonth?: string): Promise<{ cr
   // Each close is on the record (Money Plan 2, decision 14): a closed month is
   // a reported month, and "who closed it, when" has an answer — the job did.
   const toClose = await prisma.monthCard.findMany({
-    where: { month: { lt: targetMonth }, status: 'OPEN' },
+    where: { month: { lt: targetMonth }, status: 'OPEN', ...inOrg },
     select: { id: true, month: true, retainer: { select: { organizationId: true, company: { select: { name: true } } } } },
   });
+  /*
+   * Not a month an admin has just reopened.
+   *
+   * Reopening is how a correction gets into a closed month (a cost that really
+   * belongs to August). This job runs every hour and closes every past month
+   * still open, so a reopened month was closed again within the hour — usually
+   * before the correction could be made — and there is no button to close one
+   * by hand. A reopened month now has REOPEN_GRACE_DAYS to be corrected; then
+   * the job closes it again, on the record as before.
+   */
+  const reopenedSince = new Date(Date.now() - REOPEN_GRACE_DAYS * 24 * 60 * 60 * 1000);
+  const justReopened = new Set(
+    toClose.length
+      ? (
+          await prisma.activity.findMany({
+            where: {
+              entityType: 'MonthCard',
+              verb: 'month_card_reopened',
+              entityId: { in: toClose.map((c) => c.id) },
+              at: { gte: reopenedSince },
+            },
+            select: { entityId: true },
+          })
+        ).map((a) => a.entityId)
+      : [],
+  );
   const closedAt = new Date();
   let closedCount = 0;
   for (const card of toClose) {
+    if (justReopened.has(card.id)) continue;
     // Conditional, so a card somebody reopened or closed in the meantime is left alone.
     const moved = await prisma.monthCard.updateMany({
       where: { id: card.id, status: 'OPEN' },
@@ -64,7 +103,7 @@ export async function rollActiveRetainers(specifiedMonth?: string): Promise<{ cr
   }
 
   const activeRetainers = await prisma.retainer.findMany({
-    where: { status: 'ACTIVE' },
+    where: { status: 'ACTIVE', ...(organizationId ? { organizationId } : {}) },
     include: {
       owner: true,
       company: true,
@@ -160,11 +199,21 @@ export async function rollActiveRetainers(specifiedMonth?: string): Promise<{ cr
  * cheap no-op. This is what makes the roll actually automatic instead of the
  * `POST /retainers/roll-month` admin button being the only way it ever runs.
  */
+/** Each organisation rolled on its own month, in its own timezone. */
+export async function rollEveryOrganisation(now: Date = new Date()): Promise<void> {
+  const orgs = await prisma.organization.findMany({ select: { id: true, timezone: true } });
+  for (const org of orgs) {
+    await rollActiveRetainers(orgMonth(org.timezone || DEFAULT_TZ, now), org.id).catch((e) =>
+      logger.error(`Month-card roll error for ${org.id}: ${e}`),
+    );
+  }
+}
+
 export function startMonthCardScheduler(intervalMs = 3600000) {
   if (process.env.NODE_ENV !== 'test') {
-    rollActiveRetainers().catch((e) => logger.error(`Initial month-card roll error: ${e}`));
+    rollEveryOrganisation().catch((e) => logger.error(`Initial month-card roll error: ${e}`));
     setInterval(() => {
-      rollActiveRetainers().catch((e) => logger.error(`Periodic month-card roll error: ${e}`));
+      rollEveryOrganisation().catch((e) => logger.error(`Periodic month-card roll error: ${e}`));
     }, intervalMs);
   }
 }

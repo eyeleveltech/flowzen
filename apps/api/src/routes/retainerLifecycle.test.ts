@@ -177,6 +177,8 @@ describe('the month you are part way through', () => {
 describe('the monthly roll closes the month that ended', () => {
   beforeEach(() => {
     (prisma.retainer.findMany as any).mockResolvedValue([]);
+    // Nobody has reopened anything unless a test says so.
+    (prisma.activity.findMany as any).mockResolvedValue([]);
   });
 
   // Each card closed on its own, still OPEN at that moment, and logged with
@@ -209,5 +211,59 @@ describe('the monthly roll closes the month that ended', () => {
     await rollActiveRetainers('2026-10');
     const find = (prisma.monthCard.findMany as any).mock.calls[0][0];
     expect(find.where.retainer).toBeUndefined();
+  });
+
+  /*
+   * The job runs hourly and closed every past month still open — including one
+   * an admin had reopened minutes earlier to make a correction, with no way to
+   * close it again by hand. A reopened month now gets a week.
+   */
+  it('leaves a month an admin reopened in the last week alone', async () => {
+    openCards();
+    (prisma.activity.findMany as any).mockResolvedValue([{ entityId: 'card-sep' }]);
+    await rollActiveRetainers('2026-10');
+    expect(prisma.monthCard.updateMany).not.toHaveBeenCalled();
+    const asked = (prisma.activity.findMany as any).mock.calls[0][0].where;
+    expect(asked).toMatchObject({ entityType: 'MonthCard', verb: 'month_card_reopened', entityId: { in: ['card-sep'] } });
+    // The week counts back from now.
+    const days = (Date.now() - asked.at.gte.getTime()) / 86_400_000;
+    expect(Math.round(days)).toBe(7);
+  });
+});
+
+/*
+ * Whose months, and which month.
+ *
+ * The hourly roll read "this month" off the server's clock — on UTC, the first
+ * 5½ hours of the 1st (IST) were still the month before — and the admin's
+ * "roll month" button rolled every organisation's retainers, not their own.
+ */
+describe('the roll runs per organisation, on its own calendar', () => {
+  beforeEach(() => {
+    (prisma.retainer.findMany as any).mockResolvedValue([]);
+    (prisma.monthCard.findMany as any).mockResolvedValue([]);
+    (prisma.activity.findMany as any).mockResolvedValue([]);
+  });
+
+  it('at 02:00 IST on 1 November the month is November, not the server’s October', async () => {
+    const { rollEveryOrganisation } = await import('../workers/monthCard.cron.js');
+    (prisma.organization.findMany as any).mockResolvedValue([{ id: 'org-1', timezone: 'Asia/Kolkata' }]);
+    await rollEveryOrganisation(new Date('2026-10-31T20:30:00Z'));
+    const find = (prisma.monthCard.findMany as any).mock.calls[0][0];
+    expect(find.where).toEqual({ month: { lt: '2026-11' }, status: 'OPEN', retainer: { organizationId: 'org-1' } });
+    expect((prisma.retainer.findMany as any).mock.calls[0][0].where).toEqual({ status: 'ACTIVE', organizationId: 'org-1' });
+  });
+
+  it('the admin button rolls only the admin’s own organisation', async () => {
+    const admin = { id: 'usr-boss', organizationId: 'org-1', email: 'boss@x', preset: RolePreset.MANAGEMENT, permissions: ['setup.admin'] };
+    (prisma.user.findUnique as any).mockResolvedValue({ ...admin, name: 'Boss', active: true, sessionsValidFrom: null });
+    (prisma.organization.findUnique as any).mockResolvedValue({ timezone: 'Asia/Kolkata' });
+    const res = await request(app)
+      .post('/api/retainers/roll-month')
+      .set('Authorization', `Bearer ${signJwt({ userId: admin.id, organizationId: 'org-1', email: admin.email, preset: admin.preset, permissions: admin.permissions } as never)}`)
+      .send({ month: '2026-01' });
+    expect(res.status).toBe(200);
+    expect((prisma.monthCard.findMany as any).mock.calls[0][0].where.retainer).toEqual({ organizationId: 'org-1' });
+    expect((prisma.retainer.findMany as any).mock.calls[0][0].where.organizationId).toBe('org-1');
   });
 });

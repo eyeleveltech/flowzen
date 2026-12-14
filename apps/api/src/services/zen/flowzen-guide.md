@@ -123,7 +123,7 @@ Team work (Heads and Management): the delivery view.
   - "Overdue".
   - "Waiting on Clients": every On hold task.
 - **"Delivery" table:** each person's Open, Overdue, Waiting and "Avg close". "List" or "By department". Export CSV.
-- **Row menu:** Edit details, Assign a task, Kit they hold, Access & permissions, Send a password link (valid 60 minutes), Switch off account. All but "Assign a task" and "Kit they hold" need Setup access.
+- **Row menu:** Edit details, Assign a task, Kit they hold, Access & permissions, Send a password link (valid 60 minutes), Switch off account. All but "Assign a task" and "Kit they hold" need Setup access. A Management account's password link, invite, email, access, switch-off and removal can be handled only by Management (or by the person themselves); Setup access alone can still edit their name and department.
 - **Invite** (Setup access): name, email, department, access preset. The invite link is shown and emailed.
 - **Not signed in** (Setup access, under the table): people invited who have not joined ("Resend invite", "Cancel invite") and accounts switched off ("Switch back on", "Remove"). Cancel invite stops the link working; Remove takes a switched-off person off every list of people, while their name stays on their tasks, costs and history. Inviting the same email again brings them back as a fresh invitation. A live account cannot be removed — switch it off first.
 - **Overdue never counts On hold:** a held task is waiting, not late, everywhere in the app (Team, My department, All tasks, My Work, the bell).
@@ -176,12 +176,13 @@ Companies access (BD, Accounts, Management). Real companies; outreach leads are 
     - Sample work ("Add sample").
     - Follow-ups ("Schedule follow-up", which creates a task for that person, Type of work Business development). Marking a follow-up Done counts as following up: the client's open deals record a touch ("“Follow up: …” marked done" on their history), so a stalled deal is not chased again the next day.
   - **Proposals:** "New proposal", and every proposal with its versions.
-  - **Invoices & Proformas:** proformas (Edit and Cancel while unpaid; Download; Email) and tax invoices.
+  - **Invoices & Proformas:** proformas (Edit and Cancel while unpaid; Download; Email) and tax invoices. A proforma is never marked Paid or Expired by hand: Paid follows its invoice's payments, Expired its valid-till date. One with an invoice entered against it is cancelled by cancelling the invoice first. A proforma cannot be raised for a deal marked lost or expired (reopen it first), or for sample work.
   - **Audit Trail:** the history of the company and everything under it.
 - **Statuses:** Prospect, Client and Past.
   - Promoting a lead makes a Prospect.
   - Winning a proposal makes a Client.
   - Every hour, a Prospect or Client with no active retainer, no live project and no activity for 90 days is moved to Past.
+  - A status is never typed in: only "Remove → Make them a past client" sets one by hand, and "Make active again" returns a past company to Client or Prospect by its history.
 - **"Remove":**
   - "Make them a past client" keeps everything.
   - "Delete permanently" is Setup access only. You must type the name. It is refused if any invoice has been paid, and the company does not go to Trash.
@@ -270,7 +271,7 @@ All work (Heads and Management). Everything being delivered.
   - A pinned card first, **"General (no project)"**: open and overdue internal tasks filed under no project. Clicking it opens All tasks on "Internal (no project)".
   - Then one row per internal project: name, department, owner, the people with open tasks in it, a progress bar (% done), the target date or "N days left" / "Overdue by N days" (red), and open and overdue counts.
   - Filters: department and status (Active, Done, All). Sort: target date (the default; no date last), progress, or name.
-- **"+ New internal project":** creates studio work with no client and no money: name, owner, department, start date, target date and a description — all but the name optional.
+- **"+ New internal project":** creates studio work with no client and no money: name, owner, department, start date, target date and a description — all but the name optional. Shown to people who can see all work (Heads and Management); Quick Create's "New internal project" is the same.
 - **An internal project's page** (/internal-projects/{id}): its dates and days left, department, owner, % done, open and overdue counts, the next task due, "People on this" (everyone with open tasks in it, with their counts), its tasks, and Edit (name, owner, department, dates, description), Mark done / Reopen and New task.
 - **Retainers and projects are not created automatically.** Winning a deal does not create them; somebody sets them up.
 
@@ -311,6 +312,7 @@ Money figures (Accounts and Management).
     - A page of 50 at a time; filter by Still owed, Overdue, Paid or Cancelled. Amounts include GST.
     - Statuses: Raised, Part-paid (some money in), Overdue (due before today, by the studio's calendar), Paid, Cancelled. The same badge shows on a client's tab and a project's invoices.
     - Row actions: "Record payment", "Prepare document", PDF and Email. PDF and Email need the seller's GSTIN, address and state.
+    - The row menu has "Edit invoice", "Payments" (correct or remove a payment; removing the one that settled it makes the invoice owed again) and "Cancel invoice" (only with no payments). A Paid invoice is locked: changing it, or correcting or removing one of its payments, needs Setup access and a reason, which is kept on the record.
   - **Billing** (/money?tab=billing):
     - Retainers: every retainer month waiting for a proforma, an invoice or a payment, plus "Earlier months, still owed". "Raise all proformas" raises every waiting month at once. Its line shows what is owed on invoices (incl. GST) and the fees not invoiced yet (before GST) separately — never added together.
     - **Project milestones:** each project's next milestone to bill, and every milestone with a proforma or invoice out, with "Raise proforma", "Record invoice" or "Record payment". Accounts can bill projects here without access to the project page. A milestone can have only one invoice.
@@ -385,8 +387,8 @@ Enter costs (Heads, Accounts, Management). How each person's month divides acros
 
 - **How the split is made:**
   - From the 25th, each person's split is proposed from that month's completed tasks: the share of their finished retainer and project tasks that went to each piece of work.
-  - Unconfirmed rows are re-proposed hourly.
-- **"Edit":** change a person's percentages. Saving puts a confirmed person back to Pending.
+  - Unconfirmed rows are re-proposed hourly, until somebody saves that person's split for the month. After a save, only the "proposed" figure is refreshed: the saved percentages stay, and a piece of work taken out (set to 0%) is not added back.
+- **"Edit":** change a person's percentages. A row whose percentage changed goes back to Pending; rows saved unchanged stay confirmed.
 - **"Confirm":**
   - Heads confirm only people in their departments.
   - Accounts and Management confirm anyone.
@@ -400,7 +402,7 @@ Setup access (Management). The sidebar calls it Setup; the page is Settings. A p
 ### Settings → General
 
 - **Who you are:** name, website, phone, address.
-- **Signing in:** "Password sign-in" switch (turn off only once everyone signs in with Google Workspace), and "Outgoing email", which opens the Email tab.
+- **Signing in:** everyone signs in with their email and password (there is no Google sign-in), and "Outgoing email", which opens the Email tab. A wrong email and a wrong password get the same answer, "That email and password do not match."; a switched-off login is told so only with the right password.
 
 ### Settings → Working calendar
 
@@ -415,6 +417,7 @@ Day start and end (default 10:00–19:00), days worked (default Monday–Saturda
 
 - **Provider and key:** provider, key and model. The same AI writes proposals ("Write with AI").
 - **What Zen remembers:** each saved preference, with "Forget this".
+- **Who can ask Zen:** Management and team leaders (anyone on the Head preset); the Zen button and ⌘J are hidden for everyone else. Zen sees what the person asking sees. For a team leader that is their departments' tasks, people and team board, their own department's page, projects (without their value), the equipment, their own bell and the history they may read. It leaves out money figures, client records and leads, the pipeline, the brief and the forecast — unless their access in Team → Access includes them — and says so rather than guessing. Only Management can change these settings.
 
 ### Settings → Tax & numbering
 
@@ -608,7 +611,7 @@ The renewal date is the start date plus the term.
 6. **Payment:** "Record payment" (amount, mode, reference, date). When payments reach the invoice amount, the invoice and its proforma become Paid.
 7. **Closing:** on the 1st, earlier open months are closed automatically. There is no close button.
    - A closed month only locks its costs. Tasks and billing still work.
-   - "Reopen month" is Setup access only and needs a reason.
+   - "Reopen month" is Setup access only and needs a reason. A reopened month stays open for 7 days for the correction, then closes itself again.
 
 ## Retainer deliverables and client health
 Is a client getting what they pay for, and are they happy? Both live on the retainer page.
@@ -772,8 +775,8 @@ An email digest of each person's open alerts goes at 08:00 IST, only when someth
 - **Working time** uses the working calendar in Settings (default 10:00–19:00, Monday–Saturday, minus holidays), in IST. A working day is 9 hours.
 - **A task's elapsed time:**
   - It runs from when the task was assigned to when it was finished.
-  - Time on hold is taken off.
-  - Shown as hours and minutes. "usually ~X" is the typical time for tasks with the same title.
+  - Time on hold is taken off, counted in working time too (a weekend on hold takes off only the working hours in it). A task still on hold does not age while it waits.
+  - Shown as days and hours. "usually ~X" is the typical time for tasks with the same title.
 - **Overdue:** past the due date and not finished.
 - **Open:** on All tasks and project lists, "Open" is To do + In progress. Team's "Open Tasks" also includes On hold.
 
@@ -802,7 +805,7 @@ An email digest of each person's open alerts goes at 08:00 IST, only when someth
   - Fees and quotes are before GST; costs are stored including GST.
 
 ## Zen
-Management only. Zen can look up:
+For Management and team leaders (the Head preset). Zen sees what the person asking sees: for a team leader it looks up only what their own access shows, and leaves out money figures, client records, leads and the pipeline unless their access includes them — then it says Management can answer and never estimates. For Management, Zen can look up:
 - clients and one client in detail;
 - a month's retainer money, and one retainer month in full (tasks, costs, proforma, invoice, next billing step);
 - tasks, including whether they repeat;

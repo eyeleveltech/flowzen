@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { moneyClock, orgMonth } from '../utils/moneyDates.js';
 import { allocationCost, monthCardProfit } from '../services/profitability.js';
 import { deliverablesForCards, snapshotDeliverables } from '../services/deliverables.js';
 import { personOut } from '../services/taskPeople.js';
@@ -54,10 +55,9 @@ async function monthsWithProforma(cardIds: string[]): Promise<Set<string>> {
 retainersRouter.get('/profitability', requirePermission('money.figures'), async (req: AuthRequest, res: Response, next) => {
   try {
     const orgId = req.user!.organizationId;
-    const now = new Date();
     const month = typeof req.query.month === 'string' && /^\d{4}-\d{2}$/.test(req.query.month)
       ? req.query.month
-      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      : orgMonth((await moneyClock(orgId)).timezone);
 
     const monthCards = await prisma.monthCard.findMany({
       where: { month, retainer: { organizationId: orgId } },
@@ -191,7 +191,7 @@ retainersRouter.get('/', requirePermission('work.all'), async (req: AuthRequest,
     ]);
 
     const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonth = orgMonth((await moneyClock(orgId)).timezone, now);
 
     const formatted = retainers.map((r) => {
       const activeMonthCard = r.monthCards.find((m) => m.month === currentMonth) || r.monthCards[0] || null;
@@ -1234,7 +1234,12 @@ retainersRouter.post('/roll-month', requirePermission('setup.admin'), async (req
         return;
       }
     }
-    const result = await rollActiveRetainers(month || undefined);
+    // This organisation's months only, in its own timezone.
+    const org = await prisma.organization.findUnique({ where: { id: req.user!.organizationId }, select: { timezone: true } });
+    const result = await rollActiveRetainers(
+      month || todayIn(org?.timezone || 'Asia/Kolkata', new Date()).slice(0, 7),
+      req.user!.organizationId,
+    );
     res.json({ success: true, ...result });
   } catch (error) {
     next(error);

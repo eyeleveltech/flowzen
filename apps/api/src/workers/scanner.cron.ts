@@ -9,7 +9,7 @@ import { FOLLOW_UP_TASK_TYPE, proposalFollowUpKey } from '../services/followUpTa
 import { AlertSeverity, TaskWorkType, TaskStatus } from '@prisma/client';
 import { logger } from '../utils/logger.js';
 import { jobProfit, percentComplete, costRisk } from '../utils/jobProfit.js';
-import { loadWorkCalendar, workingMinutesOn } from '../utils/workCalendar.js';
+import { loadWorkCalendar, taskWorkingTime } from '../utils/workCalendar.js';
 import { computeTaskTypeMedians, taskTypeGroupKey } from '../utils/taskTypeMedian.js';
 import { rupees } from '../utils/money.js';
 import { pushNewAlerts } from '../services/push.js';
@@ -103,8 +103,11 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 3600 * 1000);
   const fiveDaysAgo = new Date(now.getTime() - 5 * 24 * 3600 * 1000);
   const in45Days = new Date(now.getTime() + 45 * 24 * 3600 * 1000);
-  const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 3600 * 1000);
-  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // The studio's month and day, not the server's (a UTC server reads the
+  // first 5½ hours of the 1st, IST, as the month before).
+  const studioToday = orgToday((await moneyClock(organizationId)).timezone, now);
+  const currentMonthKey = studioToday.slice(0, 7);
+  const dayOfMonth = Number(studioToday.slice(8, 10));
 
   // 1. RULE: PROPOSAL_STALLED — brief §12: "stage in (Proposal sent, In
   // negotiation) and days since LAST VERSION > 5, outcome null → task to
@@ -218,7 +221,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   // EXPIRED as well as UNPAID: the daily step now marks lapsed ones EXPIRED,
   // and the alert must not vanish the moment it does (Money Plan 2, decision
   // 12). It clears when the proforma is re-raised, cancelled or invoiced.
-  const todayStored = asStoredDay(orgToday((await moneyClock(organizationId)).timezone, now));
+  const todayStored = asStoredDay(studioToday);
   const expiredProformas = await prisma.proforma.findMany({
     where: {
       organizationId,
@@ -249,13 +252,25 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   });
   for (const r of expiringRetainers) {
     if (r.renewalDate) {
-      const days = Math.ceil((r.renewalDate.getTime() - now.getTime()) / (1000 * 3600 * 24));
+      // Whole days on the studio's calendar: `renewalDate` is a stored day.
+      const days = Math.round((r.renewalDate.getTime() - todayStored.getTime()) / (1000 * 3600 * 24));
+      /*
+       * The query has no lower bound, so a running retainer whose renewal date
+       * has gone by is here too — and read "renewing in -30 days". It is the
+       * most pressing case of the three (the term is over and nobody renewed
+       * or stopped it), so it stays, said as what it is.
+       */
       alerts.push({
         rule: 'RETAINER_EXPIRING',
         severity: days <= 15 ? AlertSeverity.HIGH : AlertSeverity.MED,
         entityType: 'Retainer',
         entityId: r.id,
-        message: `Retainer for ${r.company.name} renewing in ${days} days.`,
+        message:
+          days < 0
+            ? `Retainer for ${r.company.name} passed its renewal date ${-days} day${days === -1 ? '' : 's'} ago. Renew it or stop it.`
+            : days === 0
+              ? `Retainer for ${r.company.name} renews today.`
+              : `Retainer for ${r.company.name} renewing in ${days} day${days === 1 ? '' : 's'}.`,
       });
     }
   }
@@ -272,7 +287,12 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       dueDate: { lt: new Date(`${stalledToday}T00:00:00Z`) },
     },
     include: { assignee: true },
-    take: 30,
+    /*
+     * No cap. This took any 30 overdue tasks in no order, and every open alert
+     * a run does not produce is resolved (runAgencyHealthScanner) — so with
+     * more than 30, alerts for the rest were resolved and raised again from
+     * one hour to the next, and which ones showed was chance. Same below.
+     */
   });
   for (const t of overdueTasks) {
     alerts.push({
@@ -296,7 +316,6 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
       // marked CLIENT shows as plain On hold (QA19 fixes plan, F06, taskHasClient).
       OR: [{ monthCardId: { not: null } }, { projectId: { not: null } }, { companyId: { not: null } }],
     },
-    take: 20,
   });
   for (const t of holdTasks) {
     alerts.push({
@@ -331,13 +350,16 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
     where: {
       organizationId,
       status: { in: ['RAISED', 'OVERDUE'] },
-      dueAt: { lt: now },
+      // Before today, in the studio's day — isOverdueOn, as every screen
+      // shows it. `dueAt` is a stored day (UTC midnight), so `lt: now` called
+      // an invoice overdue from 05:30 IST on the day it was due.
+      dueAt: { lt: todayStored },
     },
     include: { company: true },
   });
   for (const inv of overdueInvoices) {
-    const is60Days = inv.dueAt.getTime() < sixtyDaysAgo.getTime();
-    const daysOverdue = Math.floor((now.getTime() - inv.dueAt.getTime()) / (1000 * 3600 * 24));
+    const daysOverdue = Math.round((todayStored.getTime() - inv.dueAt.getTime()) / (1000 * 3600 * 24));
+    const is60Days = daysOverdue > 60;
     const history = daysToPayByCompany.get(inv.companyId);
     const medianDaysToPay = history ? median(history) : null;
     const severity =
@@ -378,7 +400,7 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   }
 
   // 9. RULE: ALLOCATIONS_UNCONFIRMED (past the 25th of month)
-  if (now.getDate() >= 25) {
+  if (dayOfMonth >= 25) {
     const unconfirmedCount = await prisma.peopleAllocation.count({
       where: {
         month: currentMonthKey,
@@ -471,7 +493,10 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
     // WATCH is for the screen, not for an alert. Something that turns into a
     // notification has to be worth interrupting somebody for, and "tracking
     // 12% above estimate" is not.
-    if (risk.level === 'OVER' || risk.level === 'LOSS') {
+    //
+    // Not sample work: it is given away on purpose, so it has no fee and
+    // every rupee spent on it projected as a HIGH "loss" alert.
+    if (!p.isSample && (risk.level === 'OVER' || risk.level === 'LOSS')) {
       alerts.push({
         rule: 'PROJECT_OVER_ESTIMATE',
         severity: risk.level === 'LOSS' ? AlertSeverity.HIGH : AlertSeverity.MED,
@@ -537,13 +562,14 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   if (medianByGroup.size > 0) {
     const openTasks = await prisma.task.findMany({
       where: { organizationId, deletedAt: null, status: { in: ['TODO', 'IN_PROGRESS', 'ON_HOLD'] } },
-      take: 200,
+      // Every open task, not any 200 of them (see TASK_OVERDUE on why a cap churns alerts).
     });
     const calendar = await loadWorkCalendar(organizationId);
     for (const t of openTasks) {
       const taskTypeMedian = medianByGroup.get(taskTypeGroupKey(t));
       if (!taskTypeMedian) continue;
-      const elapsed = workingMinutesOn(calendar, t.assignedAt, now, t.waitingTotalMinutes).totalMinutes;
+      // Less a hold still running, so a task waiting on the client does not age.
+      const elapsed = taskWorkingTime(calendar, { ...t, completedAt: null }, now).totalMinutes;
       if (elapsed > taskTypeMedian * 2) {
         alerts.push({
           rule: 'TASK_AGING',
@@ -655,8 +681,8 @@ export async function evaluateAgencyHealthRules(organizationId: string): Promise
   // month's first job. Two days' grace for the 1st landing on a weekend; after
   // that the month is being worked for nothing on the record. Months billed
   // after they end are MONTH_CARD_NOT_INVOICED's business, above.
-  if (now.getDate() >= 3) {
-    const monthNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if (dayOfMonth >= 3) {
+    const monthNow = currentMonthKey;
     const cards = await prisma.monthCard.findMany({
       where: {
         month: monthNow,

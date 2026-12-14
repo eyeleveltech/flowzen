@@ -52,6 +52,27 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The body of an answer. Something in front of the API (a proxy, a load
+ * balancer) answers a failure with an HTML page, and parsing that put
+ * "Unexpected token <" in front of a person. A plain sentence now.
+ */
+type Payload = { error?: string; fieldErrors?: FieldError[]; data?: unknown; code?: string; detail?: string };
+
+function parsePayload(response: Response, text: string): Payload {
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError(
+      response.ok
+        ? 'The server sent an answer that could not be read. Try again.'
+        : `The server is not answering properly (${response.status}). Try again in a minute.`,
+      response.status,
+    );
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: { method?: string; body?: unknown } = {},
@@ -98,7 +119,7 @@ async function request<T>(
   }
 
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
+  const payload = parsePayload(response, text);
 
   if (!response.ok) {
     throw new ApiError(
@@ -139,7 +160,7 @@ const get = <T>(e: string) => request<T>(e);
 const post = <T>(e: string, body?: unknown) => request<T>(e, { method: 'POST', body });
 const patch = <T>(e: string, body?: unknown) => request<T>(e, { method: 'PATCH', body });
 const put = <T>(e: string, body?: unknown) => request<T>(e, { method: 'PUT', body });
-const del = <T>(e: string) => request<T>(e, { method: 'DELETE' });
+const del = <T>(e: string, body?: unknown) => request<T>(e, { method: 'DELETE', body });
 
 /**
  * Raw HTTP helpers — exported for pages calling endpoints not yet in the
@@ -164,7 +185,7 @@ const full = async <T>(method: string, e: string, body?: unknown): Promise<T> =>
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
+  const payload = parsePayload(response, text);
   if (!response.ok) {
     throw new ApiError(
       payload.error ?? 'Something went wrong',
@@ -185,7 +206,7 @@ const full = async <T>(method: string, e: string, body?: unknown): Promise<T> =>
 async function uploadForm<T>(endpoint: string, form: FormData): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, { method: 'POST', credentials: 'include', cache: 'no-store', body: form });
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : {};
+  const payload = parsePayload(response, text);
   if (!response.ok) throw new ApiError(payload.error ?? 'Something went wrong', response.status, payload.fieldErrors ?? [], payload.data, payload.code, payload.detail);
   return payload as T;
 }
@@ -1487,7 +1508,14 @@ export const api = {
           const dataLine = block.split('\n').find((l) => l.startsWith('data:'));
           if (!dataLine) continue;
           const name = nameLine?.slice(6).trim();
-          const data = JSON.parse(dataLine.slice(5).trim()) as {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(dataLine.slice(5).trim());
+          } catch {
+            // A broken event is skipped, not the whole answer.
+            continue;
+          }
+          const data = parsed as {
             text?: string;
             error?: string;
             name?: string;
@@ -2332,7 +2360,7 @@ export const api = {
       post<{ inviteLink: string; expiresInDays: number } & Delivery>(`/users/${id}/resend-invite`),
     /** An hour, not seven days — this is a way into a live account. */
     resetLink: (id: string) =>
-      post<{ resetToken: string; link: string; expiresInMinutes: number } & Delivery>(
+      post<{ link: string; expiresInMinutes: number } & Delivery>(
         `/users/${id}/reset-link`,
       ),
     /** Edits access (preset + extra permission switches) and monthly cost — setup.admin only. */
@@ -2465,9 +2493,15 @@ export const api = {
     /** Correct a payment. The invoice follows: settled, or owed again. */
     updatePayment: (id: string, paymentId: string, body: Record<string, unknown>) =>
       patch<{ success: boolean; payment: any; invoice: { id: string; status: string } }>(`/invoices/${id}/payments/${paymentId}`, body),
-    /** A payment recorded by mistake. If it settled the invoice, the invoice is owed again. */
-    removePayment: (id: string, paymentId: string) =>
-      del<{ success: boolean; invoice: { id: string; status: string } }>(`/invoices/${id}/payments/${paymentId}`),
+    /**
+     * A payment recorded by mistake. If it settled the invoice, the invoice is owed again.
+     * On a paid invoice only an admin may, with a reason (kept on the record).
+     */
+    removePayment: (id: string, paymentId: string, reason?: string) =>
+      del<{ success: boolean; invoice: { id: string; status: string } }>(
+        `/invoices/${id}/payments/${paymentId}`,
+        reason ? { reason } : undefined,
+      ),
     /**
      * The invoice should not be here at all. Kept as Cancelled; the month,
      * proforma or milestone it was entered against goes back a step. Refused

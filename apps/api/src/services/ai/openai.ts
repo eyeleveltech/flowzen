@@ -1,5 +1,5 @@
 import { refusedTemperature, sendsTemperature } from './temperature.js';
-import { httpFailure, sseLines, unreachable } from './errors.js';
+import { ANSWER_MS, LIST_MS, STREAM_MS, fetchFailure, httpFailure, sseLines, unreachable } from './errors.js';
 import type {
   AiProvider,
   AiProviderId,
@@ -171,9 +171,10 @@ function make(opts: {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${req.apiKey}` },
           body: JSON.stringify(bodyFor(req, stream)),
+          signal: AbortSignal.timeout(stream ? STREAM_MS : ANSWER_MS),
         });
-      } catch {
-        throw unreachable(label);
+      } catch (e) {
+        throw fetchFailure(label, e);
       }
     };
     let res = await send();
@@ -208,9 +209,10 @@ function make(opts: {
       try {
         res = await fetch(`${baseUrl || defaultBaseUrl}/models`, {
           headers: { Authorization: `Bearer ${apiKey}` },
+          signal: AbortSignal.timeout(LIST_MS),
         });
-      } catch {
-        throw unreachable(label);
+      } catch (e) {
+        throw fetchFailure(label, e);
       }
       if (!res.ok) {
         throw httpFailure({

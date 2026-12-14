@@ -4,6 +4,13 @@ import type { ApiContext } from './core.js';
 import * as read from './records.js';
 import * as write from './writes.js';
 import * as kit from './assets.js';
+import * as mgmt from './management.js';
+import { createInvoiceSchema, editInvoiceSchema, paymentEditSchema, paymentSchema as paymentCreateSchema } from '../../routes/invoices.js';
+import { proformaEditSchema, retainerBatchSchema } from '../../routes/proformas.js';
+import { editSchema as subscriptionEditSchema, platformEditSchema } from '../../routes/subscriptions.js';
+import { patchSchema as assetPatchSchema } from '../../routes/assets.js';
+import { assetCreateSchema } from '../assetActions.js';
+import { proformaCreateSchema } from '../proformaIssue.js';
 import {
   assetAssignSchema,
   assetCheckinSchema,
@@ -89,7 +96,7 @@ import {
  */
 
 export type Endpoint = {
-  method: 'get' | 'post' | 'patch';
+  method: 'get' | 'post' | 'patch' | 'delete';
   /** Express style: "/tasks/:id". */
   path: string;
   /** Any one of these. Empty: any working key. */
@@ -120,6 +127,12 @@ const promotedSchema = oneOf(companySchema).extend({
   lead: leadSchema.describe('The lead, now carrying promotedCompany.'),
   followUpTaskId: z.string().nullable().describe('The lead’s next step, made a follow-up task for its owner.'),
 });
+
+/** What a delete answers: it went to Trash. */
+const deletedSchema = z.object({
+  data: z.object({ id: z.string(), deleted: z.literal(true), inTrash: z.literal(true).describe('It can be put back from Trash in the app.') }),
+});
+const usageQuery = z.object({ days: z.enum(['7', '30']).default('7').describe('The last 7 or 30 days.') });
 
 /** Never delete: said on every write that could be mistaken for a way to. */
 const NO_DELETE = 'Nothing can be deleted through the API.';
@@ -935,6 +948,219 @@ export const ENDPOINTS: Endpoint[] = [
     response: oneOf(smallItemSchema),
     status: 200,
     run: async (ctx, { params, body }) => ok({ data: await kit.recordSmallItem(ctx, params.id, body) }),
+  },
+
+  // ── API Plan 4: Management's further powers ──
+  {
+    method: 'delete',
+    path: '/tasks/:id',
+    scopes: ['tasks:delete'],
+    tag: 'Tasks',
+    summary: 'Delete a task (to Trash)',
+    description: 'As Delete in the app: it goes to Trash and can be put back from there. Only tasks the key’s creator may delete in the app.',
+    response: deletedSchema,
+    status: 200,
+    run: async (ctx, { params }) => ok({ data: await mgmt.deleteTask(ctx, params.id) }),
+  },
+  {
+    method: 'delete',
+    path: '/leads/:id',
+    scopes: ['leads:delete'],
+    tag: 'Leads',
+    summary: 'Delete an outreach lead (to Trash)',
+    description: 'As Delete on the Outreach screen: it goes to Trash and can be put back from there.',
+    response: deletedSchema,
+    status: 200,
+    run: async (ctx, { params }) => ok({ data: await mgmt.deleteLead(ctx, params.id) }),
+  },
+  {
+    method: 'post',
+    path: '/proformas',
+    scopes: ['proformas:write'],
+    tag: 'Money',
+    summary: 'Raise a proforma',
+    description: 'Checked, numbered and filled exactly as the Raise proforma form. Send an Idempotency-Key so a retry never raises it twice.',
+    body: proformaCreateSchema,
+    response: oneOf(proformaSchema),
+    status: 201,
+    run: async (ctx, { body }) => created({ data: await mgmt.createProforma(ctx, body) }),
+  },
+  {
+    method: 'post',
+    path: '/proformas/retainer-months',
+    scopes: ['proformas:write'],
+    tag: 'Money',
+    summary: 'Raise retainer months’ proformas at once',
+    description: 'Each month is raised as the single form would raise it. A month that cannot be (already invoiced, already asked for) is skipped and said so.',
+    body: retainerBatchSchema,
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 201,
+    run: async (ctx, { body }) => created({ data: await mgmt.raiseRetainerProformas(ctx, body) }),
+  },
+  {
+    method: 'patch',
+    path: '/proformas/:id',
+    scopes: ['proformas:write'],
+    tag: 'Money',
+    summary: 'Edit a proforma',
+    description: 'Amount, dates, billing details, GST, PO and terms, as the Edit proforma form. It cannot be cancelled through the API.',
+    body: proformaEditSchema,
+    response: oneOf(proformaSchema),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updateProforma(ctx, params.id, body) }),
+  },
+  {
+    method: 'post',
+    path: '/invoices',
+    scopes: ['invoices:write'],
+    tag: 'Money',
+    summary: 'Record a Tally invoice',
+    description: 'As New invoice on Money: the amount is the payable total, GST included. Send an Idempotency-Key so a retry never records it twice.',
+    body: createInvoiceSchema,
+    response: oneOf(invoiceSchema),
+    status: 201,
+    run: async (ctx, { body }) => created({ data: await mgmt.createInvoice(ctx, body) }),
+  },
+  {
+    method: 'patch',
+    path: '/invoices/:id',
+    scopes: ['invoices:write'],
+    tag: 'Money',
+    summary: 'Correct an invoice',
+    description: 'Its number, amount and GST, and dates. A paid invoice needs a reason, as in the app. It cannot be cancelled through the API.',
+    body: editInvoiceSchema,
+    response: oneOf(invoiceSchema),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updateInvoice(ctx, params.id, body) }),
+  },
+  {
+    method: 'post',
+    path: '/invoices/:id/payments',
+    scopes: ['invoices:write'],
+    tag: 'Money',
+    summary: 'Record a payment received',
+    description: 'Against the invoice, GST included. The invoice is settled once payments reach its total. Send an Idempotency-Key so a retry never records it twice.',
+    body: paymentCreateSchema,
+    response: oneOf(invoiceSchema),
+    status: 201,
+    run: async (ctx, { params, body }) => created({ data: await mgmt.recordPayment(ctx, params.id, body) }),
+  },
+  {
+    method: 'patch',
+    path: '/invoices/:id/payments/:paymentId',
+    scopes: ['invoices:write'],
+    tag: 'Money',
+    summary: 'Correct a payment',
+    description: 'Amount, GST, date, mode and reference. On a paid invoice it needs a reason, as in the app. A payment cannot be deleted through the API.',
+    body: paymentEditSchema,
+    response: oneOf(invoiceSchema),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updatePayment(ctx, params.id, params.paymentId, body) }),
+  },
+  {
+    method: 'get',
+    path: '/usage',
+    scopes: ['usage:read'],
+    tag: 'Management',
+    summary: 'Who has used Flowzen',
+    description: 'The Usage screen’s People view, over the last 7 or 30 days.',
+    query: usageQuery,
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx, { query }) => ok({ data: await mgmt.usageSummary(ctx, query.days === '30' ? 30 : 7) }),
+  },
+  {
+    method: 'get',
+    path: '/founder',
+    scopes: ['founder:read'],
+    tag: 'Management',
+    summary: 'The Founder page’s figures',
+    description: 'Business trends with income and profit across all clients. Needs the person’s own Founder page switch, as in the app.',
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx) => ok({ data: await mgmt.founderFigures(ctx) }),
+  },
+  {
+    method: 'get',
+    path: '/subscriptions',
+    scopes: ['subscriptions:read'],
+    tag: 'Management',
+    summary: 'List subscriptions: the platforms the studio pays for',
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx) => ok({ data: await mgmt.listSubscriptions(ctx) }),
+  },
+  {
+    method: 'post',
+    path: '/subscriptions/invoices',
+    scopes: ['subscriptions:write'],
+    tag: 'Management',
+    summary: 'Add a subscription invoice, with its file',
+    description: 'The file as base64 (PDF, PNG or JPG, up to about 700 KB). A new platform name creates the platform, as in the app. Send an Idempotency-Key so a retry never adds it twice.',
+    body: mgmt.subscriptionInvoiceAddSchema,
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 201,
+    run: async (ctx, { body }) => created({ data: await mgmt.addSubscriptionInvoice(ctx, body) }),
+  },
+  {
+    method: 'patch',
+    path: '/subscriptions/invoices/:id',
+    scopes: ['subscriptions:write'],
+    tag: 'Management',
+    summary: 'Edit a subscription invoice',
+    description: 'It cannot be deleted through the API.',
+    body: subscriptionEditSchema,
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updateSubscriptionInvoice(ctx, params.id, body) }),
+  },
+  {
+    method: 'get',
+    path: '/subscriptions/:platformId',
+    scopes: ['subscriptions:read'],
+    tag: 'Management',
+    summary: 'Get a platform, with its invoices',
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx, { params }) => ok({ data: await mgmt.getSubscription(ctx, params.platformId) }),
+  },
+  {
+    method: 'patch',
+    path: '/subscriptions/:platformId',
+    scopes: ['subscriptions:write'],
+    tag: 'Management',
+    summary: 'Rename, cancel or reactivate a platform, or change its notes',
+    body: platformEditSchema,
+    response: z.object({ data: z.record(z.unknown()) }),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updatePlatform(ctx, params.platformId, body) }),
+  },
+  {
+    method: 'post',
+    path: '/assets',
+    scopes: ['assets:manage'],
+    tag: 'Assets',
+    summary: 'Put new kit on the register',
+    description: 'As Enter kit: it gets its tag; cost and date are optional; heldById hands it to somebody. A duplicate serial is a warning, never a refusal.',
+    body: assetCreateSchema.extend({ heldById: z.string().optional().nullable() }),
+    response: oneOf(assetSchema).extend({ warnings: z.array(z.string()) }),
+    status: 201,
+    run: async (ctx, { body }) => {
+      const out = await mgmt.createAsset(ctx, body);
+      return created({ data: out.asset, warnings: out.warnings });
+    },
+  },
+  {
+    method: 'patch',
+    path: '/assets/:id',
+    scopes: ['assets:manage'],
+    tag: 'Assets',
+    summary: 'Edit an item on the register',
+    description: 'Its details, category, dates and value. It cannot be retired, sold or deleted through the API.',
+    body: assetPatchSchema,
+    response: oneOf(assetSchema),
+    status: 200,
+    run: async (ctx, { params, body }) => ok({ data: await mgmt.updateAsset(ctx, params.id, body) }),
   },
 ];
 

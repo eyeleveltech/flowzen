@@ -112,3 +112,12 @@ describe('cost risk — the warning that arrives in time to matter', () => {
     expect(r.reason).toMatch(/margin under 10%/);
   });
 });
+
+describe('costRisk with no quote to measure against', () => {
+  it('says so, instead of "Infinity% of the quote already spent"', () => {
+    const r = costRisk({ profit: jobProfit({ quotedValue: 0, directCost: 5000, peopleCost: 0 }), percentComplete: 50 });
+    expect(r.level).toBe('LOSS');
+    expect(r.reason).toBe('50% done, with costs on it and no quoted value to set them against.');
+    expect(r.reason).not.toMatch(/Infinity|NaN/);
+  });
+});

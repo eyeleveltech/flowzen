@@ -47,7 +47,7 @@ const PERMS: { key: PermissionKey; label: string; hint: string; managementOnly?:
   // because nobody with the key was around, the fix is this switch on one
   // person, not a wider preset.
   { key: 'asset.manage', label: 'Issue equipment', hint: 'Enter kit, hand it over, check it back in, retire it' },
-  { key: 'api.connect', label: 'Connect AI apps', hint: 'Let Claude or ChatGPT sign in as them and work in Flowzen with what they allow' },
+  { key: 'api.connect', label: 'Connect AI apps', hint: 'Let Claude or ChatGPT sign in as them and work in Flowzen with what they allow. Management only.', managementOnly: true },
   // In no preset, and Management only (founder page plan): the Management
   // bypass does not open the page — somebody ticks it, person by person.
   { key: 'founder.view', label: 'Founder page', hint: 'Business trends with income and profit across all clients', managementOnly: true },

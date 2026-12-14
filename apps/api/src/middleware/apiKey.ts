@@ -210,6 +210,11 @@ async function keyAuth(token: string, req: ApiRequest, _res: Response, next: Nex
     refuse(401, 'creator_inactive', 'The person who made this API key no longer has access to Flowzen, so the key has stopped working.');
     return;
   }
+  // API Plan 4: the API is Management's. A key works only while its maker is.
+  if (key.createdBy.preset !== 'MANAGEMENT') {
+    refuse(403, 'management_only', 'The Flowzen API is for Management only. The person who made this key is not Management, so it does not work.');
+    return;
+  }
 
   req.user = sessionOf(key.createdBy);
   req.apiKey = { kind: 'key', id: key.id, name: key.name, prefix: key.prefix, scopes: effectiveScopes(key.scopes, req.user) };

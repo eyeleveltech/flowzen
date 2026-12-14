@@ -25,7 +25,7 @@ import { useConfirmStore } from '@/stores/confirm';
 import { moneyDate, paymentModeLabel } from '@/lib/money';
 import { EditInvoiceModal } from '@/components/work/EditInvoiceModal';
 import { RecordPaymentModal } from '@/components/work/RecordPaymentModal';
-import { useMayEditInvoice } from '@/components/work/PaidInvoiceLock';
+import { PaidInvoiceLock, reasonGiven, useIsAdmin, useMayEditInvoice } from '@/components/work/PaidInvoiceLock';
 
 export function InvoiceActions({
   invoice,
@@ -117,6 +117,11 @@ function InvoicePaymentsModal({
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<PaymentRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // A paid invoice is locked, its payments too: only an admin, with a reason.
+  const admin = useIsAdmin();
+  const [reason, setReason] = useState('');
+  const paid = data?.status === 'PAID';
+  const mayChange = !paid || (admin && reasonGiven(reason));
 
   const load = useCallback(async () => {
     try {
@@ -157,7 +162,7 @@ function InvoicePaymentsModal({
     if (!ok) return;
     setBusy(p.id);
     try {
-      await api.invoices.removePayment(invoiceId, p.id);
+      await api.invoices.removePayment(invoiceId, p.id, paid ? reason.trim() : undefined);
       toast.success('Payment removed');
       await load();
       onChanged();
@@ -174,6 +179,7 @@ function InvoicePaymentsModal({
         invoiceId={invoiceId}
         defaultAmount={editing.amount}
         payment={editing}
+        reason={paid ? reason.trim() : undefined}
         onClose={() => setEditing(null)}
         onRecorded={() => {
           setEditing(null);
@@ -206,6 +212,9 @@ function InvoicePaymentsModal({
                 {balance > 0 && <span className="font-semibold tabular-nums text-primary">{formatMoney(balance)}</span>}
               </span>
             </div>
+            {paid && data.payments.length > 0 && (
+              <PaidInvoiceLock admin={admin} reason={reason} onReason={setReason} disabled={busy !== null} />
+            )}
             {data.payments.length === 0 ? (
               <EmptyState size="sm" title="Nothing has been received against this invoice." />
             ) : (
@@ -225,10 +234,16 @@ function InvoicePaymentsModal({
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1.5">
-                      <Button size="sm" onClick={() => setEditing(p)} disabled={busy !== null}>
+                      <Button size="sm" onClick={() => setEditing(p)} disabled={busy !== null || !mayChange}>
                         Edit
                       </Button>
-                      <Button size="sm" variant="danger" onClick={() => void remove(p)} loading={busy === p.id}>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void remove(p)}
+                        loading={busy === p.id}
+                        disabled={!mayChange}
+                      >
                         Remove
                       </Button>
                     </div>

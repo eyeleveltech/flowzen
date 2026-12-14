@@ -253,12 +253,14 @@ export default function LiveWorkPage() {
   // as /companies and /my-work's own handling. It opens the internal form now,
   // because that is the only kind of project this screen starts.
   // The tab itself is the tab hook's business; this is only the create flag.
+  // Internal projects are made by those the server lets make them: work.all.
+  // This read company.write, so the button showed for people refused on save.
+  const canCreateProject = config?.me.permissions?.includes('work.all') ?? false;
   useCreateFlag(() => setCreatingProject(true), '/live-work?tab=internal');
 
   const currency = config?.organization.currency ?? 'INR';
   const locale = config?.organization.locale ?? 'en-IN';
   const canSeeFigures = config?.me.permissions?.includes('money.figures') ?? false;
-  const canCreateProject = config?.me.permissions?.includes('company.write') ?? false;
   const money = (n: number | string | null | undefined) => formatMoney(n, currency, locale);
   const monthLabel = new Date().toLocaleString('en-IN', { month: 'long' });
 

@@ -25,7 +25,7 @@ export type Dispatched = { status: number; body: any };
 export function dispatch(
   router: Router,
   req: AuthRequest,
-  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown; query?: Record<string, string> },
+  call: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; url: string; body?: unknown; query?: Record<string, string> },
 ): Promise<Dispatched> {
   return new Promise((resolve, reject) => {
     const inner = Object.create(req) as AuthRequest & { [API_DISPATCH]?: boolean };
@@ -171,7 +171,7 @@ export function refusalFrom(out: Dispatched): ApiError {
 export async function dispatchOk(
   router: Router,
   req: AuthRequest,
-  call: { method: 'GET' | 'POST' | 'PATCH'; url: string; body?: unknown; query?: Record<string, string> },
+  call: { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; url: string; body?: unknown; query?: Record<string, string> },
 ): Promise<any> {
   const out = await dispatch(router, req, call);
   if (out.status >= 400) throw refusalFrom(out);

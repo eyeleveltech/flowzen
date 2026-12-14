@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { DEFAULT_TZ, orgMonth } from '../utils/moneyDates.js';
 import { deliverablesForCards } from './deliverables.js';
 import type { AiTool } from './ai/types.js';
 import { ZEN_LOOKUPS, isZenLookup, runZenLookup } from './zenLookups.js';
@@ -10,6 +11,9 @@ import { ACTIVE_DEAL_WHERE } from './activeDeal.js';
 import { BOARD_PERSON_SELECT, composeTeamBoard } from './teamBoard.js';
 import { allDepartmentPeople, composeDepartmentOverview, composeDepartmentWork } from './departmentPage.js';
 import { subscriptionsView } from './subscriptions.js';
+import { departmentForPage, departmentPeople } from './departmentPage.js';
+import { peopleInScope, taskInScope, teamScope } from './teamScope.js';
+import type { ZenAsker } from './zenAccess.js';
 
 /**
  * What Zen may look up, and how.
@@ -199,10 +203,8 @@ export const ZEN_TOOLS = [
 
 export type ZenToolName = (typeof ZEN_TOOLS)[number]['name'];
 
-const thisMonth = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
+// The studio's month, not the server's (a UTC server is a month behind for the first 5½ hours of the 1st, IST).
+const thisMonth = () => orgMonth(DEFAULT_TZ);
 
 /** Resolve a name the model typed to a real company, or null. */
 async function findCompany(orgId: string, nameOrId: string) {
@@ -228,7 +230,15 @@ export async function runZenTool(
   name: string,
   args: Record<string, unknown>,
   organizationId: string,
+  /**
+   * Who is asking. Their tasks, people and departments are narrowed the way
+   * the screens narrow them (zenAccess.ts); left out, the whole studio, which
+   * is what Management sees anyway.
+   */
+  asker?: ZenAsker,
 ): Promise<unknown> {
+  // A Head's All Work list: their departments' work, and what they set going.
+  const scopedTasks = (where: Record<string, unknown>) => (asker ? taskInScope(asker, where as never) : Promise.resolve(where as never));
   const today = new Date().toISOString().slice(0, 10);
 
   switch (name) {
@@ -397,7 +407,7 @@ export async function runZenTool(
     case 'getTasks': {
       const status = args.status ? String(args.status) : null;
       const rows = await prisma.task.findMany({
-        where: {
+        where: await scopedTasks({
           organizationId,
           deletedAt: null,
           ...(args.month ? { monthCard: { month: String(args.month) } } : {}),
@@ -424,7 +434,7 @@ export async function runZenTool(
           ...(status === 'LATE'
             ? { status: { in: ['TODO', 'IN_PROGRESS'] as never }, dueDate: { lt: new Date(today) } }
             : {}),
-        },
+        }),
         select: {
           id: true,
           title: true,
@@ -600,9 +610,12 @@ export async function runZenTool(
 
     case 'getTeamLoad': {
       const month = String(args.month ?? thisMonth());
+      // The Team board a Head sees: the departments they lead.
+      const scope = asker ? await teamScope(asker) : ({ all: true } as const);
+      const mine = scope.all ? null : scope.departmentIds;
       const [rows, departments] = await Promise.all([
         prisma.task.findMany({
-          where: { organizationId, deletedAt: null, monthCard: { month } },
+          where: { organizationId, deletedAt: null, monthCard: { month }, ...(mine ? { departmentId: { in: mine } } : {}) },
           select: {
             status: true,
             dueDate: true,
@@ -611,7 +624,7 @@ export async function runZenTool(
           },
         }),
         prisma.department.findMany({
-          where: { organizationId },
+          where: { organizationId, ...(mine ? { id: { in: mine } } : {}) },
           orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true },
         }),
@@ -634,7 +647,7 @@ export async function runZenTool(
       // list — the Team screen's Board, for everybody. Now is what they said,
       // so it carries no time.
       const people = await prisma.user.findMany({
-        where: { organizationId, active: true },
+        where: asker ? await peopleInScope(asker, { organizationId, active: true }) : { organizationId, active: true },
         orderBy: [{ department: { sortOrder: 'asc' } }, { name: 'asc' }],
         select: BOARD_PERSON_SELECT,
       });
@@ -670,8 +683,13 @@ export async function runZenTool(
           })
         : null;
       if (!found) return { error: `No department matching "${asked}".` };
+      // Its page is its head's and Management's; so is this.
+      if (asker) {
+        const allowed = await departmentForPage(asker, found.id);
+        if ('error' in allowed) return { error: `${found.name}'s page is for its head and Management, so Zen cannot read it for you.` };
+      }
       const department = { id: found.id, name: found.name, headId: found.headId, headName: found.head?.name ?? null };
-      const people = await allDepartmentPeople(organizationId, found.id);
+      const people = asker ? await departmentPeople(asker, found.id) : await allDepartmentPeople(organizationId, found.id);
       const [overview, work] = await Promise.all([
         composeDepartmentOverview(organizationId, department, people),
         composeDepartmentWork(organizationId, department, people),
@@ -783,7 +801,7 @@ export async function runZenTool(
     }
 
     default:
-      if (isZenLookup(name)) return runZenLookup(name, args, organizationId);
+      if (isZenLookup(name)) return runZenLookup(name, args, organizationId, asker);
       return { error: `There is no tool called "${name}".` };
   }
 }

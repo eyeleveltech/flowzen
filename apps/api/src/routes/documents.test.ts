@@ -100,6 +100,8 @@ beforeEach(() => {
     people: [],
   });
   (prisma.proforma.findMany as any).mockResolvedValue([]);
+  // The project the proformas below are raised against: this client's, charged for.
+  (prisma.project.findFirst as any).mockResolvedValue({ id: 'proj-1', name: 'Website', isSample: false });
   (prisma.invoice.findMany as any).mockResolvedValue([]);
   (prisma.activity.create as any).mockResolvedValue({});
   (prisma.documentLineItem.deleteMany as any).mockResolvedValue({ count: 0 });

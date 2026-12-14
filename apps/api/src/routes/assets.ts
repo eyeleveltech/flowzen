@@ -1085,7 +1085,7 @@ assetsRouter.get('/:id', async (req: AuthRequest, res: Response, next: NextFunct
   }
 });
 
-const patchSchema = assetCreateSchema
+export const patchSchema = assetCreateSchema
   .partial()
   .omit({ createCost: true })
   .extend({ category: z.nativeEnum(AssetCategory).optional() });
@@ -1536,10 +1536,16 @@ assetsRouter.patch(
 
       const record = await prisma.assetMaintenance.findFirst({
         where: { id: mid, assetId: id, asset: { organizationId: orgId, deletedAt: null } },
-        include: { asset: { select: { tag: true } } },
+        include: { asset: { select: { tag: true, status: true } } },
       });
       if (!record) {
         res.status(404).json({ success: false, error: 'Maintenance record not found' });
+        return;
+      }
+      // Closed once. A second close moved the asset to In stock again from
+      // wherever it had got to since — out with somebody, or retired.
+      if (record.returnedAt) {
+        res.status(409).json({ success: false, error: 'This repair is already closed.' });
         return;
       }
 
@@ -1552,9 +1558,15 @@ assetsRouter.patch(
             notes: parsed.data.notes?.trim() ?? record.notes,
           },
         });
+        // Back in stock only from In repair, and only when no other repair on
+        // it is still open. A retired or sold item stays off the floor.
+        const stillOpen = await tx.assetMaintenance.count({ where: { assetId: id, returnedAt: null } });
         await tx.asset.update({
           where: { id },
-          data: { status: AssetStatus.IN_STOCK, condition: parsed.data.condition },
+          data: {
+            condition: parsed.data.condition,
+            ...(record.asset.status === AssetStatus.IN_REPAIR && stillOpen === 0 ? { status: AssetStatus.IN_STOCK } : {}),
+          },
         });
         return m;
       });

@@ -104,6 +104,22 @@ function providerMessage(body: string): string | null {
 export const unreachable = (label: string) =>
   new AssistantFailed(`Could not reach ${label}. Check the server can make outbound requests.`);
 
+/*
+ * How long a provider gets. A provider that never answers used to hold the
+ * request open for good: Zen spun, and an invoice upload never came back.
+ * Anthropic's SDK has its own limit, the same two minutes.
+ */
+export const ANSWER_MS = 120_000;
+/** A streamed answer is read as it comes, so it gets longer to finish. */
+export const STREAM_MS = 300_000;
+export const LIST_MS = 15_000;
+
+/** What a failed fetch means: too slow, or not reachable at all. */
+export const fetchFailure = (label: string, e: unknown) =>
+  (e as { name?: string } | null)?.name === 'TimeoutError'
+    ? new AssistantFailed(`${label} took too long to answer. Try again.`)
+    : unreachable(label);
+
 /**
  * Read an SSE body a line at a time, without losing the ends of chunks.
  *

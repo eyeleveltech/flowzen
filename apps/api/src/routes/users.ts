@@ -40,6 +40,25 @@ const PERMISSION_KEYS = [
 /** The Founder page's own switch. Never a stand-in: Management needs it ticked. */
 export const FOUNDER_PERMISSION = 'founder.view' as const;
 
+/**
+ * A Management account is Management's to look after.
+ *
+ * `setup.admin` can be ticked for somebody who is not Management (an office
+ * manager running people and numbering), and promoting anybody TO Management
+ * was already refused to them. But a password link, an invitation link, a new
+ * login email, switching the account off or changing its access all hand
+ * over — or take away — the account itself: a reset link for the founder is
+ * the founder's Logins, Zen and every figure. So each of those is refused
+ * unless the caller is Management too. Their own account is not affected:
+ * the self rules further down already cover that.
+ */
+function managementAccountRefusal(req: AuthRequest, target: { id: string; preset: RolePreset }): string | null {
+  if (target.preset !== RolePreset.MANAGEMENT) return null;
+  if (target.id === req.user!.userId) return null;
+  if (req.user!.preset === RolePreset.MANAGEMENT) return null;
+  return 'Only Management can change a Management account.';
+}
+
 export const usersRouter = Router();
 
 usersRouter.use(authenticate);
@@ -149,6 +168,11 @@ usersRouter.post('/:id/reset-link', requirePermission('setup.admin'), async (req
       res.status(404).json({ success: false, error: 'Person not found' });
       return;
     }
+    const refused = managementAccountRefusal(req, user);
+    if (refused) {
+      res.status(403).json({ success: false, error: refused });
+      return;
+    }
 
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + RESET_VALID_MINUTES * 60 * 1000);
@@ -195,8 +219,10 @@ usersRouter.post('/:id/reset-link', requirePermission('setup.admin'), async (req
 
     res.json({
       success: true,
+      // The link, which the admin hands over when mail fails. Not the bare
+      // token beside it: it is already inside the link, and a second copy in
+      // the answer is one more place for it to be logged or cached.
       data: {
-        resetToken: token,
         link,
         expiresInMinutes: RESET_VALID_MINUTES,
         emailed,
@@ -361,6 +387,13 @@ usersRouter.post('/:id/resend-invite', requirePermission('setup.admin'), async (
       res.status(404).json({ success: false, error: 'Person not found' });
       return;
     }
+    // An invitation link sets the password of whoever it was made for: for an
+    // invited Management account, it is that account.
+    const refused = managementAccountRefusal(req, user);
+    if (refused) {
+      res.status(403).json({ success: false, error: refused });
+      return;
+    }
     if (user.active) {
       res.status(409).json({ success: false, error: `${user.name} has already joined.` });
       return;
@@ -498,6 +531,11 @@ usersRouter.delete('/:id', requirePermission('setup.admin'), async (req: AuthReq
       res.status(400).json({ success: false, error: 'You cannot remove yourself.' });
       return;
     }
+    const refused = managementAccountRefusal(req, user);
+    if (refused) {
+      res.status(403).json({ success: false, error: refused });
+      return;
+    }
     if (user.active) {
       res.status(409).json({
         success: false,
@@ -577,6 +615,21 @@ usersRouter.patch('/:id', requirePermission('setup.admin'), async (req: AuthRequ
       });
       return;
     }
+    // The login, the access level, the switches and whether the account works
+    // at all are the account itself: for a Management account, Management's
+    // call. Name, department and cost stay with whoever runs Setup.
+    const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((p) => b.includes(p));
+    const touchesAccount =
+      (email !== undefined && email.toLowerCase() !== existing.email.toLowerCase()) ||
+      (preset !== undefined && preset !== existing.preset) ||
+      (permissions !== undefined && !sameSet(permissions, existing.permissions ?? [])) ||
+      (active !== undefined && active !== existing.active);
+    const refusedAccount = touchesAccount ? managementAccountRefusal(req, existing) : null;
+    if (refusedAccount) {
+      res.status(403).json({ success: false, error: refusedAccount });
+      return;
+    }
+
     // Making somebody Management opens Logins, Zen and every figure: only
     // Management may do it, not anyone handed the Setup switch.
     if (preset === RolePreset.MANAGEMENT && existing.preset !== RolePreset.MANAGEMENT && req.user!.preset !== RolePreset.MANAGEMENT) {

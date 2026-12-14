@@ -8,7 +8,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, requirePermission, hasPermission, type AuthRequest } from '../middleware/auth.js';
-import { addDays, dayMinutesOf, formatWorkingMinutes, loadWorkCalendar, workingMinutesOn } from '../utils/workCalendar.js';
+import { addDays, dayMinutesOf, formatWorkingMinutes, heldMinutesOn, loadWorkCalendar, taskWorkingTime } from '../utils/workCalendar.js';
 import { cachedTaskTypeMedians, taskTypeGroupKey } from '../utils/taskTypeMedian.js';
 import { dayStartUtc } from '../utils/zonedTime.js';
 import { ttlCache } from '../utils/ttlCache.js';
@@ -138,7 +138,7 @@ function formatMyTask(t: MyTaskRow, clock: MyWorkClock) {
   const { now, timezone, todayStr, mondayStr, endOfWeek, medianByGroup, calendar } = clock;
   const clientName =
     t.monthCard?.retainer.company.name || t.project?.company.name || t.company?.name || 'Internal';
-  const workingHours = workingMinutesOn(calendar, t.assignedAt, t.completedAt ?? now, t.waitingTotalMinutes);
+  const workingHours = taskWorkingTime(calendar, t, now);
   const typeMedianMinutes = medianByGroup.get(taskTypeGroupKey(t)) ?? null;
 
   const dueStr = new Date(t.dueDate).toISOString().slice(0, 10);
@@ -1078,7 +1078,7 @@ tasksRouter.get('/all', requirePermission('work.all'), async (req: AuthRequest, 
     const formatted = tasks.map((t) => {
       const dueStr = new Date(t.dueDate).toISOString().slice(0, 10);
       const settled = t.status === TaskStatus.DONE || t.status === TaskStatus.CANCELLED;
-      const workingHours = workingMinutesOn(calendar, t.assignedAt, t.completedAt ?? now, t.waitingTotalMinutes);
+      const workingHours = taskWorkingTime(calendar, t, now);
 
       return {
         id: t.id,
@@ -1262,12 +1262,7 @@ tasksRouter.get('/', requirePermission('work.own'), async (req: AuthRequest, res
     const mayChange = await changeableTaskIds(req.user!, tasks.map((t) => t.id));
 
     const formatted = tasks.map((t) => {
-      const workingHours = workingMinutesOn(
-        calendar,
-        t.assignedAt,
-        t.completedAt ?? new Date(),
-        t.waitingTotalMinutes,
-      );
+      const workingHours = taskWorkingTime(calendar, t);
       return {
         ...withPeople(t),
         workingHoursText: workingHours.formatted,
@@ -1610,6 +1605,26 @@ tasksRouter.post('/', requirePermission('work.own'), async (req: AuthRequest, re
           success: false,
           error: 'That project and that month belong to different retainers.',
         });
+        return;
+      }
+    }
+
+    /*
+     * A client project: this organisation's, and not in the bin.
+     *
+     * The month card, the internal project, the company and the retainer
+     * project were each checked above; the client project was written as
+     * given. Any project id would do, another organisation's included — and
+     * the task then sat on that organisation's project page.
+     */
+    const clientProjectId = projectId || (workType === TaskWorkType.PROJECT ? workId : null);
+    if (clientProjectId) {
+      const owned = await prisma.project.findFirst({
+        where: { id: clientProjectId, organizationId: orgId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!owned) {
+        res.status(400).json({ success: false, error: 'That project is not one of yours.' });
         return;
       }
     }
@@ -2318,8 +2333,8 @@ tasksRouter.patch('/:id/status', requirePermission('work.own'), async (req: Auth
      * just marked Done showed as In progress.
      */
     const leavingHold = task.status === TaskStatus.ON_HOLD && status !== 'ON_HOLD';
-    const waitedMinutes =
-      leavingHold && task.waitingSince ? Math.max(0, Math.floor((Date.now() - task.waitingSince.getTime()) / 60_000)) : 0;
+    // Working minutes, not wall-clock: the total is taken off a working-time clock.
+    const waitedMinutes = leavingHold ? heldMinutesOn(await loadWorkCalendar(orgId), task.waitingSince, new Date()) : 0;
 
     const updated = await prisma.task.update({
       where: { id },
@@ -2466,10 +2481,9 @@ tasksRouter.post('/:id/resume', requirePermission('work.own'), async (req: AuthR
       return;
     }
 
-    let additionalMinutes = 0;
-    if (task.waitingSince) {
-      additionalMinutes = Math.max(0, Math.floor((Date.now() - new Date(task.waitingSince).getTime()) / (1000 * 60)));
-    }
+    // Working minutes, not wall-clock: `waitingTotalMinutes` is taken off a
+    // working-time clock, so a weekend on hold must not take 48 hours off it.
+    const additionalMinutes = heldMinutesOn(await loadWorkCalendar(orgId), task.waitingSince, new Date());
 
     const updated = await prisma.task.update({
       where: { id },
@@ -2529,7 +2543,7 @@ tasksRouter.get('/:id', requirePermission('work.own'), async (req: AuthRequest, 
       return;
     }
     const calendar = await loadWorkCalendar(orgId);
-    const workingHours = workingMinutesOn(calendar, t.assignedAt, t.completedAt ?? new Date(), t.waitingTotalMinutes);
+    const workingHours = taskWorkingTime(calendar, t);
     const [task] = await withRepeatNext(orgId, [
       {
         id: t.id,

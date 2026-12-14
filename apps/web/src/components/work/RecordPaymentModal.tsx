@@ -23,10 +23,13 @@ export function RecordPaymentModal({
   invoiceTotal,
   invoiceGst,
   payment,
+  reason,
   onClose,
   onRecorded,
 }: {
   invoiceId: string;
+  /** Changing a payment on a paid invoice: the admin's reason, kept on the record. */
+  reason?: string;
   /** Correct this payment rather than record a new one. */
   payment?: {
     id: string;
@@ -75,6 +78,7 @@ export function RecordPaymentModal({
           mode,
           reference: reference.trim() || null,
           receivedAt,
+          ...(reason ? { reason } : {}),
         });
         toast.success('Payment updated');
       } else {

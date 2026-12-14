@@ -32,7 +32,9 @@ const parseRows = (text: string): string[][] => {
   if (text.charCodeAt(0) === 0xfeff) i = 1;
 
   const endField = () => {
-    row.push(field);
+    // The apostrophe toCsv puts before a formula-like cell, taken off again so
+    // an exported file imports back as it was.
+    row.push(/^'[=+\-@]/.test(field) ? field.slice(1) : field);
     field = '';
   };
   const endRow = () => {
@@ -171,7 +173,14 @@ export interface CsvColumn<T> {
  */
 export const toCsv = <T>(rows: T[], columns: CsvColumn<T>[]): string => {
   const escape = (v: string | number | boolean | null | undefined): string => {
-    const s = v === null || v === undefined ? '' : String(v);
+    let s = v === null || v === undefined ? '' : String(v);
+    /*
+     * A cell a spreadsheet would run as a formula: a company called
+     * `=HYPERLINK(...)` is a link that sends data away the moment someone
+     * clicks it. A leading apostrophe makes it plain text. Numbers are left
+     * alone, so a negative amount stays a number.
+     */
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
     if (/["\n\r,]/.test(s) || /^\s|\s$/.test(s)) {
       return `"${s.replace(/"/g, '""')}"`;
     }

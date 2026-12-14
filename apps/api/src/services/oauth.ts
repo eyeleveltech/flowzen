@@ -5,6 +5,8 @@ import { hasPermission, sessionOf, type UserSession } from '../middleware/auth.j
 import { logger } from '../utils/logger.js';
 import { appUrl } from './publicApi/core.js';
 import { SCOPE_KEYS, base62, hashKey, isScope, sameHash, scopesFor, type ApiScope } from './apiKeys.js';
+import { lookup } from 'node:dns/promises';
+import { BlockList, isIP } from 'node:net';
 
 /**
  * "Sign in with Flowzen" (API Plan 2): Flowzen as an OAuth 2.1 authorization
@@ -250,6 +252,47 @@ const privateHost = (hostname: string): boolean =>
   /^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\.|^169\.254\.|^0\./.test(hostname) ||
   /^\[?(fc|fd|fe80)/i.test(hostname);
 
+/*
+ * The name is not enough: a public name can point at 10.0.0.5, and an address
+ * can be written so the list above misses it (127.0.0.2, [::ffff:127.0.0.1]).
+ * Every address the name resolves to is checked against the private ranges.
+ */
+const V4_PRIVATE = new BlockList();
+for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]] as const) {
+  V4_PRIVATE.addSubnet(net, bits, 'ipv4');
+}
+// Kept apart from the IPv4 list: a BlockList checks IPv4 against mapped IPv6 rules too.
+const V6_PRIVATE = new BlockList();
+for (const [net, bits] of [['::', 127], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]] as const) V6_PRIVATE.addSubnet(net, bits, 'ipv6');
+
+export const isPrivateAddress = (address: string): boolean => {
+  const bare = address.replace(/^\[|\]$/g, '');
+  const family = isIP(bare);
+  if (family === 4) return V4_PRIVATE.check(bare, 'ipv4');
+  if (family !== 6) return false;
+  // An IPv4 address written as IPv6, either way: ::ffff:127.0.0.1 or ::ffff:7f00:1.
+  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(bare);
+  if (dotted) return V4_PRIVATE.check(dotted[1], 'ipv4');
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(bare);
+  if (hex) {
+    const hi = parseInt(hex[1], 16);
+    const lo = parseInt(hex[2], 16);
+    return V4_PRIVATE.check(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`, 'ipv4');
+  }
+  return V6_PRIVATE.check(bare, 'ipv6');
+};
+
+/** True when the host is, or resolves to, a private address — or cannot be resolved. */
+export const resolvesPrivate = async (host: string): Promise<boolean> => {
+  if (isIP(host.replace(/^\[|\]$/g, ''))) return isPrivateAddress(host);
+  try {
+    const found = await lookup(host, { all: true, verbatim: true });
+    return found.length === 0 || found.some((a) => isPrivateAddress(a.address));
+  } catch {
+    return true;
+  }
+};
+
 /** Whether a client_id is the kind that is a document: an HTTPS URL with a path. */
 export const isCimdId = (clientId: string): boolean => {
   try {
@@ -263,7 +306,7 @@ export const isCimdId = (clientId: string): boolean => {
 /** Reads a Client ID Metadata Document. Null when it cannot be read or does not describe `clientId`. */
 async function fetchCimd(clientId: string): Promise<z.infer<typeof clientMetadataSchema> | null> {
   const host = new URL(clientId).hostname;
-  if (process.env.NODE_ENV === 'production' && privateHost(host)) return null;
+  if (process.env.NODE_ENV === 'production' && (privateHost(host) || (await resolvesPrivate(host)))) return null;
   try {
     const res = await fetch(clientId, {
       headers: { Accept: 'application/json' },
@@ -450,9 +493,12 @@ const grantById = (id: string) => prisma.oAuthGrant.findUnique({ where: { id }, 
 /** What stands between a person and connecting an app, in words for the screen. Null when nothing does. */
 export const CONNECT_PERMISSION = 'api.connect' as const;
 export const cannotConnect = (user: UserSession): string | null =>
-  hasPermission(user, CONNECT_PERMISSION)
-    ? null
-    : 'Connecting AI apps is switched on per person by Management (Team → Access & permissions → "Connect AI apps"). Ask them to switch it on for you.';
+  // API Plan 4: the API is Management's. The switch alone is not enough.
+  user.preset !== 'MANAGEMENT'
+    ? 'Connecting AI apps to Flowzen is for Management only.'
+    : hasPermission(user, CONNECT_PERMISSION)
+      ? null
+      : 'Connecting AI apps is switched on per person by Management (Team → Access & permissions → "Connect AI apps"). Turn it on for yourself there.';
 
 /**
  * Whether tokens under this grant may still be used, or why not. The person

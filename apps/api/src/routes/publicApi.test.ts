@@ -213,12 +213,13 @@ describe('a key that does not work gets a 401 with its reason', () => {
 
 describe('scopes, narrowed by what the creator can do', () => {
   it('a creator can only give what they hold', () => {
-    expect(scopesFor(session('employee'))).toEqual(['tasks:read', 'tasks:write', 'calendar:read', 'calendar:write', 'assets:read', 'assets:write']);
+    expect(scopesFor(session('employee'))).toEqual(['tasks:read', 'tasks:write', 'calendar:read', 'calendar:write', 'assets:read', 'assets:write', 'tasks:delete']);
     // Setting client health needs work.all (API Plan 3): never an employee's.
     expect(scopesFor(session('employee'))).not.toContain('health:write');
     expect(scopesFor(session('bd'))).not.toContain('work:read');
     expect(scopesFor(session('bd'))).toContain('leads:write');
-    expect(scopesFor(session('admin'))).toHaveLength(17);
+    // API Plan 4 added nine boxes: Management holds all 26.
+    expect(scopesFor(session('admin'))).toHaveLength(26);
   });
 
   it('a scope whose permission the creator has lost stops working', () => {
@@ -247,29 +248,33 @@ describe('scopes, narrowed by what the creator can do', () => {
     expect((await request(app).get(v1('/invoices')).set(...bearer)).status).toBe(403);
   });
 
-  it('there is no route that deletes', async () => {
+  it('the only deletes are a task and a lead, to Trash, each behind its own box', async () => {
+    expect(ENDPOINTS.filter((e) => e.method === 'delete').map((e) => [e.path, e.scopes])).toEqual([
+      ['/tasks/:id', ['tasks:delete']],
+      ['/leads/:id', ['leads:delete']],
+    ]);
     useKey({ scopes: ['tasks:write', 'calendar:write', 'leads:write'] });
-    for (const path of ['/tasks/abc123', '/events/abc123', '/leads/abc123']) {
-      expect((await request(app).delete(v1(path)).set(...bearer)).status).toBe(404);
+    for (const path of ['/tasks/abc123', '/leads/abc123']) {
+      const res = await request(app).delete(v1(path)).set(...bearer);
+      expect([path, res.status, res.body.error.code]).toEqual([path, 403, 'insufficient_scope']);
     }
-    expect(ENDPOINTS.every((e) => e.method !== ('delete' as string))).toBe(true);
+    expect((await request(app).delete(v1('/events/abc123')).set(...bearer)).status).toBe(404);
   });
 });
 
 // ── The app's rules, through a key ───────────────────────────────────────────
 
 describe('a key reads what its creator reads in the app', () => {
-  it('a Head’s key sees their department’s work, not the studio’s', async () => {
-    useKey({ scopes: ['tasks:read'], creator: 'head' });
-    (prisma.department.findMany as any).mockResolvedValue([{ id: 'dep-design', name: 'Design' }]);
-    (prisma.user.findMany as any).mockResolvedValue([{ id: 'usr-des', departmentId: 'dep-design' }]);
-    await request(app).get(v1('/tasks')).set(...bearer).expect(200);
-    const { where } = (prisma.task.findMany as any).mock.calls.at(-1)[0];
-    expect(JSON.stringify(where)).toContain('"in":["usr-des","usr-head"]');
+  it('a key made by somebody who is not Management does not work at all (API Plan 4)', async () => {
+    for (const creator of ['head', 'bd', 'employee'] as const) {
+      useKey({ scopes: ['tasks:read'], creator });
+      const res = await request(app).get(v1('/tasks')).set(...bearer);
+      expect([creator, res.status, res.body.error.code]).toEqual([creator, 403, 'management_only']);
+    }
+    expect(prisma.task.findMany).not.toHaveBeenCalled();
   });
 
-  it('money:read without money.figures: statuses, never amounts', async () => {
-    useKey({ scopes: ['money:read'], creator: 'bd' });
+  it('money:read gives Management the figures', async () => {
     (prisma.invoice.findMany as any).mockResolvedValue([
       {
         id: 'inv-1',
@@ -286,12 +291,9 @@ describe('a key reads what its creator reads in the app', () => {
         payments: [{ amount: 100000 }],
       },
     ]);
-    const res = await request(app).get(v1('/invoices')).set(...bearer).expect(200);
-    expect(res.body.data[0]).toMatchObject({ state: 'OVERDUE', amount: null, balanceDue: null, figuresVisible: false });
-
     useKey({ scopes: ['money:read'], creator: 'admin' });
     const mgmt = await request(app).get(v1('/invoices')).set(...bearer).expect(200);
-    expect(mgmt.body.data[0]).toMatchObject({ amount: 220000, balanceDue: 120000, figuresVisible: true });
+    expect(mgmt.body.data[0]).toMatchObject({ state: 'OVERDUE', amount: 220000, balanceDue: 120000, figuresVisible: true });
   });
 
   it('no salary or cost rate is in any shape the API can answer with', async () => {
@@ -373,16 +375,6 @@ describe('creating a task through the API', () => {
     expect(underKey).toEqual({ kind: 'key', keyId: 'key-1', keyName: 'n8n' });
   });
 
-  it('keeps the app’s rules: an employee’s key cannot put work on somebody else', async () => {
-    useKey({ scopes: ['tasks:write'], creator: 'employee' });
-    const res = await request(app)
-      .post(v1('/tasks'))
-      .set(...bearer)
-      .send({ title: 'For Sneha’s colleague', dueDate: '2026-11-10', assigneeIds: ['usr-other'] });
-    expect(res.status).toBe(403);
-    expect(res.body.error.message).toMatch(/only assign work to yourself/);
-    expect(prisma.task.create).not.toHaveBeenCalled();
-  });
 
   it('the same Idempotency-Key twice creates once and answers the same', async () => {
     useKey({ scopes: ['tasks:write'] });
@@ -427,7 +419,7 @@ describe('adding a lead through the API', () => {
   const body = { name: 'Radar Clinic', industry: 'Healthcare & Wellness', phone: '+91 90000 11111', externalSource: 'Lead Radar', externalId: 'row-412' };
 
   beforeEach(() => {
-    useKey({ scopes: ['leads:write'], creator: 'bd' });
+    useKey({ scopes: ['leads:write'] });
     let created = false;
     (prisma.outreachEntry.findMany as any).mockImplementation(async () => (created ? [{ id: 'lead-1', name: LEAD.name, email: null, phone: LEAD.phone }] : []));
     (prisma.outreachEntry.create as any).mockImplementation(async ({ data }: any) => {
@@ -443,7 +435,7 @@ describe('adding a lead through the API', () => {
     const first = await request(app).post(v1('/leads')).set(...bearer).send(body);
     expect([first.status, first.body.existing]).toEqual([201, false]);
     const { data } = (prisma.outreachEntry.create as any).mock.calls[0][0];
-    expect(data).toMatchObject({ externalSource: 'Lead Radar', externalId: 'row-412', ownerId: 'usr-bd' });
+    expect(data).toMatchObject({ externalSource: 'Lead Radar', externalId: 'row-412', ownerId: 'usr-admin' });
 
     const again = await request(app).post(v1('/leads')).set(...bearer).send(body);
     expect([again.status, again.body.existing, again.body.data.id]).toEqual([200, true, 'lead-1']);
@@ -562,13 +554,6 @@ describe('running the pipeline through a key', () => {
     expect([none.status, none.body.error.message]).toEqual([404, 'This deal has no v7.']);
   });
 
-  it('keeps the app’s rules: BD can run a deal but not change what it is worth', async () => {
-    useKey({ scopes: ['pipeline:manage'], creator: 'bd' });
-    (prisma.proposal.findFirst as any).mockResolvedValue(DEAL);
-    const res = await request(app).patch(v1('/deals/deal-1')).set(...bearer).send({ value: 1 });
-    expect([res.status, res.body.error.message]).toEqual([403, 'Only Management can change what a deal is worth.']);
-    expect(prisma.proposalVersion.update).not.toHaveBeenCalled();
-  });
 
   it('refuses an owner who is not on the team before anything is written', async () => {
     useKey({ scopes: ['pipeline:manage'] });
@@ -632,10 +617,6 @@ describe('running the pipeline through a key', () => {
     useKey({ scopes: ['work:read', 'money:read'] });
     const withMoney = await request(app).get(v1('/retainers/ret-1')).set(...bearer).expect(200);
     expect(withMoney.body.data.monthlyFee).toBe(50000);
-
-    useKey({ scopes: ['work:read', 'money:read'], creator: 'head' });
-    const head = await request(app).get(v1('/retainers/ret-1')).set(...bearer).expect(200);
-    expect(head.body.data.monthlyFee).toBeNull();
   });
 
   it('files a task on a retainer’s month for its due date', async () => {
@@ -665,8 +646,8 @@ describe('running the pipeline through a key', () => {
     expect([both.status, both.body.error.code]).toEqual([400, 'invalid_request']);
   });
 
-  it('lists the team for assigning: working people only, departments for those who may see the team', async () => {
-    useKey({ scopes: [], creator: 'employee' });
+  it('lists the team for assigning: working people only, with their departments', async () => {
+    useKey({ scopes: [] });
     (prisma.user.findMany as any).mockResolvedValue([
       {
         id: 'usr-emp',
@@ -678,17 +659,12 @@ describe('running the pipeline through a key', () => {
       { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: { id: 'dep-1', name: 'Design' }, extraDepartments: [] },
     ]);
     const res = await request(app).get(v1('/people')).set(...bearer).expect(200);
+    // Departments Plan 5: the other departments they also work in — added, nothing renamed.
     expect(res.body.data).toEqual([
-      { id: 'usr-emp', name: 'Sneha', designation: 'Designer', department: null, alsoIn: [], isKeyOwner: true },
-      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: null, alsoIn: [], isKeyOwner: false },
+      { id: 'usr-emp', name: 'Sneha', designation: 'Designer', department: { id: 'dep-1', name: 'Design' }, alsoIn: [{ id: 'dep-2', name: 'Video' }], isKeyOwner: false },
+      { id: 'usr-head', name: 'Dilshad', designation: 'Head of Design', department: { id: 'dep-1', name: 'Design' }, alsoIn: [], isKeyOwner: false },
     ]);
     expect((prisma.user.findMany as any).mock.calls[0][0].where).toMatchObject({ organizationId: 'org-1', active: true });
-
-    useKey({ scopes: [], creator: 'head' });
-    const head = await request(app).get(v1('/people')).set(...bearer).expect(200);
-    expect(head.body.data[0].department).toEqual({ id: 'dep-1', name: 'Design' });
-    // Departments Plan 5: the other departments they also work in — added, nothing renamed.
-    expect(head.body.data[0].alsoIn).toEqual([{ id: 'dep-2', name: 'Video' }]);
   });
 });
 
@@ -703,12 +679,27 @@ describe('the MCP server', () => {
     expect(toolsFor([]).map((t) => t.name)).toEqual(['search_flowzen', 'list_people', 'list_departments']);
   });
 
-  it('marks reads read-only and writes as non-destructive writes', () => {
+  it('marks reads read-only; deletes and money writes as destructive, so the AI app asks first', () => {
+    // API Plan 4: the person says yes in the AI app before any of these run.
+    const destructive = [
+      'delete_task',
+      'delete_lead',
+      'create_proforma',
+      'raise_retainer_proformas',
+      'update_proforma',
+      'create_invoice',
+      'update_invoice',
+      'record_payment',
+      'update_payment',
+      'add_subscription_invoice',
+      'update_subscription_invoice',
+    ];
     for (const t of TOOLS) {
-      const writes = /^(create|update|log|move|add|promote|set|take|put|report|hand|still|check|assign|transfer|record)_/.test(t.name);
+      const writes = /^(create|update|log|move|add|promote|set|take|put|report|hand|still|check|assign|transfer|record|delete|raise)_/.test(t.name);
       expect([t.name, t.annotations.readOnlyHint]).toEqual([t.name, !writes]);
-      if (writes) expect((t.annotations as any).destructiveHint).toBe(false);
+      if (writes) expect([t.name, (t.annotations as any).destructiveHint]).toEqual([t.name, destructive.includes(t.name)]);
     }
+    expect(destructive.every((n) => TOOLS.some((t) => t.name === n))).toBe(true);
   });
 
   it('answers tools/list over Streamable HTTP with the key’s tools', async () => {

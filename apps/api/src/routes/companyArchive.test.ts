@@ -36,7 +36,7 @@ const auth = () =>
   ] as const;
 
 let archived: Record<string, unknown> | null;
-let deletedProposals: unknown;
+let deletedProposals: any;
 
 const company = (over: Record<string, unknown> = {}) => ({
   id: 'co-1',
@@ -72,7 +72,12 @@ beforeEach(() => {
   holds();
   (prisma.$transaction as any).mockImplementation(async (fn: any) =>
     fn({
-      proposal: { deleteMany: vi.fn(async (args: any) => ((deletedProposals = args.where), { count: 1 })) },
+      proposal: {
+        updateMany: vi.fn(async (args: any) => ((deletedProposals = { where: args.where, data: args.data }), { count: 1 })),
+        deleteMany: vi.fn(async () => {
+          throw new Error('archiving must not destroy a deal');
+        }),
+      },
       company: { update: vi.fn(async ({ data }: any) => ((archived = data), { id: 'co-1', ...data })) },
       activity: { create: vi.fn(async () => ({})) },
     }),
@@ -97,7 +102,9 @@ describe('removing a company', () => {
      * removal, and leaving it behind would strand a card whose company is gone.
      */
     await remove();
-    expect(deletedProposals).toEqual({ companyId: 'co-1', versions: { none: {} } });
+    // To Trash, not destroyed: an unsent deal can still hold proposal documents being written.
+    expect(deletedProposals.where).toEqual({ companyId: 'co-1', versions: { none: {} }, deletedAt: null });
+    expect(deletedProposals.data.deletedAt).toBeInstanceOf(Date);
   });
 
   it('refuses when there is real work, and says what', async () => {
