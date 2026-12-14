@@ -755,3 +755,24 @@ describe('a model that no longer takes temperature', () => {
     expect(bodyOf(2)).not.toHaveProperty('temperature');
   });
 });
+
+/* A provider that never answers no longer holds the request open (review fix R1). */
+describe('a provider that does not answer', () => {
+  it('every OpenAI and Gemini request carries a time limit', async () => {
+    const fetchMock = capture(json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }));
+    await gemini.complete(req());
+    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].signal).toBeInstanceOf(AbortSignal);
+
+    const openaiFetch = capture(json({ choices: [{ message: { content: 'ok' } }] }));
+    await openai.complete(req());
+    expect((openaiFetch.mock.calls[0] as unknown as [string, RequestInit])[1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('says it took too long, not that it could not be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    }));
+    await expect(gemini.complete(req())).rejects.toThrow('Gemini took too long to answer. Try again.');
+    await expect(openai.complete(req())).rejects.toThrow('OpenAI took too long to answer. Try again.');
+  });
+});

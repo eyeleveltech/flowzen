@@ -1,4 +1,6 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { DEFAULT_TZ, orgMonth } from '../utils/moneyDates.js';
 import { deliverablesForCards } from './deliverables.js';
 import type { AiTool } from './ai/types.js';
 import { composeForecast } from './forecast.js';
@@ -6,6 +8,10 @@ import { leadStaleness, nextStepState, studioToday } from './salesFollowUp.js';
 import { ACTIVE_DEAL_WHERE } from './activeDeal.js';
 import { describe, resolveSubjects } from './activityLog.js';
 import { companyLink, rawLinkFor, retainerMonthLink, taskLink } from '../utils/recordLink.js';
+import { hasPermission, type UserSession } from '../middleware/auth.js';
+import { ACTIVITY_READ_PERMISSION, stripMoney } from '../utils/activityAccess.js';
+import { readableTaskIds } from './taskAccess.js';
+import type { ZenAsker } from './zenAccess.js';
 
 /**
  * Zen's further lookups (Zen Plan 3): alerts, outreach, proformas,
@@ -29,10 +35,8 @@ const limited = (n: unknown, fallback = 25) => Math.min(Math.max(1, Number(n) ||
 const money = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100;
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 const daysSince = (d: Date, now = Date.now()) => Math.max(0, Math.floor((now - d.getTime()) / 86_400_000));
-const thisMonth = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
+// The studio's month, not the server's (a UTC server is a month behind for the first 5½ hours of the 1st, IST).
+const thisMonth = () => orgMonth(DEFAULT_TZ);
 const isMonth = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}$/.test(v);
 const monthRange = (month: string) => {
   const [y, m] = month.split('-').map(Number);
@@ -272,7 +276,15 @@ function scrubSalary(value: unknown): unknown {
   return value;
 }
 
-export async function runZenLookup(name: ZenLookupName, args: Record<string, unknown>, organizationId: string): Promise<unknown> {
+export async function runZenLookup(
+  name: ZenLookupName,
+  args: Record<string, unknown>,
+  organizationId: string,
+  /** Who is asking; their bell and the history they may read (zenAccess.ts). Left out: the whole studio. */
+  asker?: ZenAsker,
+): Promise<unknown> {
+  const session = asker as UserSession | undefined;
+  const narrowed = Boolean(session && session.preset !== 'MANAGEMENT');
   const today = new Date().toISOString().slice(0, 10);
 
   switch (name) {
@@ -289,12 +301,22 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
         if (!company) return { error: `No company matching "${args.client}".` };
         scope = await clientScope(organizationId, company.id);
       }
+      // The bell this person would see, and nothing past it. Loaded when asked
+      // for, like the brief below: the route module reaches back into services.
+      let audience: Prisma.AlertWhereInput | null = null;
+      if (narrowed) {
+        const { bellClausesFor } = await import('../routes/notifications.js');
+        const clauses = await bellClausesFor(session!);
+        if (clauses.length === 0) return { alerts: [], note: 'Nothing on your bell.' };
+        audience = { OR: clauses };
+      }
       const rows = await prisma.alert.findMany({
         where: {
           organizationId,
           resolvedAt: null,
           ...(rules ? { rule: { in: rules } } : {}),
           ...(scope ? { OR: scope.map((s) => ({ entityType: s.type, entityId: { in: s.ids } })) } : {}),
+          ...(audience ? { AND: [audience] } : {}),
         },
         orderBy: [{ severity: 'asc' }, { raisedAt: 'desc' }],
         take: limited(args.limit, CAP),
@@ -695,6 +717,9 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
     case 'getHistory': {
       const scopes: { type: string; ids: string[] }[] = [];
       let about: string | null = null;
+      if (args.client && narrowed && !hasPermission(session!, 'company.read')) {
+        return { error: 'Client records are not part of your access, so Zen cannot read their history for you.' };
+      }
       if (args.client) {
         const company = await findCompany(organizationId, String(args.client));
         if (!company) return { error: `No company matching "${args.client}".` };
@@ -734,9 +759,26 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
       const toDay = typeof args.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.to) ? new Date(args.to) : null;
       // A record's whole history by default; the studio's last 7 days.
       const since = fromDay ?? (scopes.length ? null : new Date(Date.now() - 7 * 86_400_000));
+      /*
+       * The history this person may read, by the feed's own rules: each kind
+       * of record behind its screen's switch, and tasks only the ones they may
+       * read (services/taskAccess.ts).
+       */
+      let readable: Prisma.ActivityWhereInput | null = null;
+      if (narrowed) {
+        const types = Object.entries(ACTIVITY_READ_PERMISSION)
+          .filter(([, needed]) => needed === undefined || hasPermission(session!, needed))
+          .map(([type]) => type);
+        const taskIds = await readableTaskIds(session!);
+        readable = {
+          entityType: { in: types },
+          ...(taskIds ? { OR: [{ entityType: { not: 'Task' } }, { entityType: 'Task', entityId: { in: taskIds } }] } : {}),
+        };
+      }
       const rows = await prisma.activity.findMany({
         where: {
           organizationId,
+          ...(readable ? { AND: [readable] } : {}),
           ...(scopes.length ? { OR: scopes.map((s) => ({ entityType: s.type, entityId: { in: s.ids } })) } : {}),
           ...(since || toDay
             ? { at: { ...(since ? { gte: since } : {}), ...(toDay ? { lt: new Date(toDay.getTime() + 86_400_000) } : {}) } }
@@ -751,7 +793,9 @@ export async function runZenLookup(name: ZenLookupName, args: Record<string, unk
       // person and the amount, so the row goes, not just a field of it.
       const clean = rows
         .filter((r) => !(r.entityType === 'Cost' && PAY_WORDS.test(JSON.stringify(r.payload ?? {}))))
-        .map((r) => ({ ...r, payload: scrubSalary(r.payload) }));
+        .map((r) => ({ ...r, payload: scrubSalary(r.payload) }))
+        // Figures out of every entry for somebody who does not see them.
+        .map((r) => (session && !hasPermission(session, 'money.figures') ? { ...r, payload: stripMoney(r.payload) as typeof r.payload } : r));
       const [subjects, team] = await Promise.all([
         resolveSubjects(organizationId, clean),
         prisma.user.findMany({ where: { organizationId }, select: { id: true, name: true } }),

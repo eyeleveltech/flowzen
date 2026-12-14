@@ -243,6 +243,26 @@ describe('saving after review', () => {
     expect(prisma.cost.create).not.toHaveBeenCalled();
   });
 
+  it('a deleted invoice gives its number up, so deleting and uploading again works', async () => {
+    (prisma.subscriptionPlatform.findFirst as any).mockResolvedValue(ADOBE);
+    (prisma.subscriptionInvoice.findFirst as any).mockImplementation(async ({ where }: any) =>
+      where.deletedAt === null ? null : { id: 'inv-deleted-abc123' },
+    );
+    await request(app).post('/api/subscriptions/invoices').set(...as('boss')).send(body).expect(201);
+    expect((prisma.subscriptionInvoice.update as any).mock.calls[0][0]).toEqual({
+      where: { id: 'inv-deleted-abc123' },
+      data: { invoiceNumber: 'INV-2026-0042 (deleted abc123)' },
+    });
+  });
+
+  it('two saves at once: the second is a 409, and its cost goes', async () => {
+    (prisma.subscriptionInvoice.create as any).mockRejectedValue(Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }));
+    (prisma.cost.update as any).mockResolvedValue({ id: 'cost-1' });
+    const res = await request(app).post('/api/subscriptions/invoices').set(...as('boss')).send(body).expect(409);
+    expect(res.body.error).toBe('This invoice was saved a moment ago.');
+    expect((prisma.cost.update as any).mock.calls[0][0].data.deletedAt).toBeInstanceOf(Date);
+  });
+
   it('stops the old recurring cost only when asked, and says so in its history', async () => {
     (prisma.cost.findFirst as any).mockResolvedValue({ id: 'cost-rec', vendor: 'Adobe', recurring: true });
     (prisma.cost.update as any).mockResolvedValue({});

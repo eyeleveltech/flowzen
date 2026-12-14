@@ -227,7 +227,7 @@ describe('4. a proforma raised from a proposal', () => {
     (prisma.proposal.findFirst as any).mockResolvedValue(null);
     const res = await raise();
     expect(res.status).toBe(404);
-    expect((prisma.proposal.findFirst as any).mock.calls[0][0].where).toEqual({ id: 'prop-1', organizationId: 'org-1' });
+    expect((prisma.proposal.findFirst as any).mock.calls[0][0].where).toEqual({ id: 'prop-1', organizationId: 'org-1', companyId: 'co-1' });
     expect(prisma.proforma.create).not.toHaveBeenCalled();
     expect(prisma.proposal.updateMany).not.toHaveBeenCalled();
   });

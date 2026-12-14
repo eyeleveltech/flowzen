@@ -156,12 +156,14 @@ export async function issueProforma(orgId: string, actorId: string, input: Profo
   // A milestone can be billed once — the same guard `MSTATUS_NEXT` already
   // enforces client-side (only a PENDING milestone offers "raise proforma"),
   // repeated here because the client-side rule is a courtesy, not a control.
+  let milestoneProjectId: string | null = null;
   if (milestoneId) {
     const milestone = await prisma.milestone.findFirst({
       where: { id: milestoneId, project: { organizationId: orgId, companyId } },
       include: { project: { select: { isSample: true, name: true } } },
     });
     if (!milestone) throw new ProformaRefusal(404, 'Milestone not found for this company');
+    milestoneProjectId = milestone.projectId;
     // Sample work is given away. A proforma is a request for money, so there
     // is nothing for this one to ask for.
     if (milestone.project.isSample) {
@@ -185,10 +187,18 @@ export async function issueProforma(orgId: string, actorId: string, input: Profo
   let dealStep: { nextStep?: string | null; nextStepDate?: Date | null } | null = null;
   if (sourceType === ProformaSourceType.PROPOSAL) {
     const proposal = await prisma.proposal.findFirst({
-      where: { id: sourceId, organizationId: orgId },
+      // This company's deal: a proforma to one client could be raised against another's.
+      where: { id: sourceId, organizationId: orgId, companyId },
       select: { id: true, outcome: true, nextStep: true, nextStepDate: true },
     });
-    if (!proposal) throw new ProformaRefusal(404, 'Proposal not found');
+    if (!proposal) throw new ProformaRefusal(404, 'Proposal not found for this company');
+    // A lost or lapsed deal is not asking for money. Reopen it first if they are going ahead.
+    if (proposal.outcome === 'LOST' || proposal.outcome === 'EXPIRED') {
+      throw new ProformaRefusal(
+        400,
+        `This deal is marked ${proposal.outcome === 'LOST' ? 'lost' : 'expired'}. Reopen it first if they are going ahead.`,
+      );
+    }
     // Still open afterwards: what happens next, and by when, if they said —
     // optional, but a date given can't be past. A proforma for a won deal is
     // billing, and the deal is closed: it carries neither.
@@ -198,6 +208,29 @@ export async function issueProforma(orgId: string, actorId: string, input: Profo
       if (pastDate) throw new ProformaRefusal(400, pastDate);
       const after = mergeNextStep({ nextStep: proposal.nextStep, date: proposal.nextStepDate }, input);
       dealStep = { nextStep: after.nextStep, nextStepDate: after.date };
+    }
+  }
+
+  /*
+   * A project: this client's, in this organisation, and charged for. Nothing
+   * checked it — a PROJECT proforma could name any id at all, another
+   * organisation's project included, and a milestone from a different project
+   * than the one it named.
+   */
+  if (sourceType === ProformaSourceType.PROJECT) {
+    const project = await prisma.project.findFirst({
+      where: { id: sourceId, organizationId: orgId, companyId },
+      select: { id: true, name: true, isSample: true },
+    });
+    if (!project) throw new ProformaRefusal(404, 'Project not found for this company');
+    if (project.isSample) {
+      throw new ProformaRefusal(
+        400,
+        `${project.name} is sample work, so there is nothing to bill against it. Move it off sample work first if it is being charged for.`,
+      );
+    }
+    if (milestoneProjectId && milestoneProjectId !== project.id) {
+      throw new ProformaRefusal(400, 'That milestone is on a different project.');
     }
   }
 

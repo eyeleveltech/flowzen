@@ -1,6 +1,8 @@
 import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
+import { dayStartUtc } from '../utils/zonedTime.js';
 import { TaskWorkType } from '@prisma/client';
+import { DEFAULT_TZ, orgToday } from '../utils/moneyDates.js';
 
 /**
  * §11.2 step 6 / §13: "On the 25th the allocation job computes each
@@ -13,16 +15,32 @@ import { TaskWorkType } from '@prisma/client';
  * `percent` is seeded to match on first computation so the screen always
  * has something sensible to show; once a head confirms a row, later runs
  * only refresh `proposedPercent` and never touch the confirmed `percent`.
+ *
+ * A split a person has SAVED is theirs too, confirmed or not. Saving writes the
+ * rows again unconfirmed, and this job runs every hour from the 25th: it reset
+ * every edited `percent` back to the proposal within the hour, and brought back
+ * every row a Head had taken out (setting a row to 0% removes it) — and the
+ * split is what each job's people cost, and so its profit, is worked out from.
+ * A saved split leaves a trail (`allocations_updated` for that person and
+ * month), so for those people only `proposedPercent` is refreshed.
  */
-export async function computeProposedAllocations(month?: string): Promise<{ usersProcessed: number; rowsUpserted: number }> {
-  const now = new Date();
-  const targetMonth = month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+export async function computeProposedAllocations(
+  month?: string,
+  organizationId?: string,
+  timezone: string = DEFAULT_TZ,
+): Promise<{ usersProcessed: number; rowsUpserted: number }> {
+  // The month where the studio is, and its edges at the studio's midnight —
+  // not the server's, which on UTC put the first 5½ hours of the 1st in the
+  // month before and moved those tasks into the wrong month's split.
+  const targetMonth = month || orgToday(timezone).slice(0, 7);
   const [year, mon] = targetMonth.split('-').map((n) => parseInt(n, 10));
-  const monthStart = new Date(year, mon - 1, 1);
-  const monthEnd = new Date(year, mon, 1);
+  const nextMonth = mon === 12 ? `${year + 1}-01` : `${year}-${String(mon + 1).padStart(2, '0')}`;
+  const monthStart = dayStartUtc(`${targetMonth}-01`, timezone);
+  const monthEnd = dayStartUtc(`${nextMonth}-01`, timezone);
 
   const completedTasks = await prisma.task.findMany({
     where: {
+      ...(organizationId ? { organizationId } : {}),
       status: 'DONE',
       deletedAt: null,
       completedAt: { gte: monthStart, lt: monthEnd },
@@ -72,7 +90,25 @@ export async function computeProposedAllocations(month?: string): Promise<{ user
 
   let rowsUpserted = 0;
 
+  // Whose split for this month a person has saved by hand (see above).
+  const savedByHand = new Set(
+    byUser.size
+      ? (
+          await prisma.activity.findMany({
+            where: {
+              entityType: 'User',
+              verb: 'allocations_updated',
+              entityId: { in: [...byUser.keys()] },
+              payload: { path: ['month'], equals: targetMonth },
+            },
+            select: { entityId: true },
+          })
+        ).map((a) => a.entityId)
+      : [],
+  );
+
   for (const [userId, perWork] of byUser) {
+    const handSaved = savedByHand.has(userId);
     const total = [...perWork.values()].reduce((s, w) => s + w.count, 0);
     if (total === 0) continue;
 
@@ -100,6 +136,8 @@ export async function computeProposedAllocations(month?: string): Promise<{ user
       });
 
       if (!existing) {
+        // Not put back into a split somebody saved without it.
+        if (handSaved) continue;
         await prisma.peopleAllocation.create({
           data: {
             userId,
@@ -112,7 +150,7 @@ export async function computeProposedAllocations(month?: string): Promise<{ user
             percent: proposedPercent,
           },
         });
-      } else if (!existing.confirmedAt) {
+      } else if (!existing.confirmedAt && !handSaved) {
         await prisma.peopleAllocation.update({
           where: { id: existing.id },
           data: { proposedPercent, percent: proposedPercent },
@@ -137,10 +175,22 @@ export async function computeProposedAllocations(month?: string): Promise<{ user
  * so recomputing every hour from the 25th through month-end just keeps the
  * proposal fresh as more tasks get marked done before a head confirms.
  */
+/** Each organisation on its own calendar: from the 25th where the studio is. */
+export async function proposeForEveryOrganisation(now: Date = new Date()): Promise<void> {
+  const orgs = await prisma.organization.findMany({ select: { id: true, timezone: true } });
+  for (const org of orgs) {
+    const timezone = org.timezone || DEFAULT_TZ;
+    const today = orgToday(timezone, now);
+    if (Number(today.slice(8, 10)) < 25) continue;
+    await computeProposedAllocations(today.slice(0, 7), org.id, timezone).catch((e) =>
+      logger.error(`Allocation proposal compute error for ${org.id}: ${e}`),
+    );
+  }
+}
+
 export function startAllocationScheduler(intervalMs = 3600000) {
   const tick = () => {
-    if (new Date().getDate() < 25) return;
-    computeProposedAllocations().catch((e) => logger.error(`Allocation proposal compute error: ${e}`));
+    proposeForEveryOrganisation().catch((e) => logger.error(`Allocation proposal compute error: ${e}`));
   };
   if (process.env.NODE_ENV !== 'test') {
     tick();

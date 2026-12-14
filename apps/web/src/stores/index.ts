@@ -91,7 +91,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
       // Never in the way of signing out.
     }
     try {
-      await fetch(process.env.NEXT_PUBLIC_API_URL ? `${process.env.NEXT_PUBLIC_API_URL}/auth/logout` : 'http://localhost:4000/api/auth/logout', { method: 'POST', credentials: 'include' });
+      // keepalive: the request that clears the session cookie finishes even if
+      // the page is already on its way out.
+      await fetch(`${api}/auth/logout`, { method: 'POST', credentials: 'include', keepalive: true });
     } catch (e) {
       console.error('Logout failed', e);
     }

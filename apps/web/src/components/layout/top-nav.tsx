@@ -1,5 +1,6 @@
 'use client';
 
+import { mayAskZen } from '@/lib/zenAccess';
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -93,14 +94,11 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
     user?.permissions?.includes(k),
   );
   /*
-   * Management only, and hidden rather than disabled for everybody else.
-   *
-   * The server refuses the route to anyone whose preset is not MANAGEMENT, so
-   * this is presentation, not protection — but a button that always says no is
-   * worse than no button, and this one would be answering questions about
-   * margins and people's workloads.
+   * Management and team leaders, and hidden rather than disabled for everybody
+   * else: a button that always says no is worse than no button. The server
+   * refuses the rest, and answers a team leader from their own view.
    */
-  const mayAskAssistant = user?.preset === 'MANAGEMENT';
+  const mayAskAssistant = mayAskZen(user?.preset);
   // ⌘K on a Mac, Ctrl+K everywhere else — the keys this computer has.
   const searchKey = useShortcut('K');
   const zenKey = useShortcut('J');
@@ -216,7 +214,8 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
       opened the client project form and was the one route round that, so it
       says what it actually makes now.
     */
-    { label: 'New internal project', href: '/live-work?create=true', icon: FolderKanban, needs: 'company.write' as const },
+    // The server's own rule for an internal project (routes/internalProjects).
+    { label: 'New internal project', href: '/live-work?create=true', icon: FolderKanban, needs: 'work.all' as const },
     { label: 'New task', href: '/my-work?create=true', icon: CheckSquare, needs: 'work.own' as const },
     /*
       * A company is not created; it is promoted.
@@ -605,7 +604,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                   </button>
                 )}
                 <button
-                  onClick={() => { logout(); window.location.href = '/login'; }}
+                  onClick={() => void logout()}
                   className="flex w-full items-center gap-3 rounded-button px-4 py-3.5 text-base text-danger hover:bg-danger-tint active:bg-danger-tint transition-colors"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-danger-tint text-danger">
@@ -663,7 +662,7 @@ export function TopNav({ isMobile }: { isMobile?: boolean }) {
                       </button>
                     )}
                     <button
-                      onClick={() => { logout(); window.location.href = '/login'; }}
+                      onClick={() => void logout()}
                       className="flex w-full items-center gap-2.5 rounded-button px-3 py-2.5 text-sm text-danger hover:bg-danger-tint transition-colors"
                     >
                       <LogOut className="h-4 w-4" />

@@ -74,6 +74,12 @@ function refuseIfClosed(asset: Asset): void {
       'ASSET_CLOSED',
     );
   }
+  // Away being fixed: handing it out moved it to Assigned or Booked out while
+  // its repair was still open, and closing the repair then put it "in stock"
+  // while somebody had it.
+  if (asset.status === AssetStatus.IN_REPAIR) {
+    throw new MovementConflict(`${asset.tag} is in for repair. Mark it back from repair first.`, 'ASSET_IN_REPAIR');
+  }
 }
 
 /** The person receiving it has to be real, active, and in this organisation. */

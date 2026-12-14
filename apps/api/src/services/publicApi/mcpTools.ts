@@ -8,6 +8,13 @@ import { ApiError, MCP_LIMIT, type ApiContext } from './core.js';
 import * as read from './records.js';
 import * as write from './writes.js';
 import * as kit from './assets.js';
+import * as mgmt from './management.js';
+import { createInvoiceSchema, editInvoiceSchema, paymentEditSchema, paymentSchema as paymentCreateSchema } from '../../routes/invoices.js';
+import { proformaEditSchema, retainerBatchSchema } from '../../routes/proformas.js';
+import { editSchema as subscriptionEditSchema, platformEditSchema } from '../../routes/subscriptions.js';
+import { patchSchema as assetPatchSchema } from '../../routes/assets.js';
+import { assetCreateSchema } from '../assetActions.js';
+import { proformaCreateSchema } from '../proformaIssue.js';
 import {
   assetAssignSchema,
   assetCheckinSchema,
@@ -64,6 +71,15 @@ export const USER_TEXT_NOTICE =
 
 const READ = { readOnlyHint: true, openWorldHint: false } as const;
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const;
+/** Deletes and money writes (API Plan 4): the AI app asks the person before it runs one. */
+const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
+
+/** The fields of an app schema, through any refinements, for a tool's input. The app's route checks the refinements. */
+const shapeOf = (schema: z.ZodTypeAny): z.ZodRawShape => {
+  let s: z.ZodTypeAny = schema;
+  while (s instanceof z.ZodEffects) s = s.innerType();
+  return (s as z.AnyZodObject).shape;
+};
 
 const moment = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Use an ISO date-time, like 2026-11-03T09:00:00Z.');
 
@@ -83,7 +99,7 @@ type Tool = {
   title: string;
   description: string;
   input: z.ZodRawShape;
-  annotations: typeof READ | typeof WRITE;
+  annotations: typeof READ | typeof WRITE | typeof DESTRUCTIVE;
   run: (ctx: ApiContext, args: any) => Promise<unknown>;
 };
 
@@ -814,6 +830,185 @@ export const TOOLS: Tool[] = [
     annotations: WRITE,
     run: async (ctx, { id, ...body }) => ({ data: await kit.recordSmallItem(ctx, id, body) }),
   },
+  // ── API Plan 4: Management's further powers ──
+  // Deletes and money writes are marked destructive, so the AI app asks the
+  // person before it runs them; the descriptions say to confirm first too.
+  {
+    name: 'delete_task',
+    scopes: ['tasks:delete'],
+    title: 'Delete a task',
+    description:
+      'Deletes a task. It goes to Trash and can be put back from there in Flowzen. Say which task it is (its title and who is on it) and get the person’s yes before calling. Writes to Flowzen.',
+    input: { id: idField('task') },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.deleteTask(ctx, a.id) }),
+  },
+  {
+    name: 'delete_lead',
+    scopes: ['leads:delete'],
+    title: 'Delete an outreach lead',
+    description:
+      'Deletes a lead from the outreach list. It goes to Trash and can be put back from there in Flowzen. Say which lead it is and get the person’s yes before calling. Writes to Flowzen.',
+    input: { id: idField('lead') },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.deleteLead(ctx, a.id) }),
+  },
+  {
+    name: 'create_proforma',
+    scopes: ['proformas:write'],
+    title: 'Raise a proforma',
+    description:
+      'Raises a proforma for a client: its source (a deal, retainer month or project milestone), billing details and amount in rupees. Read the amount and client back to the person and get their yes before calling. Writes to Flowzen.',
+    input: shapeOf(proformaCreateSchema),
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.createProforma(ctx, a) }),
+  },
+  {
+    name: 'raise_retainer_proformas',
+    scopes: ['proformas:write'],
+    title: 'Raise retainer months’ proformas',
+    description:
+      'Raises the proformas for several retainer months at once (month card ids from get_retainer). A month that cannot be raised is skipped and said so. Get the person’s yes before calling. Writes to Flowzen.',
+    input: shapeOf(retainerBatchSchema),
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.raiseRetainerProformas(ctx, a) }),
+  },
+  {
+    name: 'update_proforma',
+    scopes: ['proformas:write'],
+    title: 'Edit a proforma',
+    description:
+      'Changes a proforma’s amount, dates, billing details, GST, PO or terms. It cannot be cancelled here. Read the change back to the person and get their yes before calling. Writes to Flowzen.',
+    input: { id: idField('proforma'), ...shapeOf(proformaEditSchema) },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, { id, ...fields }) => ({ data: await mgmt.updateProforma(ctx, id, changes(fields)) }),
+  },
+  {
+    name: 'create_invoice',
+    scopes: ['invoices:write'],
+    title: 'Record a Tally invoice',
+    description:
+      'Records an invoice raised in Tally: the client, the payable total (GST included), the GST inside it, and dates. Read the amount and client back to the person and get their yes before calling. Writes to Flowzen.',
+    input: shapeOf(createInvoiceSchema),
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.createInvoice(ctx, a) }),
+  },
+  {
+    name: 'update_invoice',
+    scopes: ['invoices:write'],
+    title: 'Correct an invoice',
+    description:
+      'Changes an invoice’s number, amount, GST or dates. A paid invoice needs a reason. It cannot be cancelled here. Read the change back to the person and get their yes before calling. Writes to Flowzen.',
+    input: { id: idField('invoice'), ...shapeOf(editInvoiceSchema) },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, { id, ...fields }) => ({ data: await mgmt.updateInvoice(ctx, id, changes(fields)) }),
+  },
+  {
+    name: 'record_payment',
+    scopes: ['invoices:write'],
+    title: 'Record a payment received',
+    description:
+      'Records money received against an invoice (GST included), how it came in and its reference. Read the amount and invoice back to the person and get their yes before calling. Writes to Flowzen.',
+    input: { invoiceId: idField('invoice'), ...shapeOf(paymentCreateSchema) },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, { invoiceId, ...body }) => ({ data: await mgmt.recordPayment(ctx, invoiceId, body) }),
+  },
+  {
+    name: 'update_payment',
+    scopes: ['invoices:write'],
+    title: 'Correct a payment',
+    description:
+      'Changes a payment’s amount, GST, date, mode or reference. It cannot be deleted here. Read the change back to the person and get their yes before calling. Writes to Flowzen.',
+    input: { invoiceId: idField('invoice'), paymentId: idField('payment'), ...shapeOf(paymentEditSchema) },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, { invoiceId, paymentId, ...fields }) => ({ data: await mgmt.updatePayment(ctx, invoiceId, paymentId, changes(fields)) }),
+  },
+  {
+    name: 'get_usage',
+    scopes: ['usage:read'],
+    title: 'Who has used Flowzen',
+    description: 'Who opened Flowzen and how much, over the last 7 or 30 days: the Usage screen’s People view.',
+    input: { days: z.enum(['7', '30']).default('7').describe('The last 7 or 30 days.') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await mgmt.usageSummary(ctx, a.days === '30' ? 30 : 7) }),
+  },
+  {
+    name: 'get_founder_figures',
+    scopes: ['founder:read'],
+    title: 'The Founder page',
+    description: 'Business trends: invoiced and collected each month, the retainer book, profit by client and team capacity. Needs the person’s own Founder page switch.',
+    input: {},
+    annotations: READ,
+    run: async (ctx) => ({ data: await mgmt.founderFigures(ctx) }),
+  },
+  {
+    name: 'list_subscriptions',
+    scopes: ['subscriptions:read'],
+    title: 'List subscriptions',
+    description: 'The platforms the studio pays for, what they cost and their latest invoices.',
+    input: {},
+    annotations: READ,
+    run: async (ctx) => ({ data: await mgmt.listSubscriptions(ctx) }),
+  },
+  {
+    name: 'get_subscription',
+    scopes: ['subscriptions:read'],
+    title: 'Get a subscription platform',
+    description: 'One platform with its invoices.',
+    input: { platformId: idField('platform') },
+    annotations: READ,
+    run: async (ctx, a) => ({ data: await mgmt.getSubscription(ctx, a.platformId) }),
+  },
+  {
+    name: 'update_subscription_platform',
+    scopes: ['subscriptions:write'],
+    title: 'Rename, cancel or reactivate a platform',
+    description: 'Changes a subscription platform’s name, status (ACTIVE or CANCELLED) or notes. Writes to Flowzen.',
+    input: { platformId: idField('platform'), ...shapeOf(platformEditSchema) },
+    annotations: WRITE,
+    run: async (ctx, { platformId, ...fields }) => ({ data: await mgmt.updatePlatform(ctx, platformId, changes(fields)) }),
+  },
+  {
+    name: 'add_subscription_invoice',
+    scopes: ['subscriptions:write'],
+    title: 'Add a subscription invoice',
+    description:
+      'Adds a platform’s invoice with its file (base64 PDF, PNG or JPG, up to about 700 KB): number, date, currency and total. A new platform name creates the platform. Get the person’s yes before calling. Writes to Flowzen.',
+    input: shapeOf(mgmt.subscriptionInvoiceAddSchema),
+    annotations: DESTRUCTIVE,
+    run: async (ctx, a) => ({ data: await mgmt.addSubscriptionInvoice(ctx, a) }),
+  },
+  {
+    name: 'update_subscription_invoice',
+    scopes: ['subscriptions:write'],
+    title: 'Edit a subscription invoice',
+    description: 'Changes a subscription invoice’s details. It cannot be deleted here. Get the person’s yes before calling. Writes to Flowzen.',
+    input: { id: idField('subscription invoice'), ...shapeOf(subscriptionEditSchema) },
+    annotations: DESTRUCTIVE,
+    run: async (ctx, { id, ...fields }) => ({ data: await mgmt.updateSubscriptionInvoice(ctx, id, changes(fields)) }),
+  },
+  {
+    name: 'create_asset',
+    scopes: ['assets:manage'],
+    title: 'Put new kit on the register',
+    description:
+      'Adds an item to the equipment register: its name, category, make, model and serial; cost and date are optional; heldById hands it to somebody. A duplicate serial comes back as a warning. Writes to Flowzen.',
+    input: { ...assetCreateSchema.shape, heldById: z.string().optional().nullable().describe('Who has it now (list_people).') },
+    annotations: WRITE,
+    run: async (ctx, a) => {
+      const out = await mgmt.createAsset(ctx, a);
+      return { data: out.asset, warnings: out.warnings };
+    },
+  },
+  {
+    name: 'update_asset',
+    scopes: ['assets:manage'],
+    title: 'Edit an item on the register',
+    description: 'Changes an item’s details, category, dates or value. It cannot be retired, sold or deleted here. Writes to Flowzen.',
+    input: { id: idField('asset'), ...shapeOf(assetPatchSchema) },
+    annotations: WRITE,
+    run: async (ctx, { id, ...fields }) => ({ data: await mgmt.updateAsset(ctx, id, changes(fields)) }),
+  },
 ];
 
 /** The tools this key may use. */
@@ -834,7 +1029,7 @@ const refusal = (e: unknown) => {
 /** A fresh server for one request, holding only this key's tools. */
 export function buildMcpServer(ctx: ApiContext): McpServer {
   const server = new McpServer(
-    { name: 'flowzen', version: '1.1.0' },
+    { name: 'flowzen', version: '1.2.0' },
     {
       instructions:
         'Flowzen is an agency’s project, client and money app. These tools act as the person who made this API key, with only the scopes it was given. ' +

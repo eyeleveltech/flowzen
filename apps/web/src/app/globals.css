@@ -715,3 +715,17 @@
   .gc-dh-num { width: 32px; height: 32px; font-size: 18px; }
   .gc-dh-wd { font-size: 10px; letter-spacing: 0.4px; }
 }
+
+/*
+ * iPhone Safari zooms into any field whose text is under 16px when it is
+ * tapped. That used to be stopped with maximum-scale=1 on the viewport, which
+ * also stopped people zooming on Android. Fields are 16px on iOS instead.
+ */
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    /* Over the text-sm utility classes the fields carry. */
+    font-size: 16px !important;
+  }
+}

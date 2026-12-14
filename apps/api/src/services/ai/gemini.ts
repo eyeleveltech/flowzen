@@ -1,4 +1,4 @@
-import { httpFailure, sseLines, unreachable } from './errors.js';
+import { ANSWER_MS, LIST_MS, STREAM_MS, fetchFailure, httpFailure, sseLines } from './errors.js';
 import type { AiProvider, AiReply, AiRequest, AiStream, AiToolCall, AiTurn } from './types.js';
 
 /**
@@ -85,9 +85,10 @@ export const gemini: AiProvider = {
     try {
       res = await fetch(`${baseUrl || gemini.defaultBaseUrl}/models`, {
         headers: { 'x-goog-api-key': apiKey },
+        signal: AbortSignal.timeout(LIST_MS),
       });
-    } catch {
-      throw unreachable(LABEL);
+    } catch (e) {
+      throw fetchFailure(LABEL, e);
     }
     if (!res.ok) {
       throw httpFailure({
@@ -124,9 +125,10 @@ export const gemini: AiProvider = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': req.apiKey },
         body: JSON.stringify(bodyFor(req)),
+        signal: AbortSignal.timeout(ANSWER_MS),
       });
-    } catch {
-      throw unreachable(LABEL);
+    } catch (e) {
+      throw fetchFailure(LABEL, e);
     }
     if (!res.ok) {
       throw httpFailure({
@@ -154,10 +156,11 @@ export const gemini: AiProvider = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': req.apiKey },
             body: JSON.stringify(bodyFor(req)),
+            signal: AbortSignal.timeout(STREAM_MS),
           },
         );
-      } catch {
-        throw unreachable(LABEL);
+      } catch (e) {
+        throw fetchFailure(LABEL, e);
       }
       if (!res.ok || !res.body) {
         throw httpFailure({

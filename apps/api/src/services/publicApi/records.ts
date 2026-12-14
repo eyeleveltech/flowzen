@@ -827,7 +827,7 @@ export async function getEvent(ctx: ApiContext, id: string): Promise<EventOut> {
 const seesFigures = (ctx: ApiContext) => hasPermission(ctx.user, 'money.figures');
 const rupees = (paise: number) => paise / 100;
 
-export async function listInvoices(ctx: ApiContext, q: Q<typeof invoiceListQuery>): Promise<Page<InvoiceOut>> {
+export async function listInvoices(ctx: ApiContext, q: Q<typeof invoiceListQuery> & { id?: string }): Promise<Page<InvoiceOut>> {
   const paging = pageArgs(q);
   const today = await studioToday(ctx.user.organizationId);
   const todayStored = asStoredDay(today);
@@ -849,6 +849,7 @@ export async function listInvoices(ctx: ApiContext, q: Q<typeof invoiceListQuery
       organizationId: ctx.user.organizationId,
       ...statusWhere,
       ...(q.companyId ? { companyId: q.companyId } : {}),
+      ...(q.id ? { id: q.id } : {}),
       AND: paging.where as Prisma.InvoiceWhereInput[],
     },
     orderBy: paging.orderBy,
@@ -898,7 +899,7 @@ export async function listInvoices(ctx: ApiContext, q: Q<typeof invoiceListQuery
   };
 }
 
-export async function listProformas(ctx: ApiContext, q: Q<typeof proformaListQuery>): Promise<Page<ProformaOut>> {
+export async function listProformas(ctx: ApiContext, q: Q<typeof proformaListQuery> & { id?: string }): Promise<Page<ProformaOut>> {
   // The app opens the proforma register to selling and to Accounts, not on
   // `money.status` alone — and a key never sees more than the app.
   if (!hasPermission(ctx.user, 'pipeline.read') && !hasPermission(ctx.user, 'money.figures')) {
@@ -914,6 +915,7 @@ export async function listProformas(ctx: ApiContext, q: Q<typeof proformaListQue
       organizationId: ctx.user.organizationId,
       ...(q.status ? { status: q.status } : {}),
       ...(q.companyId ? { companyId: q.companyId } : {}),
+      ...(q.id ? { id: q.id } : {}),
       AND: paging.where as Prisma.ProformaWhereInput[],
     },
     orderBy: paging.orderBy,
@@ -1167,4 +1169,20 @@ export async function me(ctx: ApiContext): Promise<MeOut> {
     actsAs: { id: ctx.user.userId, name: ctx.user.name, email: ctx.user.email, role: ctx.user.preset },
     organization: { id: org?.id ?? ctx.user.organizationId, name: org?.name ?? '', timezone: org?.timezone ?? 'Asia/Kolkata' },
   };
+}
+
+// ── One invoice or proforma (API Plan 4: what a money write answers with) ────
+
+export async function getInvoice(ctx: ApiContext, id: string): Promise<InvoiceOut> {
+  if (!validId(id)) throw notFound('Invoice');
+  const row = (await listInvoices(ctx, { limit: 1, order: 'asc', id } as Q<typeof invoiceListQuery> & { id: string })).data[0];
+  if (!row) throw notFound('Invoice');
+  return row;
+}
+
+export async function getProforma(ctx: ApiContext, id: string): Promise<ProformaOut> {
+  if (!validId(id)) throw notFound('Proforma');
+  const row = (await listProformas(ctx, { limit: 1, order: 'asc', id } as Q<typeof proformaListQuery> & { id: string })).data[0];
+  if (!row) throw notFound('Proforma');
+  return row;
 }

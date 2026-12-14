@@ -98,14 +98,30 @@ describe('the new boxes', () => {
     const res = await request(app).get(v1('/assets')).set(...bearer);
     expect(res.status).toBe(403);
     const added = (await import('../services/apiKeys.js')).scopeInfo().filter((x) => x.added);
-    expect(added.map((x) => x.key).sort()).toEqual(['assets:read', 'assets:write', 'health:write']);
+    // Plan 3's three, and API Plan 4's nine.
+    expect(added.map((x) => x.key).sort()).toEqual(
+      [
+        'assets:read',
+        'assets:write',
+        'health:write',
+        'tasks:delete',
+        'leads:delete',
+        'proformas:write',
+        'invoices:write',
+        'usage:read',
+        'founder:read',
+        'subscriptions:read',
+        'subscriptions:write',
+        'assets:manage',
+      ].sort(),
+    );
   });
 });
 
 // ── Part B: departments, tasks, health, events ───────────────────────────────
 
 describe('departments', () => {
-  it('lists them for a creator who may see the team, and nothing for anybody else', async () => {
+  it('lists them for Management; anybody else’s key is refused (API Plan 4)', async () => {
     p.department.findMany.mockResolvedValue([{ id: 'dep-design', name: 'Design', head: { id: 'usr-head', name: 'Dilshad' } }]);
     useKey({ scopes: ['tasks:read'] });
     const admin = await request(app).get(v1('/departments')).set(...bearer);
@@ -114,8 +130,7 @@ describe('departments', () => {
 
     useKey({ scopes: ['tasks:read'], creator: 'employee' });
     const emp = await request(app).get(v1('/departments')).set(...bearer);
-    expect(emp.status).toBe(200);
-    expect(emp.body.data).toEqual([]);
+    expect([emp.status, emp.body.error.code]).toEqual([403, 'management_only']);
   });
 });
 
@@ -340,7 +355,7 @@ describe('assets through the API', () => {
   });
 
   it('"Who has the Sony A7?" answers, through the register’s own list', async () => {
-    useKey({ scopes: ['assets:read'], creator: 'employee' });
+    useKey({ scopes: ['assets:read'] });
     const res = await request(app).get(v1('/assets?q=Sony%20A7')).set(...bearer);
     expect(res.status).toBe(200);
     expect(res.body.data[0]).toMatchObject({ tag: 'EL/CAM/001', name: 'Sony A7 IV', holder: { id: 'usr-emp', name: 'Sneha' } });
@@ -348,26 +363,26 @@ describe('assets through the API', () => {
     expect(p.asset.findMany.mock.calls[0][0].where.organizationId).toBe(ORG);
   });
 
-  it('prices only for a creator who may see money figures', async () => {
-    useKey({ scopes: ['assets:read'], creator: 'bd' });
-    const bd = await request(app).get(v1('/assets')).set(...bearer);
-    expect(bd.body.data[0]).toMatchObject({ figuresVisible: false, purchasePrice: null, bookValue: null });
+  it('prices for Management; an Accounts key is refused (API Plan 4)', async () => {
+    useKey({ scopes: ['assets:read'] });
+    const mgmt = await request(app).get(v1('/assets')).set(...bearer);
+    expect(mgmt.body.data[0].figuresVisible).toBe(true);
+    expect(mgmt.body.data[0].purchasePrice).toBe(240000);
 
     useKey({ scopes: ['assets:read'], creator: 'accounts' });
     const acc = await request(app).get(v1('/assets')).set(...bearer);
-    expect(acc.body.data[0].figuresVisible).toBe(true);
-    expect(acc.body.data[0].purchasePrice).toBe(240000);
+    expect([acc.status, acc.body.error.code]).toEqual([403, 'management_only']);
   });
 
-  it('an employee’s check_out is refused by the app’s own rule', async () => {
+  it('an employee’s key is refused before the register is touched (API Plan 4)', async () => {
     useKey({ scopes: ['assets:write'], creator: 'employee' });
     const res = await request(app).post(v1('/assets/ast-1/check-out')).set(...bearer).send({ userId: 'usr-emp', dueAt: '2026-12-12' });
-    expect(res.status).toBe(403);
+    expect([res.status, res.body.error.code]).toEqual([403, 'management_only']);
     expect(p.assetMovement.create).not.toHaveBeenCalled();
   });
 
   it('an asset manager’s check-in goes through the register’s route, and its history carries the key', async () => {
-    useKey({ scopes: ['assets:write', 'assets:read'], creator: 'head' });
+    useKey({ scopes: ['assets:write', 'assets:read'] });
     p.asset.findFirst.mockResolvedValue({ ...CAMERA, movements: [], maintenance: [] });
     p.assetMovement.findFirst.mockResolvedValue({ id: 'mv-1', kind: 'CUSTODY', userId: 'usr-emp', returnedAt: null, assetId: 'ast-1' });
     p.assetMovement.update.mockResolvedValue({ id: 'mv-1' });
@@ -406,24 +421,26 @@ describe('small items through the API', () => {
   });
 
   it('"I took 2 SD cards": the cupboard and my kit, through the small-item route', async () => {
-    useKey({ scopes: ['assets:write'], creator: 'employee' });
+    useKey({ scopes: ['assets:write'] });
+    p.stockItem.findFirst.mockResolvedValue({ ...SD, holdings: [{ qty: 2, user: { id: 'usr-admin', name: 'Harish' } }] });
     const res = await request(app).post(v1('/small-items/s-1/take')).set(...bearer).send({ qty: 2 });
     expect(res.status).toBe(200);
     expect(p.stockItem.updateMany.mock.calls[0][0]).toEqual({ where: { id: 's-1', organizationId: ORG, onHand: { gte: 2 } }, data: { onHand: { decrement: 2 } } });
-    expect(p.stockHolding.upsert.mock.calls[0][0].where).toEqual({ stockItemId_userId: { stockItemId: 's-1', userId: 'usr-emp' } });
-    expect(p.stockMove.create.mock.calls[0][0].data).toMatchObject({ kind: 'TAKE', qty: 2, userId: 'usr-emp', byId: 'usr-emp' });
+    expect(p.stockHolding.upsert.mock.calls[0][0].where).toEqual({ stockItemId_userId: { stockItemId: 's-1', userId: 'usr-admin' } });
+    expect(p.stockMove.create.mock.calls[0][0].data).toMatchObject({ kind: 'TAKE', qty: 2, userId: 'usr-admin', byId: 'usr-admin' });
     expect(res.body.data).toMatchObject({ name: 'SD card 64GB', inCupboard: 12, withPeople: 2, mine: 2 });
   });
 
-  it('an employee cannot add stock or record for somebody else', async () => {
+  it('an employee’s key cannot add stock or record for somebody else (Management only)', async () => {
     useKey({ scopes: ['assets:write'], creator: 'employee' });
-    expect((await request(app).post(v1('/small-items/s-1/add')).set(...bearer).send({ qty: 10 })).status).toBe(403);
+    const add = await request(app).post(v1('/small-items/s-1/add')).set(...bearer).send({ qty: 10 });
+    expect([add.status, add.body.error.code]).toEqual([403, 'management_only']);
     expect((await request(app).post(v1('/small-items/s-1/record')).set(...bearer).send({ userId: 'usr-head', kind: 'TAKE', qty: 1 })).status).toBe(403);
     expect(p.stockMove.create).not.toHaveBeenCalled();
   });
 
   it('the list answers with counts and who holds what', async () => {
-    useKey({ scopes: ['assets:read'], creator: 'employee' });
+    useKey({ scopes: ['assets:read'] });
     p.stockItem.findMany.mockResolvedValue([SD, { ...SD, id: 's-2', name: 'HDMI cable', holdings: [] }]);
     const res = await request(app).get(v1('/small-items?q=sd')).set(...bearer);
     expect(res.body.data).toEqual([expect.objectContaining({ id: 's-1', inCupboard: 12, low: false, holders: [{ id: 'usr-emp', name: 'Sneha', qty: 2 }] })]);

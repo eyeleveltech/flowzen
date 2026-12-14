@@ -32,7 +32,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: it stopped people zooming the page on Android, which
+  // some need to read it. iPhones' zoom-on-focus is handled in globals.css.
   viewportFit: 'cover',
   // The browser chrome colour, which is an HTML meta value and cannot read a CSS
   // custom property. It is --color-primary; the two have to be changed together.

@@ -59,7 +59,7 @@ export const canReadActivityType = (req: AuthRequest, entityType: string): boole
  * happened to be logged. A new activity that puts a rupee value in its payload
  * is covered the day it is written rather than the day somebody notices.
  */
-const MONEY_KEYS = new Set([
+export const MONEY_KEYS = new Set([
   'amount',
   'value',
   // What a quote was worth before it was revised — the same figure as `value`,
@@ -89,6 +89,23 @@ const MONEY_KEYS = new Set([
   'costVariancePercent',
   'projectedCost',
   'projectedProfit',
+  // A document's figures and the price floor a proposal was checked against,
+  // and a payment's correction (`payment_edited`: was, now, its GST). Invoice
+  // history is readable with money.status — Heads and BD — so these reached
+  // people who see an invoice's status and never its amount.
+  'total',
+  'subtotal',
+  'totalTax',
+  'gstAmount',
+  'gstNow',
+  'amountWas',
+  'amountNow',
+  'balanceDue',
+  'floor',
+  'floorBase',
+  'unitCost',
+  'price',
+  'fee',
 ]);
 
 export const stripMoney = (payload: unknown): unknown => {

@@ -122,7 +122,10 @@ describe('payments — correct or remove, and the invoice follows', () => {
     // After the delete, what resettle reads: paid status, no money.
     (prisma.invoice.findUnique as any).mockResolvedValue(invoiceRow({ status: InvoiceStatus.PAID, payments: [] }));
     (prisma.proforma.updateMany as any).mockResolvedValue({ count: 1 });
-    const res = await request(app).delete('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN));
+    const res = await request(app)
+      .delete('/api/invoices/inv-1/payments/pay-1')
+      .set(as(ADMIN))
+      .send({ reason: 'Entered against the wrong invoice' });
     expect(res.status).toBe(200);
     expect(prisma.payment.delete).toHaveBeenCalledWith({ where: { id: 'pay-1' } });
     expect(prisma.invoice.update).toHaveBeenCalledWith({ where: { id: 'inv-1' }, data: { status: InvoiceStatus.RAISED, paidAt: null } });
@@ -162,10 +165,78 @@ describe('payments — correct or remove, and the invoice follows', () => {
 
   it('refuses a payment GST that is not less than the amount, and a payment on another invoice', async () => {
     (prisma.payment.findFirst as any).mockResolvedValue(payment());
-    expect((await request(app).patch('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN)).send({ amount: 100, gstAmount: 100 })).status).toBe(400);
+    const gstTooBig = await request(app)
+      .patch('/api/invoices/inv-1/payments/pay-1')
+      .set(as(ADMIN))
+      .send({ amount: 100, gstAmount: 100, reason: 'Wrong amount' });
+    expect(gstTooBig.status).toBe(400);
+    expect(gstTooBig.body.error).toMatch(/GST has to be less/);
     (prisma.payment.findFirst as any).mockResolvedValue(null);
     expect((await request(app).delete('/api/invoices/inv-1/payments/pay-9').set(as(ADMIN))).status).toBe(404);
     expect((prisma.payment.findFirst as any).mock.calls[0][0].where).toMatchObject({ invoice: { organizationId: 'org-1' } });
+  });
+});
+
+/*
+ * A paid invoice is locked — only an admin, with a reason — and the lock
+ * covers its payments. Removing or changing the payment that settled it is
+ * the surest way to unsettle it, and those two routes asked for neither.
+ */
+describe('a paid invoice is locked, its payments too', () => {
+  const ACCOUNTS = { ...ADMIN, id: 'usr-acc-1', preset: RolePreset.ACCOUNTS, permissions: ['money.figures'] } as unknown as typeof ADMIN;
+  const paidPayment = {
+    id: 'pay-1',
+    invoiceId: 'inv-1',
+    amount: 118000,
+    gstAmount: 18000,
+    receivedAt: new Date('2026-10-05'),
+    mode: 'NEFT',
+    reference: null,
+    invoice: { id: 'inv-1', number: 'INV/26-27/0200', status: InvoiceStatus.PAID, company: { name: 'Brigade' } },
+  };
+  beforeEach(() => {
+    (prisma.user.findUnique as any).mockImplementation(async ({ where }: any) =>
+      where.id === ADMIN.id ? ADMIN : where.id === ACCOUNTS.id ? ACCOUNTS : null,
+    );
+    (prisma.payment.findFirst as any).mockResolvedValue(paidPayment);
+  });
+
+  it('refuses somebody without admin access, to remove or to change one', async () => {
+    const del = await request(app).delete('/api/invoices/inv-1/payments/pay-1').set(as(ACCOUNTS)).send({ reason: 'Mistake' });
+    expect(del.status).toBe(403);
+    const edit = await request(app).patch('/api/invoices/inv-1/payments/pay-1').set(as(ACCOUNTS)).send({ reference: 'UTR9', reason: 'Typo' });
+    expect(edit.status).toBe(403);
+    expect(prisma.payment.delete).not.toHaveBeenCalled();
+    expect(prisma.payment.update).not.toHaveBeenCalled();
+  });
+
+  it('asks an admin for the reason', async () => {
+    const del = await request(app).delete('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN));
+    expect(del.status).toBe(400);
+    expect(del.body.error).toMatch(/Say why/);
+    const edit = await request(app).patch('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN)).send({ reference: 'UTR9' });
+    expect(edit.status).toBe(400);
+    expect(prisma.payment.delete).not.toHaveBeenCalled();
+  });
+
+  it('a reason on its own is not a change', async () => {
+    const res = await request(app).patch('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN)).send({ reason: 'Because' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Nothing to change');
+  });
+
+  it("keeps the admin's reason on the record", async () => {
+    (prisma.invoice.findUnique as any).mockResolvedValue(invoiceRow({ status: InvoiceStatus.PAID, payments: [] }));
+    (prisma.proforma.updateMany as any).mockResolvedValue({ count: 0 });
+    await request(app).delete('/api/invoices/inv-1/payments/pay-1').set(as(ADMIN)).send({ reason: 'Bounced cheque' }).expect(200);
+    const removed = (prisma.activity.create as any).mock.calls.map((c: any[]) => c[0].data).find((d: any) => d.verb === 'payment_removed');
+    expect(removed.payload).toMatchObject({ wasPaid: true, reason: 'Bounced cheque' });
+  });
+
+  it('a payment on an invoice still owed needs neither', async () => {
+    (prisma.payment.findFirst as any).mockResolvedValue({ ...paidPayment, amount: 50000, invoice: { ...paidPayment.invoice, status: InvoiceStatus.RAISED } });
+    (prisma.invoice.findUnique as any).mockResolvedValue(invoiceRow({ payments: [] }));
+    await request(app).delete('/api/invoices/inv-1/payments/pay-1').set(as(ACCOUNTS)).expect(200);
   });
 });
 

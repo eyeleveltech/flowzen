@@ -187,7 +187,12 @@ export function costRisk(input: {
       // every caller appends the projected figure, so a trailing "at this rate
       // it finishes below cost" here produced "at this rate" twice in one
       // sentence on the project screen.
-      reason: `${pct}% done with ${Math.round((p.actualCost / p.revenue) * 100)}% of the quote already spent.`,
+      // No quote to measure against (unpriced, or nothing agreed yet): the
+      // share of it spent was "Infinity%". Say what is known instead.
+      reason:
+        p.revenue > 0
+          ? `${pct}% done with ${Math.round((p.actualCost / p.revenue) * 100)}% of the quote already spent.`
+          : `${pct}% done, with costs on it and no quoted value to set them against.`,
     };
   }
 

@@ -772,7 +772,7 @@ export default function RetainerMonthCardPage() {
     }
     try {
       await api.retainers.reopenMonth(id, month, why.trim());
-      toast.success(`${monthLabel(month)} is open again`);
+      toast.success(`${monthLabel(month)} is open again for 7 days, then it closes itself`);
       await reloadMonthCard();
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : 'Could not reopen that month');

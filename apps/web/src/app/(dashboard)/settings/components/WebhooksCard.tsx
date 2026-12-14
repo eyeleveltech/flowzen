@@ -302,7 +302,9 @@ function SecretModal({ shown, onClose }: { shown: { name: string; secret: string
         </div>
         <p className="text-sm text-secondary">
           Every request carries <code className="font-mono text-xs">X-Flowzen-Signature: sha256=…</code>, the HMAC-SHA256 of the body with this
-          secret, plus <code className="font-mono text-xs">X-Flowzen-Event</code> and <code className="font-mono text-xs">X-Flowzen-Delivery</code>.
+          secret, plus <code className="font-mono text-xs">X-Flowzen-Event</code> and <code className="font-mono text-xs">X-Flowzen-Delivery</code>. The
+          body&apos;s <code className="font-mono text-xs">id</code> is unique and signed with it: ignore one you have already seen, and a copied
+          request cannot be played to you twice.
         </p>
       </ModalBody>
       <ModalFooter>

@@ -1,5 +1,6 @@
 'use client';
 
+import { mayAskZen } from '@/lib/zenAccess';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -104,8 +105,8 @@ export function CommandPalette() {
     [queryClient],
   );
   const { commandPaletteOpen, setCommandPaletteOpen, setZenOpen } = useUIStore();
-  // Zen is Management's, as on the server — nobody else is offered it.
-  const mayAskZen = useAuthStore((state) => state.user?.preset === 'MANAGEMENT');
+  // Zen is Management's and team leaders', as on the server — nobody else is offered it.
+  const mayAskZenHere = useAuthStore((state) => mayAskZen(state.user?.preset));
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
@@ -372,7 +373,7 @@ export function CommandPalette() {
    */
   const zenSections = useMemo((): Section[] => {
     const q = query.trim().toLowerCase();
-    if (!mayAskZen || (q.length >= 2 && !'ask zen'.includes(q) && !q.includes('zen'))) return [];
+    if (!mayAskZenHere || (q.length >= 2 && !'ask zen'.includes(q) && !q.includes('zen'))) return [];
     return [
       {
         title: 'Zen',
@@ -392,7 +393,7 @@ export function CommandPalette() {
         ],
       },
     ];
-  }, [mayAskZen, query, setCommandPaletteOpen, setZenOpen]);
+  }, [mayAskZenHere, query, setCommandPaletteOpen, setZenOpen]);
 
   /** Action mode replaces the find results; it never appears alongside them. */
   const sections = actionSections ?? [...zenSections, ...navSections];

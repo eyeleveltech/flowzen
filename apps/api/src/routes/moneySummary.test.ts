@@ -158,6 +158,12 @@ describe('GET /money/profit — company profit, retainers and projects', () => {
     expect(where.raisedAt.lt.toISOString()).toBe('2026-11-01T00:00:00.000Z');
   });
 
+  it('a retainer card counts only its direct costs: company costs are overheads already, capital is not an expense', async () => {
+    await request(app).get('/api/money/profit?month=2026-10').set('Authorization', tokenFor(ACCOUNTS));
+    const select = p.monthCard.findMany.mock.calls[0][0].select;
+    expect(select.costs.where).toEqual({ deletedAt: null, type: 'DIRECT' });
+  });
+
   it('a failure is an error, never a ₹0 profit', async () => {
     p.monthCard.findMany.mockRejectedValue(new Error('database gone'));
     const res = await request(app).get('/api/money/profit?month=2026-10').set('Authorization', tokenFor(ACCOUNTS));

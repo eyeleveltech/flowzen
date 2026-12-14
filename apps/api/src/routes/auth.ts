@@ -277,6 +277,12 @@ const logSignIn = async (
   }
 };
 
+export const LOGIN_REFUSED = 'That email and password do not match.';
+
+/** A hash nobody's password matches, so an unknown email costs a bcrypt compare too. */
+let noAccount: Promise<string> | null = null;
+const noAccountHash = () => (noAccount ??= hashPassword(crypto.randomBytes(24).toString('hex')));
+
 authRouter.post('/login', authLimiter, async (req, res: Response, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
@@ -291,15 +297,20 @@ authRouter.post('/login', authLimiter, async (req, res: Response, next) => {
       include: { organization: true, department: { select: { name: true } } },
     });
 
-    if (!user || !user.active) {
-      res.status(401).json({ success: false, error: 'Invalid credentials or inactive account' });
+    /*
+     * One answer for a wrong email and a wrong password, and the same work
+     * done for both: an unknown email used to come back at once with its own
+     * message, which told anyone which addresses have accounts here. That a
+     * login is switched off is said only to someone who knows its password.
+     */
+    const validPassword = await comparePassword(password, user?.passwordHash ?? (await noAccountHash()));
+    if (!user || !validPassword) {
+      if (user) await logSignIn(user, 'sign_in_failed', req);
+      res.status(401).json({ success: false, error: LOGIN_REFUSED });
       return;
     }
-
-    const validPassword = await comparePassword(password, user.passwordHash);
-    if (!validPassword) {
-      await logSignIn(user, 'sign_in_failed', req);
-      res.status(401).json({ success: false, error: 'Invalid credentials' });
+    if (!user.active) {
+      res.status(401).json({ success: false, error: 'This login is switched off. Ask your admin to turn it back on.' });
       return;
     }
 

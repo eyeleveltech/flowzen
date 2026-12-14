@@ -84,12 +84,13 @@ describe('resume takes a task off hold — and nothing else', () => {
 
 describe('leaving On hold is one request', () => {
   it('On hold → Done closes the wait in the same write, and the task is Done', async () => {
+    // Held from 09:30 IST (before the 10:00 start) to 11:30 IST: 90 working minutes, not 120 of clock.
     p.task.findFirst.mockResolvedValue(task({ status: 'ON_HOLD', waitingOn: 'CLIENT', waitingSince: new Date('2026-10-23T04:00:00Z') }));
     const res = await request(app).patch('/api/tasks/t-1/status').set(...auth).send({ status: 'DONE' });
     expect(res.status).toBe(200);
     expect(p.task.update).toHaveBeenCalledTimes(1);
     const data = p.task.update.mock.calls[0][0].data;
-    expect(data).toMatchObject({ status: 'DONE', waitingOn: null, waitingSince: null, waitingTotalMinutes: 150 });
+    expect(data).toMatchObject({ status: 'DONE', waitingOn: null, waitingSince: null, waitingTotalMinutes: 120 });
     expect(data.completedAt).toBeInstanceOf(Date);
   });
 
@@ -106,5 +107,32 @@ describe('a finished task put on hold is reopened, not left "completed"', () => 
     const res = await request(app).post('/api/tasks/t-1/wait').set(...auth).send({ waitingOn: null });
     expect(res.status).toBe(200);
     expect(p.task.update.mock.calls[0][0].data).toMatchObject({ status: 'ON_HOLD', completedAt: null, reopenCount: 2 });
+  });
+});
+
+/*
+ * The hold is taken off a WORKING-time clock, so it must be measured in
+ * working time. It was measured on the wall clock: a task held from Saturday
+ * evening to Monday morning had 41 hours taken off a clock that had counted
+ * two, and every task held over a weekend read as nearly no time at all.
+ */
+describe('time on hold is counted in working minutes', () => {
+  // Sat 24 Oct 18:00 IST → Mon 26 Oct 11:00 IST: Sat 18–19 + Mon 10–11 = 120 working minutes.
+  const heldOverWeekend = () =>
+    task({ status: 'ON_HOLD', waitingOn: 'CLIENT', waitingSince: new Date('2026-10-24T12:30:00Z'), waitingTotalMinutes: 0 });
+  beforeEach(() => vi.setSystemTime(new Date('2026-10-26T05:30:00Z')));
+
+  it('resume adds the working minutes of a weekend hold, not 41 hours of clock', async () => {
+    p.task.findFirst.mockResolvedValue(heldOverWeekend());
+    const res = await request(app).post('/api/tasks/t-1/resume').set(...auth);
+    expect(res.status).toBe(200);
+    expect(p.task.update.mock.calls[0][0].data.waitingTotalMinutes).toBe(120);
+    expect(p.activity.create.mock.calls[0][0].data.payload).toEqual({ waitedMinutes: 120 });
+  });
+
+  it('leaving hold through the status route counts the same', async () => {
+    p.task.findFirst.mockResolvedValue(heldOverWeekend());
+    await request(app).patch('/api/tasks/t-1/status').set(...auth).send({ status: 'DONE' });
+    expect(p.task.update.mock.calls[0][0].data.waitingTotalMinutes).toBe(120);
   });
 });

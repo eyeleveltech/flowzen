@@ -121,7 +121,7 @@ function AdminApiTab({ when, dayOf }: { when: (iso: string) => string; dayOf: (i
 
       <SectionCard
         title="Keys"
-        description={`Each key acts as the person who made it, with only what is ticked on it. At most ${data.maxActive} working keys at a time; ${data.activeCount} in use.`}
+        description={`The API is for Management only. Each key acts as the Management person who made it, with only what is ticked on it. At most ${data.maxActive} working keys at a time; ${data.activeCount} in use.`}
         aside={
           <Button
             variant="primary"
@@ -323,7 +323,7 @@ function ConnectedAppItem({
 /** For somebody without setup access: how to connect their own Claude or ChatGPT. */
 /** What a connected app can do beyond tasks and deals (API Plan 3), said where people connect one. */
 const WHAT_CLAUDE_CAN_DO =
-  'It can also see departments, a client’s health and deliverables (“Posts 9 / 12”), the gear on a shoot, the equipment register and small items. With the boxes ticked, it can set client health, take and put back small items, and report or hand back kit; asset managers can check kit out and in.';
+  'For Management only. It can also see departments, a client’s health and deliverables (“Posts 9 / 12”), the gear on a shoot, the equipment register and small items. With the boxes ticked, it can set client health, handle kit, delete tasks and leads (to Trash), raise proformas, record invoices and payments, read Usage and the Founder page, and add and edit subscriptions and assets. It asks you before any delete or money change.';
 
 function SignInCard() {
   const base = publicApiBase();

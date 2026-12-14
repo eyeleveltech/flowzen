@@ -225,7 +225,7 @@ describe('writing to the audit trail', () => {
     const res = await request(app)
       .post('/api/activities')
       .set(...auth('bd'))
-      .send({ entityType: 'Company', entityId: 'does-not-exist-at-all', verb: 'called' });
+      .send({ entityType: 'Company', entityId: 'does-not-exist-at-all', verb: 'call_logged' });
 
     expect(res.status).toBe(404);
     expect(prisma.activity.create).not.toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe('writing to the audit trail', () => {
     const res = await request(app)
       .post('/api/activities')
       .set(...auth('boss'))
-      .send({ entityType: 'Invoice', entityId: 'inv-1', verb: 'poked' });
+      .send({ entityType: 'Invoice', entityId: 'inv-1', verb: 'note_logged' });
     expect(res.status).toBe(400);
   });
 
@@ -244,7 +244,7 @@ describe('writing to the audit trail', () => {
     const res = await request(app)
       .post('/api/activities')
       .set(...auth('head'))
-      .send({ entityType: 'Company', entityId: 'co-1', verb: 'called' });
+      .send({ entityType: 'Company', entityId: 'co-1', verb: 'call_logged' });
     expect(res.status).toBe(403);
   });
 
@@ -255,8 +255,40 @@ describe('writing to the audit trail', () => {
     const res = await request(app)
       .post('/api/activities')
       .set(...auth('bd'))
-      .send({ entityType: 'Company', entityId: 'co-1', verb: 'called' });
+      .send({ entityType: 'Company', entityId: 'co-1', verb: 'call_logged' });
 
     expect(res.status).toBe(201);
+  });
+
+  /*
+   * The verb was free text, so a row saying the app did something it never
+   * did could be written by anybody — and "Reopen" on a lost deal reads the
+   * stage to go back to from the latest proposal_lost row.
+   */
+  it.each(['proposal_lost', 'payment_recorded', 'invoice_edited', 'called'])('refuses to write a %s row', async (verb) => {
+    (prisma.proposal.findFirst as any).mockResolvedValue({ id: 'prop-1' });
+    (prisma.company.findFirst as any).mockResolvedValue({ id: 'co-1' });
+    const res = await request(app)
+      .post('/api/activities')
+      .set(...auth('boss'))
+      .send({ entityType: 'Proposal', entityId: 'prop-1', verb, payload: { lostFromStage: 'WON' } });
+    expect(res.status).toBe(400);
+    expect(prisma.activity.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps only the fields the Log dialog sends', async () => {
+    (prisma.company.findFirst as any).mockResolvedValue({ id: 'co-1', name: 'Suvai', ownerId: 'usr-bd' });
+    (prisma.activity.create as any).mockResolvedValue({ id: 'act-1' });
+    await request(app)
+      .post('/api/activities')
+      .set(...auth('bd'))
+      .send({
+        entityType: 'Company',
+        entityId: 'co-1',
+        verb: 'note_logged',
+        payload: { message: 'Asked for the deck', direction: null, amount: 500000, lostFromStage: 'WON' },
+      })
+      .expect(201);
+    expect((prisma.activity.create as any).mock.calls[0][0].data.payload).toEqual({ message: 'Asked for the deck', direction: null });
   });
 });

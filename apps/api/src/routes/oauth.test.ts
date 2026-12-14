@@ -36,7 +36,7 @@ const session = (who: Who) => ({
   active: true,
 });
 
-/** Everyone but Management has had "Connect AI apps" ticked, unless a test says otherwise. */
+/** Everyone has had "Connect AI apps" ticked, unless a test says otherwise (only Management can use it). */
 const userRow = (who: Who, { connect = true } = {}) => ({
   id: PEOPLE[who].id,
   organizationId: 'org-1',
@@ -189,11 +189,13 @@ describe('registering a client', () => {
 });
 
 describe('the consent screen', () => {
-  it('is Management’s to open up: without "Connect AI apps" a person is refused before anything else; Management never is', async () => {
+  it('is Management’s only (API Plan 4): anyone else is refused before anything else, even with "Connect AI apps" ticked', async () => {
     const res = await request(app).get('/api/oauth/authorize').query(signIn()).set(...as('employee', { connect: false })).expect(403);
-    expect(res.body.error).toMatch(/Connect AI apps/);
+    expect(res.body.error).toMatch(/Management only/);
     expect(res.body.data.fatal).toBe(true);
-    expect((await request(app).post('/api/oauth/authorize').set(...as('bd', { connect: false })).send({ decision: 'allow', scopes: [], params: signIn() })).status).toBe(403);
+    // The old per-person switch is not enough on its own any more.
+    expect((await request(app).get('/api/oauth/authorize').query(signIn()).set(...as('bd'))).status).toBe(403);
+    expect((await request(app).post('/api/oauth/authorize').set(...as('bd')).send({ decision: 'allow', scopes: [], params: signIn() })).status).toBe(403);
     expect((await request(app).get('/api/oauth/authorize').query(signIn()).set(...as('admin', { connect: false }))).status).toBe(200);
 
     (prisma.oAuthGrant.findMany as any).mockResolvedValue([]);
@@ -203,17 +205,17 @@ describe('the consent screen', () => {
   });
 
   it('refuses an unknown app, or a known one at an address it did not register, on the page', async () => {
-    const unknown = await request(app).get('/api/oauth/authorize').query(signIn({ client_id: 'fzc_nobody' })).set(...as('bd')).expect(400);
+    const unknown = await request(app).get('/api/oauth/authorize').query(signIn({ client_id: 'fzc_nobody' })).set(...as('admin')).expect(400);
     expect(unknown.body.data.fatal).toBe(true);
     expect(unknown.body.error).toMatch(/does not recognise/);
 
-    const wrong = await request(app).get('/api/oauth/authorize').query(signIn({ redirect_uri: 'https://evil.com/cb' })).set(...as('bd')).expect(400);
+    const wrong = await request(app).get('/api/oauth/authorize').query(signIn({ redirect_uri: 'https://evil.com/cb' })).set(...as('admin')).expect(400);
     expect(wrong.body.data.fatal).toBe(true);
     expect(wrong.body.data.redirectTo).toBeNull();
   });
 
   it('sends other mistakes back to the app, with the state', async () => {
-    const res = await request(app).get('/api/oauth/authorize').query(signIn({ code_challenge: '' })).set(...as('bd')).expect(400);
+    const res = await request(app).get('/api/oauth/authorize').query(signIn({ code_challenge: '' })).set(...as('admin')).expect(400);
     expect(res.body.data.fatal).toBe(false);
     const back = new URL(res.body.data.redirectTo);
     expect(back.origin + back.pathname).toBe(CALLBACK);
@@ -222,15 +224,15 @@ describe('the consent screen', () => {
     expect(back.searchParams.get('iss')).toBe(issuer());
   });
 
-  it('offers only what the person can do themselves, and says what it could not give', async () => {
+  it('offers what the app asked for, out of what Management can do', async () => {
     const res = await request(app)
       .get('/api/oauth/authorize')
-      .query(signIn({ scope: 'tasks:read work:read leads:read' }))
-      .set(...as('bd'))
+      .query(signIn({ scope: 'tasks:read work:read leads:read tasks:delete' }))
+      .set(...as('admin'))
       .expect(200);
     expect(res.body.app).toEqual({ name: 'Claude', host: 'claude.ai', returnsTo: 'claude.ai' });
-    expect(res.body.scopes.map((s: any) => s.key)).toEqual(['tasks:read', 'leads:read']);
-    expect(res.body.notYours).toEqual(['work:read']);
+    expect(res.body.scopes.map((s: any) => s.key)).toEqual(['tasks:read', 'work:read', 'leads:read', 'tasks:delete']);
+    expect(res.body.notYours).toEqual([]);
     expect(res.body.resource).toBe(mcpUrl());
   });
 
@@ -240,21 +242,21 @@ describe('the consent screen', () => {
     (prisma.oAuthCode.create as any).mockImplementation(async ({ data }: any) => data);
     const res = await request(app)
       .post('/api/oauth/authorize')
-      .set(...as('bd'))
-      .send({ decision: 'allow', scopes: ['tasks:read', 'work:read', 'money:read'], params: signIn({ scope: 'tasks:read work:read' }) })
+      .set(...as('admin'))
+      .send({ decision: 'allow', scopes: ['tasks:read', 'money:read'], params: signIn({ scope: 'tasks:read work:read' }) })
       .expect(200);
     const back = new URL(res.body.redirectTo);
     expect(back.searchParams.get('code')).toMatch(/^fz_ac_/);
     expect(back.searchParams.get('state')).toBe('st-1');
     expect(back.searchParams.get('iss')).toBe(issuer());
-    // Ticked ∩ offered: money:read was never asked for, work:read is not BD's.
+    // Ticked ∩ offered: money:read was never asked for, work:read was not ticked.
     const code = (prisma.oAuthCode.create as any).mock.calls[0][0].data;
     expect(code.scopes).toEqual(['tasks:read']);
     expect(code.codeChallenge).toBe(challenge);
     expect(code.redirectUri).toBe(CALLBACK);
-    expect((prisma.activity.create as any).mock.calls[0][0].data).toMatchObject({ verb: 'connector_connected', entityId: 'usr-bd' });
+    expect((prisma.activity.create as any).mock.calls[0][0].data).toMatchObject({ verb: 'connector_connected', entityId: 'usr-admin' });
 
-    const no = await request(app).post('/api/oauth/authorize').set(...as('bd')).send({ decision: 'deny', scopes: [], params: signIn() }).expect(200);
+    const no = await request(app).post('/api/oauth/authorize').set(...as('admin')).send({ decision: 'deny', scopes: [], params: signIn() }).expect(200);
     expect(new URL(no.body.redirectTo).searchParams.get('error')).toBe('access_denied');
   });
 });
@@ -271,7 +273,7 @@ describe('the token endpoint', () => {
     expiresAt: new Date(Date.now() + 60_000),
     usedAt: null,
     createdAt: new Date(),
-    grant: grantRow('bd', ['tasks:read', 'leads:read']),
+    grant: grantRow('admin', ['tasks:read', 'leads:read']),
     ...extra,
   });
   const exchange = (body: Record<string, string | undefined>) =>
@@ -324,7 +326,7 @@ describe('the token endpoint', () => {
       lastUsedAt: null,
       revokedAt: null,
       replacedById: null,
-      grant: grantRow('bd', ['tasks:read', 'leads:read']),
+      grant: grantRow('admin', ['tasks:read', 'leads:read']),
     };
     (prisma.oAuthToken.findUnique as any).mockResolvedValue(row);
     const ok = await request(app).post('/api/oauth/token').type('form').send({ grant_type: 'refresh_token', refresh_token: refresh, scope: 'tasks:read' }).expect(200);
@@ -368,13 +370,19 @@ describe('a token at the MCP door', () => {
       .set('Accept', 'application/json, text/event-stream')
       .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
 
-  it('opens it as the person who consented, with what they ticked — narrowed to what they still hold', async () => {
-    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('employee', ['tasks:read', 'tasks:write', 'money:read']));
+  it('opens it as the person who consented, with exactly what they ticked', async () => {
+    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('admin', ['tasks:read', 'tasks:write', 'money:read']));
     const res = await tools().expect(200);
-    // An employee holds no money.status, so money:read falls away however it was ticked.
-    const expected = toolsFor(scopesFor(session('employee')).filter((s) => ['tasks:read', 'tasks:write', 'money:read'].includes(s)));
+    const expected = toolsFor(scopesFor(session('admin')).filter((s) => ['tasks:read', 'tasks:write', 'money:read'].includes(s)));
     expect(res.body.result.tools.map((t: any) => t.name)).toEqual(expected.map((t) => t.name));
-    expect(res.body.result.tools.map((t: any) => t.name)).not.toContain('list_invoices');
+    expect(res.body.result.tools.map((t: any) => t.name)).toContain('list_invoices');
+    expect(res.body.result.tools.map((t: any) => t.name)).not.toContain('delete_task');
+  });
+
+  it('stops a connection made by somebody who is not Management (made before the lock, or moved off it since)', async () => {
+    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('employee', ['tasks:read']));
+    const res = await tools();
+    expect([res.status, res.body.error.code]).toEqual([401, 'not_allowed']);
   });
 
   it('is refused once revoked, expired, or API keys are switched off', async () => {
@@ -382,19 +390,19 @@ describe('a token at the MCP door', () => {
       const res = await tools();
       return [res.status, res.body.error.code, /error="invalid_token"/.test(res.headers['www-authenticate'] ?? '')];
     };
-    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('bd', ['tasks:read'], { revokedAt: new Date() }));
+    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('admin', ['tasks:read'], { revokedAt: new Date() }));
     expect(await code()).toEqual([401, 'invalid_token', true]);
-    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('bd', ['tasks:read'], { expiresAt: new Date(Date.now() - 1) }));
+    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('admin', ['tasks:read'], { expiresAt: new Date(Date.now() - 1) }));
     expect(await code()).toEqual([401, 'invalid_token', true]);
-    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('bd', ['tasks:read'], { grant: grantRow('bd', ['tasks:read'], { revokedAt: new Date() }) }));
+    (prisma.oAuthToken.findUnique as any).mockResolvedValue(tokenRow('admin', ['tasks:read'], { grant: grantRow('admin', ['tasks:read'], { revokedAt: new Date() }) }));
     expect(await code()).toEqual([401, 'grant_revoked', true]);
     (prisma.oAuthToken.findUnique as any).mockResolvedValue(
-      tokenRow('bd', ['tasks:read'], { grant: grantRow('bd', ['tasks:read'], { organization: { apiEnabled: false } }) }),
+      tokenRow('admin', ['tasks:read'], { grant: grantRow('admin', ['tasks:read'], { organization: { apiEnabled: false } }) }),
     );
     expect(await code()).toEqual([401, 'api_disabled', true]);
-    // Management took "Connect AI apps" off them: every token they had stops.
+    // They were moved off Management: every token they had stops.
     (prisma.oAuthToken.findUnique as any).mockResolvedValue(
-      tokenRow('bd', ['tasks:read'], { grant: grantRow('bd', ['tasks:read'], { user: userRow('bd', { connect: false }) }) }),
+      tokenRow('admin', ['tasks:read'], { grant: grantRow('admin', ['tasks:read'], { user: { ...userRow('admin'), preset: RolePreset.BD } }) }),
     );
     expect(await code()).toEqual([401, 'not_allowed', true]);
   });

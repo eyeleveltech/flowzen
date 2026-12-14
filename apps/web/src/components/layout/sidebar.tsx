@@ -299,10 +299,9 @@ export function Sidebar({ isMobile }: { isMobile?: boolean }) {
           <button
             title="Sign out"
             aria-label="Sign out"
-            onClick={() => {
-              logout();
-              window.location.href = '/login';
-            }}
+            // logout() goes to /login itself once the session is ended;
+            // leaving first cancelled the request that ends it.
+            onClick={() => void logout()}
             className="p-1.5 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           >
             <LogOut className="h-4 w-4" />

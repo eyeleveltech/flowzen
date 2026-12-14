@@ -216,10 +216,9 @@ export function BottomTabs() {
                   {/* Sign Out */}
                   <div className="border-t border-subtle px-3 py-2 pb-20">
                     <button
-                      onClick={() => {
-                        logout();
-                        window.location.href = '/login';
-                      }}
+                      // logout() goes to /login itself once the session is ended;
+                      // leaving first cancelled the request that ends it.
+                      onClick={() => void logout()}
                       className="flex w-full items-center gap-3.5 rounded-button px-4 py-3.5 text-base font-medium text-danger hover:bg-danger-tint transition-colors"
                     >
                       <LogOut className="h-5 w-5" />

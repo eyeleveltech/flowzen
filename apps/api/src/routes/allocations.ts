@@ -1,6 +1,7 @@
 import { Router, type Response, type NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { moneyClock, orgMonth } from '../utils/moneyDates.js';
 import { inDepartments } from '../services/departmentMembership.js';
 import { authenticate, type AuthRequest, hasPermission, requirePermission } from '../middleware/auth.js';
 import { MonthCardStatus, TaskWorkType } from '@prisma/client';
@@ -30,9 +31,7 @@ allocationsRouter.get('/', requirePermission('cost.enter'), async (req: AuthRequ
     const departmentId = typeof req.query.departmentId === 'string' && req.query.departmentId ? req.query.departmentId : null;
     const canSeeFigures = !departmentId && hasPermission(req.user!, 'setup.admin');
 
-    const now = new Date();
-    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const targetMonth = (req.query.month as string) || currentMonthKey;
+    const targetMonth = (req.query.month as string) || orgMonth((await moneyClock(orgId)).timezone);
 
     const base = { organizationId: orgId, active: true };
     const team = await prisma.user.findMany({
@@ -246,7 +245,16 @@ allocationsRouter.post(
        */
       const existing = await prisma.peopleAllocation.findMany({
         where: { userId, month },
-        select: { id: true, workType: true, workId: true, monthCardId: true, percent: true, proposedPercent: true },
+        select: {
+          id: true,
+          workType: true,
+          workId: true,
+          monthCardId: true,
+          percent: true,
+          proposedPercent: true,
+          confirmedAt: true,
+          confirmedById: true,
+        },
       });
       const touchedCards = [
         ...new Set([...existing.map(cardOf), ...allocations.map(cardOf)].filter((c): c is string => Boolean(c))),
@@ -288,6 +296,10 @@ allocationsRouter.post(
 
         if (open.length > 0) {
           for (const item of open) {
+            // A row saved at the percent it was confirmed at stays confirmed:
+            // opening the split and saving it unchanged is not a new split.
+            const before = existing.find((a) => a.workId === item.workId);
+            const stillConfirmed = before?.confirmedAt && before.percent === item.percent ? before : null;
             await tx.peopleAllocation.create({
               data: {
                 userId,
@@ -298,6 +310,9 @@ allocationsRouter.post(
                 projectId: item.projectId || undefined,
                 percent: item.percent,
                 proposedPercent: item.proposedPercent ?? item.percent,
+                ...(stillConfirmed
+                  ? { confirmedAt: stillConfirmed.confirmedAt, confirmedById: stillConfirmed.confirmedById }
+                  : {}),
               },
             });
           }

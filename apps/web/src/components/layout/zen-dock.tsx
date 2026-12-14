@@ -15,11 +15,12 @@
  * Ctrl/Cmd + J opens and closes it. Open or closed and docked or expanded are
  * remembered per browser (see `useUIStore`).
  *
- * Management only, as the server is: everybody else gets nothing at all —
+ * Management and team leaders, as the server is: everybody else gets nothing —
  * not even the code, which is fetched the first time it is needed, the way
  * the command palette is.
  */
 
+import { mayAskZen } from '@/lib/zenAccess';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useAuthStore, useUIStore } from '@/stores';
@@ -50,7 +51,7 @@ function useWide(): boolean | null {
   return wide;
 }
 
-const useMayAskZen = () => useAuthStore((s) => s.user?.preset === 'MANAGEMENT');
+const useMayAskZen = () => useAuthStore((s) => mayAskZen(s.user?.preset));
 
 /** How much room the page leaves on its right for Zen: its width while docked and open, else none. */
 export function useZenDockWidth(): number {

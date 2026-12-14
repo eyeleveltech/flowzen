@@ -163,7 +163,13 @@ moneyRouter.get('/profit', requirePermission('money.figures'), async (req: AuthR
     const [cards, projectInvoices, otherDirect, overheadRows, people] = await Promise.all([
       prisma.monthCard.findMany({
         where: { month, retainer: { organizationId: orgId } },
-        select: { revenue: true, costs: { where: { deletedAt: null }, select: { amount: true } } },
+        /*
+         * The card's DIRECT costs only. A company cost can be entered against
+         * a month card, and the overheads below count every company cost of
+         * the month — so it was counted twice, once each side. A capital cost
+         * is a purchase, not an expense, and is left out like the rest of them.
+         */
+        select: { revenue: true, costs: { where: { deletedAt: null, type: 'DIRECT' }, select: { amount: true } } },
       }),
       prisma.invoice.findMany({
         where: {

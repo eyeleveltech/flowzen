@@ -119,7 +119,18 @@ export async function authenticate(
       return;
     }
 
-    const payload = verifyJwt(token);
+    /*
+     * jwt.verify throws on an expired, tampered or garbled token. Thrown here,
+     * it reached the error handler as a 500 "Something went wrong" — and the
+     * web app sends people to sign in only on a 401, so a session that had
+     * simply expired left them stuck on an error instead of the login page.
+     */
+    let payload: ReturnType<typeof verifyJwt> | null;
+    try {
+      payload = verifyJwt(token);
+    } catch {
+      payload = null;
+    }
     if (!payload || !payload.userId) {
       res.status(401).json({ success: false, error: 'Invalid or expired session' });
       return;

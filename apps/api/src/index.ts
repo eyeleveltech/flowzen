@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import './lib/env.js';
 import { logger } from './utils/logger.js';
+import { allowedOrigins } from './utils/origins.js';
 
 import { authRouter } from './routes/auth.js';
 import { companiesRouter } from './routes/companies.js';
@@ -106,7 +107,12 @@ const exceptPublicApi =
 app.use(
   exceptPublicApi(
     cors({
-      origin: process.env.CORS_ORIGIN?.split(',').map((s: string) => s.trim()) ?? true,
+      /*
+       * Only the web app may call with a session. With no CORS_ORIGIN this
+       * used to reflect every origin, credentials included. It now falls
+       * back to the app's own address, as the live stream (sse.ts) does.
+       */
+      origin: allowedOrigins(),
       credentials: true,
     }),
   ),

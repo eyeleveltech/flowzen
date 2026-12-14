@@ -226,6 +226,11 @@ export type MaintenanceInput = z.infer<typeof maintenanceSchema>;
 export async function openMaintenance(organizationId: string, actorId: string, assetId: string, d: MaintenanceInput) {
   const asset = await prisma.asset.findFirst({ where: { id: assetId, organizationId, deletedAt: null } });
   if (!asset) throw new AssetActionError('Asset not found', 404);
+  // Off the books: a repair here moved a retired, sold or lost item back to
+  // In repair — and closing it then put it in stock.
+  if (asset.status === AssetStatus.RETIRED || asset.status === AssetStatus.SOLD || asset.status === AssetStatus.LOST) {
+    throw new AssetActionError(`${asset.tag} is ${asset.status.toLowerCase()}. Reinstate it first if it is being repaired.`, 409, 'ASSET_CLOSED');
+  }
 
   const open = await openMovementFor(assetId);
   if (open) {

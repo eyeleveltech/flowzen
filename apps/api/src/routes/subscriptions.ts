@@ -149,7 +149,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional();
 const nullableMoney = z.number().min(0).nullable().optional();
 
-const invoiceFields = z.object({
+export const invoiceFields = z.object({
   platformId: z.string().min(1).optional(),
   platformName: z.string().trim().min(1, 'Say which platform this is').max(100).optional(),
   invoiceNumber: z.string().trim().min(1, 'The invoice needs its number').max(100),
@@ -177,7 +177,7 @@ const saveSchema = invoiceFields
   .refine((v) => v.platformId || v.platformName, { message: 'Say which platform this is', path: ['platformName'] })
   .refine((v) => !v.periodStart || !v.periodEnd || v.periodEnd >= v.periodStart, { message: 'The period ends before it starts', path: ['periodEnd'] });
 
-const editSchema = invoiceFields
+export const editSchema = invoiceFields
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change.' })
   .refine((v) => !v.periodStart || !v.periodEnd || v.periodEnd >= v.periodStart, { message: 'The period ends before it starts', path: ['periodEnd'] });
@@ -220,6 +220,25 @@ function rupeesFor(d: { currency: string; total: number; inrCharged?: number | n
 }
 
 /** POST /api/subscriptions/invoices — save after review, with its linked cost. */
+/*
+ * A deleted invoice still holds its number: the database keeps platform and
+ * number unique, deleted rows included, and there is no restoring one. So the
+ * way to fix a mistake, delete and upload again, failed with a 500. The
+ * deleted row gives its number up; the activity log keeps what it was.
+ */
+async function freeDeletedNumber(platformId: string, invoiceNumber: string): Promise<void> {
+  const held = await prisma.subscriptionInvoice.findFirst({
+    where: { platformId, invoiceNumber, deletedAt: { not: null } },
+    select: { id: true },
+  });
+  if (held) {
+    await prisma.subscriptionInvoice.update({ where: { id: held.id }, data: { invoiceNumber: `${invoiceNumber} (deleted ${held.id.slice(-6)})` } });
+  }
+}
+
+/** Two saves of the same invoice at once: the second is told, not given a 500. */
+const takenNumber = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
+
 subscriptionsRouter.post('/invoices', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const parsed = saveSchema.safeParse(req.body);
@@ -246,6 +265,7 @@ subscriptionsRouter.post('/invoices', async (req: AuthRequest, res: Response, ne
       select: { invoiceDate: true },
     });
     if (dup) throw new RouteRefusal(409, `Already uploaded on ${dateText(dup.invoiceDate)}.`);
+    await freeDeletedNumber(platform.id, d.invoiceNumber);
 
     const rupees = rupeesFor(d, rate);
 
@@ -292,6 +312,7 @@ subscriptionsRouter.post('/invoices', async (req: AuthRequest, res: Response, ne
     } catch (e) {
       // The cost was for this invoice; without it there is nothing to count.
       await prisma.cost.update({ where: { id: cost.id }, data: { deletedAt: new Date() } }).catch(() => undefined);
+      if (takenNumber(e)) throw new RouteRefusal(409, 'This invoice was saved a moment ago.');
       throw e;
     }
 
@@ -347,6 +368,7 @@ subscriptionsRouter.patch('/invoices/:id', async (req: AuthRequest, res: Respons
         select: { invoiceDate: true },
       });
       if (dup) throw new RouteRefusal(409, `Already uploaded on ${dateText(dup.invoiceDate)}.`);
+      await freeDeletedNumber(platform.id, invoiceNumber);
     }
 
     const merged = {
@@ -535,7 +557,7 @@ subscriptionsRouter.get('/:platformId', async (req: AuthRequest, res: Response, 
   }
 });
 
-const platformEditSchema = z
+export const platformEditSchema = z
   .object({
     name: z.string().trim().min(1).max(100).optional(),
     status: z.enum(['ACTIVE', 'CANCELLED']).optional(),

@@ -754,7 +754,10 @@ const workTypeSchema = z.enum(['MONTH_CARD', 'RETAINER', 'PROJECT']).transform((
   return val as TaskWorkType;
 });
 
-const createInvoiceSchema = z.object({
+/** A date as text: empty means "use the default", anything else has to read as a date. */
+const dateText = z.string().refine((v) => v === '' || !Number.isNaN(new Date(v).getTime()), 'That is not a date.');
+
+export const createInvoiceSchema = z.object({
   companyId: z.string().min(1),
   /** The payable total — GST included when there is any. Payments settle against it. */
   amount: z.number().positive(),
@@ -763,8 +766,8 @@ const createInvoiceSchema = z.object({
    * recorded. Zero: no GST charged.
    */
   gstAmount: z.number().min(0).nullable().optional(),
-  raisedAt: z.string().optional(),
-  dueAt: z.string().optional(),
+  raisedAt: dateText.optional(),
+  dueAt: dateText.optional(),
   workType: workTypeSchema.optional().nullable(),
   workId: z.string().optional().nullable(),
   projectId: z.string().optional().nullable(),
@@ -976,6 +979,16 @@ invoicesRouter.post(
       // Left blank: today where the studio is, as a calendar day (decision 8).
       const raisedDate = raisedAt ? new Date(raisedAt) : asStoredDay(orgToday((await moneyClock(orgId)).timezone));
       const dueDate = dueAt ? new Date(dueAt) : new Date(raisedDate.getTime() + 15 * 24 * 3600 * 1000); // 15 days credit
+      // A word where a date goes was a 500 from the database; a due date
+      // before the invoice made it overdue the day it was raised.
+      if (Number.isNaN(raisedDate.getTime()) || Number.isNaN(dueDate.getTime())) {
+        res.status(400).json({ success: false, error: 'That is not a date.' });
+        return;
+      }
+      if (dueDate < raisedDate) {
+        res.status(400).json({ success: false, error: "The due date can't be before the invoice date." });
+        return;
+      }
 
       // A number typed in by hand (an invoice raised in Tally first) is used as
       // given and cannot be retried — if it collides, that is a real conflict
@@ -1081,7 +1094,7 @@ invoicesRouter.post(
   },
 );
 
-const paymentSchema = z.object({
+export const paymentSchema = z.object({
   /** What was received — GST included when there is any. */
   amount: z.number().positive(),
   /** The GST inside `amount`. Left out or null: not recorded. */
@@ -1131,6 +1144,10 @@ invoicesRouter.post(
       const receivedDate = parsed.data.receivedAt
         ? new Date(parsed.data.receivedAt)
         : asStoredDay(orgToday((await moneyClock(req.user!.organizationId)).timezone));
+      if (Number.isNaN(receivedDate.getTime())) {
+        res.status(400).json({ success: false, error: 'That is not a date.' });
+        return;
+      }
       const paymentPaise = toPaise(parsed.data.amount);
 
       /*
@@ -1347,7 +1364,7 @@ function paidLockRefusal(
 
 const dayOf = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
 
-const editInvoiceSchema = z
+export const editInvoiceSchema = z
   .object({
     /** The number Tally gave it. */
     number: z.string().trim().min(1, 'The invoice number is required').max(60).optional(),
@@ -1493,15 +1510,17 @@ invoicesRouter.patch(
   },
 );
 
-const paymentEditSchema = z
+export const paymentEditSchema = z
   .object({
     amount: z.number().positive().optional(),
     gstAmount: z.number().min(0).nullable().optional(),
     receivedAt: z.string().min(1).optional(),
     mode: z.enum(['NEFT', 'RTGS', 'UPI', 'CHEQUE', 'BANK_TRANSFER', 'CASH']).optional(),
     reference: z.string().max(200).nullable().optional(),
+    /** Required, from an admin, to change a payment on a paid invoice. */
+    reason: z.string().trim().max(500).optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' });
+  .refine((v) => Object.keys(v).some((k) => k !== 'reason'), { message: 'Nothing to change' });
 
 /** The payment, if it is on this invoice and the invoice is in this organisation. */
 const findPayment = (orgId: string, invoiceId: string, paymentId: string) =>
@@ -1536,7 +1555,18 @@ invoicesRouter.patch(
         res.status(400).json({ success: false, error: 'This invoice is cancelled.' });
         return;
       }
-      const { amount, gstAmount, receivedAt, mode, reference } = parsed.data;
+      /*
+       * A paid invoice is locked, and that lock covers its payments: changing
+       * or removing one is the surest way to unsettle it (resettle() puts it
+       * back to owed, and its milestone and proforma step back with it). The
+       * invoice routes asked for an admin and a reason; these did not.
+       */
+      const locked = paidLockRefusal(req, payment.invoice.status, parsed.data.reason);
+      if (locked) {
+        res.status(locked.status).json({ success: false, error: locked.error });
+        return;
+      }
+      const { amount, gstAmount, receivedAt, mode, reference, reason } = parsed.data;
       const nextAmount = amount ?? Number(payment.amount);
       const nextGst = gstAmount !== undefined ? gstAmount : payment.gstAmount === null ? null : Number(payment.gstAmount);
       if (nextGst != null && nextGst >= nextAmount) {
@@ -1596,6 +1626,7 @@ invoicesRouter.patch(
             amountWas: Number(payment.amount),
             amountNow: nextAmount,
             ...(nextGst != null ? { gstNow: nextGst } : {}),
+            ...(payment.invoice.status === InvoiceStatus.PAID ? { wasPaid: true, reason: reason!.trim() } : {}),
           },
         },
       });
@@ -1624,6 +1655,13 @@ invoicesRouter.delete(
         res.status(404).json({ success: false, error: 'That payment is not on this invoice.' });
         return;
       }
+      // The paid lock covers payments too (see the PATCH above).
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : undefined;
+      const locked = paidLockRefusal(req, payment.invoice.status, reason);
+      if (locked) {
+        res.status(locked.status).json({ success: false, error: locked.error });
+        return;
+      }
       await prisma.$transaction(async (tx) => {
         await lockInvoice(tx, id);
         await tx.payment.delete({ where: { id: payment.id } });
@@ -1642,6 +1680,7 @@ invoicesRouter.delete(
             amount: Number(payment.amount),
             receivedAt: dayOf(payment.receivedAt),
             mode: payment.mode,
+            ...(payment.invoice.status === InvoiceStatus.PAID ? { wasPaid: true, reason } : {}),
           },
         },
       });

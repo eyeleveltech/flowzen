@@ -163,11 +163,34 @@ activitiesRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunc
   }
 });
 
+/**
+ * What a person may write here: a touch they had with somebody, and nothing
+ * else.
+ *
+ * `verb` was free text and `payload` any object, so anybody signed in could
+ * write `proposal_lost` with `{ lostFromStage: "WON" }` — which "Reopen" reads
+ * back to decide the stage a deal returns to — or a `payment_recorded` with
+ * figures in it, and the timeline showed it as what the app had done. Every
+ * other verb is written by the route that did the thing.
+ */
+export const LOGGABLE_VERBS = ['call_logged', 'meeting_logged', 'email_logged', 'whatsapp_logged', 'note_logged'] as const;
+
 const logSchema = z.object({
   entityType: z.string().min(1),
   entityId: z.string().min(1),
-  verb: z.string().min(1),
-  payload: z.record(z.unknown()).optional(),
+  verb: z.enum(LOGGABLE_VERBS, {
+    errorMap: () => ({ message: 'Only a call, meeting, email, WhatsApp or note can be logged here.' }),
+  }),
+  // The Log dialog's fields. Anything else is dropped rather than stored.
+  payload: z
+    .object({
+      message: z.string().max(500).optional(),
+      body: z.string().max(10_000).nullable().optional(),
+      direction: z.enum(['IN', 'OUT']).nullable().optional(),
+      occurredAt: z.string().max(40).optional(),
+      followUpDate: z.string().max(40).optional(),
+    })
+    .optional(),
 });
 
 /**

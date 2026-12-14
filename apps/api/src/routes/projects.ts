@@ -973,6 +973,10 @@ projectsRouter.post('/:id/restore', requirePermission('setup.admin'), async (req
 // the creation-time milestoneInputSchema; no server-side "must sum to 100"
 // check here either, matching creation's own field-level-only validation.
 
+/** A milestone's amount, for those who see money; null (never 0) for the rest. */
+const maskMilestoneAmount = <M extends { amount: unknown }>(req: AuthRequest, m: M): M =>
+  hasPermission(req.user!, 'money.figures') ? m : { ...m, amount: null };
+
 projectsRouter.post('/:id/milestones', requirePermission('work.all'), async (req: AuthRequest, res: Response, next) => {
   try {
     const parsed = milestoneInputSchema.safeParse(req.body);
@@ -1019,7 +1023,9 @@ projectsRouter.post('/:id/milestones', requirePermission('work.all'), async (req
       },
     });
 
-    res.json({ success: true, milestone });
+    // work.all adds milestones; money.figures sees what they come to. A
+    // percentage of a quote it cannot see would otherwise hand back the quote.
+    res.json({ success: true, milestone: maskMilestoneAmount(req, milestone) });
   } catch (error) {
     next(error);
   }
@@ -1178,7 +1184,7 @@ projectsRouter.patch('/:id/milestones/:milestoneId', requirePermission('work.all
       },
     });
 
-    res.json({ success: true, milestone });
+    res.json({ success: true, milestone: maskMilestoneAmount(req, milestone) });
   } catch (error) {
     next(error);
   }

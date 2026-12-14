@@ -997,7 +997,7 @@ export default function SettingsPage() {
             />
           )}
 
-        {tab === 'api' && <ApiTab tz={tz} locale={locale} admin={canEdit} />}
+        {tab === 'api' && <ApiTab tz={tz} locale={locale} admin={config.me.preset === 'MANAGEMENT'} />}
 
         {tab === 'activity' && (
           <ActivityTab key={activityPerson} tz={tz} locale={locale} initialPerson={activityPerson} />

@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
-import { authenticate, requirePermission, sessionOf, type AuthRequest } from '../middleware/auth.js';
+import { authenticate, requireManagement, sessionOf, type AuthRequest } from '../middleware/auth.js';
 import { API_KEY_RULE } from '../services/alertRules.js';
 import {
   scopeInfo,
@@ -31,7 +31,8 @@ import { API_LOG_KEEP_DAYS } from '../workers/apiCleanup.cron.js';
  */
 
 export const apiKeysRouter = Router();
-apiKeysRouter.use(authenticate, requirePermission('setup.admin'));
+// API Plan 4: the API is Management's, so its keys and its switch are too.
+apiKeysRouter.use(authenticate, requireManagement('The Flowzen API is for Management only.'));
 
 const CREATOR = { select: { id: true, name: true, organizationId: true, email: true, preset: true, permissions: true, active: true } } as const;
 
