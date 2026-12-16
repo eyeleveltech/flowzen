@@ -74,6 +74,7 @@ beforeEach(() => {
 describe('a path is a screen, by name', () => {
   it.each([
     ['/my-work', 'my-work'],
+    ['/workboard', 'workboard'],
     ['/companies/cmabc123?q=pavilion', 'client-page'],
     ['/companies', 'companies'],
     ['/money', 'money'],

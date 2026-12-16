@@ -81,6 +81,19 @@ Everybody's own list: every task they are on, as lead or helper. Cancelled and d
 - **"Task for myself"** opens the full form. Every new-task form starts on the type of work and "belongs to" of the person's last hand-made task (a project or retainer page keeps its own).
 - **Opening one task:** /my-work?task={id} opens that task when it is on the person's own list.
 
+## Workboard (/workboard)
+
+Everybody's own tasks as a board, and the clients they are for. The same tasks as My Work (a change on either shows on both); My Work is by when things are due, the Workboard is by how far along they are. It shows only the person's own tasks, never the team's.
+
+- **Your clients** (along the top): one tile per client the person has tasks for, with how many are open, how many are late or on hold, and one coloured block per task in its column's colour. Click a client to see only their tasks; click again, or "All clients", to see everything. The studio's own work is under "Internal". It shows names and counts only, so it does not need access to Companies.
+- **Columns:** To do, In progress, On hold and Done (the last 14 days; older finished tasks are on My Work under "Show older").
+- **Moving a card changes the task's status.** On a computer, drag it; on a phone, or with the keyboard, use the menu (the three dots) on the card → "Move to …". On hold asks what it is waiting on, as everywhere. Done tells whoever gave the task. There is no Undo: move the card back (moving a finished task back counts as reopening it).
+- **Order:** a person can drag cards up and down within To do, In progress and On hold. It is the board's own order and never changes My Work's. New tasks land at the top. Done is always newest first.
+- **On a card:** the title, the client and the job, then the due date (red when late), or what it is waiting on and for how long, or when it was finished. High and Urgent are marked. A task on hold is never shown as late.
+- **"All together" or "By client":** By client gives each client a row across the same four columns; a card can only move within its own client's row. The choice is remembered in that browser. Not on a phone, which shows one column at a time.
+- **"Find a task"** searches the title, the client and the job.
+- **"Task for myself"** opens the same form as My Work. Clicking a card opens the same drawer.
+
 ## Founder (/founder)
 How the business is doing over time: the last 12 complete months and this month so far. Management only, and only for someone whose "Founder page" switch is ticked in Team → Access — nobody has it until it is ticked, and it cannot be ticked for anyone outside Management. Zen can't see its figures; send the person to the page.
 
@@ -416,8 +429,9 @@ Day start and end (default 10:00–19:00), days worked (default Monday–Saturda
 ### Settings → Zen assistant
 
 - **Provider and key:** provider, key and model. The same AI writes proposals ("Write with AI").
+- **Limit and cost:** "Questions per person per month" (blank: no limit). Once someone reaches it, Zen tells them they have used this month's questions and that it starts again on the 1st or Management can raise it; Management is never held to it. "Input price" and "Output price" are the provider's dollars per million tokens, from its pricing page; with both filled in, Settings → Usage → AI estimates the bill.
 - **What Zen remembers:** each saved preference, with "Forget this".
-- **Who can ask Zen:** Management and team leaders (anyone on the Head preset); the Zen button and ⌘J are hidden for everyone else. Zen sees what the person asking sees. For a team leader that is their departments' tasks, people and team board, their own department's page, projects (without their value), the equipment, their own bell and the history they may read. It leaves out money figures, client records and leads, the pipeline, the brief and the forecast — unless their access in Team → Access includes them — and says so rather than guessing. Only Management can change these settings.
+- **Who can ask Zen:** Management and team leaders (anyone on the Head preset); the Zen button and ⌘J are hidden for everyone else. Zen sees what the person asking sees. For a team leader that is their departments' tasks, people and team board, their own department's page, projects (without their value), a retainer month's tasks, deliverables, client health and billing status (never its fee, costs, profit or amounts), the equipment, their own bell and the history they may read. It leaves out money figures, client records and leads, the pipeline, the brief and the forecast — unless their access in Team → Access includes them — and says so rather than guessing. Only Management can change these settings.
 
 ### Settings → Tax & numbering
 
@@ -522,7 +536,9 @@ Management only. For 7 or 30 days:
 
 **Screens** (the switch beside People): for the last 30 days, each screen with how many people opened it out of those who can open it. A screen nobody opened, or fewer than a third of those who can, is flagged. In the first week of each month Management gets a "Usage review for <month> is ready" bell; it opens this view (/settings?tab=usage&view=screens) and closes once looked at.
 
-Records are kept 90 days.
+**AI** (the third switch, /settings?tab=usage&view=ai): every request to the AI in a month, by person: Zen questions (shown as "12 of 50" when there is a limit, with "At the limit" once reached), requests, tokens in and out, and — once prices are set on Settings → Zen assistant — the estimated cost in dollars. A second table splits it by what used it: Zen, Write with AI on proposals, and the Monday brief summary (listed as "Flowzen (automatic)", because nobody asked for it). Earlier months are in the month picker. The estimate counts cached input at the full price, so the provider's bill is the same or a little lower.
+
+Screen records are kept 90 days; the AI totals are kept.
 
 ### Settings → Feedback
 

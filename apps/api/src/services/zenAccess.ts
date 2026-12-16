@@ -60,7 +60,9 @@ const TOOL_RULES: Record<string, (user: ZenAsker) => boolean> = {
   // Money.
   getMonth: needs('money.figures'),
   getInvoices: needs('money.figures'),
-  getMonthCard: needs('money.figures'),
+  // A retainer month is work as much as money: tasks, deliverables, health.
+  // Without money.figures the lookup itself leaves every figure out.
+  getMonthCard: needs('money.figures', 'work.all'),
   getCosts: needs('money.figures'),
   getForecast: needs('reports.read'),
   getBrief: needs('reports.read'),

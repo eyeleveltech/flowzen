@@ -518,6 +518,7 @@ Twelve screens plus three detail views. All are built in
 | Screen | Permission | Purpose |
 |---|---|---|
 | My Work | `work.own` | The only screen ~25 people open. Overdue, today, this week, done. Tick to complete. Own clock visible. |
+| Workboard | `work.own` | The same tasks as My Work as a board (To do, In progress, On hold, Done), with the person's clients along the top. Added December 2026; nothing is only here. |
 | Team | `work.team` | Load bars, overdue counts, waiting counts, average close time. No money. |
 | Companies | `company.read` | One list, tabbed by status. Row opens the company record. |
 | Outreach list | `company.read` | 380 cold names, kept apart. Promote on reply. |
@@ -749,8 +750,11 @@ Do not build these. They were considered and deliberately excluded.
   the invoice number, date, amount and whether it was paid.
 - **Timesheets and hour logging.** Rejected on adoption grounds. The allocation
   model replaces it.
-- **Kanban boards, sprints, story points, subtasks, checklists.** A task is the
+- **Sprints, story points, subtasks, checklists.** A task is the
   smallest unit. Anything bigger is more tasks.
+  (Kanban boards were on this list. Changed in December 2026: the Workboard is a
+  board of a person's own tasks, on its own page. My Work stays the daily screen
+  and stays a list.)
 - **Multiple proposal tiers.** Business rule: one tier only, always.
 - **Client portal or any client login.** Internal system only.
 - **Native mobile apps.**

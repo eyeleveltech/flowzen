@@ -48,6 +48,7 @@ import { ActivityTab } from './components/ActivityTab';
 import { DepartmentsTab } from './components/DepartmentsTab';
 import { UsageTab } from './components/UsageTab';
 import { UsageScreensView } from './components/UsageScreensView';
+import { UsageAiView } from './components/UsageAiView';
 import { FeedbackTab } from './components/FeedbackTab';
 import { NotificationsTab } from './components/NotificationsTab';
 import { IntegrationsTab } from './components/IntegrationsTab';
@@ -118,6 +119,11 @@ type Form = {
   aiApiKey: string;
   aiModel: string;
   aiBaseUrl: string;
+  /** Zen questions per person per month; blank for no limit. */
+  zenMonthlyQuestionLimit: string;
+  /** US dollars per million tokens; blank for no cost estimate. */
+  aiPriceInputPerMillion: string;
+  aiPriceOutputPerMillion: string;
   stageProbProposalSent: string;
   stageProbInNegotiation: string;
   stageProbProformaIssued: string;
@@ -149,10 +155,12 @@ export default function SettingsPage() {
    * review, counts only — Ease Plan 3). The review's bell links to
    * ?tab=usage&view=screens.
    */
-  const [usageView, setUsageViewState] = useState<'people' | 'screens'>(search.get('view') === 'screens' ? 'screens' : 'people');
-  const setUsageView = (view: 'people' | 'screens') => {
+  type UsageView = 'people' | 'screens' | 'ai';
+  const askedView = search.get('view');
+  const [usageView, setUsageViewState] = useState<UsageView>(askedView === 'screens' || askedView === 'ai' ? askedView : 'people');
+  const setUsageView = (view: UsageView) => {
     setUsageViewState(view);
-    router.replace(view === 'screens' ? '/settings?tab=usage&view=screens' : '/settings?tab=usage', { scroll: false });
+    router.replace(view === 'people' ? '/settings?tab=usage' : `/settings?tab=usage&view=${view}`, { scroll: false });
   };
   /*
    * On a wide screen the panel and the page scroll on their own — a long tab
@@ -233,6 +241,9 @@ export default function SettingsPage() {
         aiApiKey: '',
         aiModel: o.aiModel ?? '',
         aiBaseUrl: o.aiBaseUrl ?? '',
+        zenMonthlyQuestionLimit: o.zenMonthlyQuestionLimit == null ? '' : String(o.zenMonthlyQuestionLimit),
+        aiPriceInputPerMillion: o.aiPriceInputPerMillion == null ? '' : String(o.aiPriceInputPerMillion),
+        aiPriceOutputPerMillion: o.aiPriceOutputPerMillion == null ? '' : String(o.aiPriceOutputPerMillion),
         stageProbProposalSent: String(o.stageProbabilities?.PROPOSAL_SENT ?? 30),
         stageProbInNegotiation: String(o.stageProbabilities?.IN_NEGOTIATION ?? 60),
         stageProbProformaIssued: String(o.stageProbabilities?.PROFORMA_ISSUED ?? 85),
@@ -343,6 +354,10 @@ export default function SettingsPage() {
         aiProvider: form.aiProvider,
         ...(form.aiModel.trim() ? { aiModel: form.aiModel.trim() } : {}),
         aiBaseUrl: form.aiBaseUrl.trim(),
+        // Blank clears each: no limit, no cost estimate.
+        zenMonthlyQuestionLimit: form.zenMonthlyQuestionLimit.trim() ? Number(form.zenMonthlyQuestionLimit) : null,
+        aiPriceInputPerMillion: form.aiPriceInputPerMillion.trim() ? Number(form.aiPriceInputPerMillion) : null,
+        aiPriceOutputPerMillion: form.aiPriceOutputPerMillion.trim() ? Number(form.aiPriceOutputPerMillion) : null,
         stageProbProposalSent: Number(form.stageProbProposalSent),
         stageProbInNegotiation: Number(form.stageProbInNegotiation),
         stageProbProformaIssued: Number(form.stageProbProformaIssued),
@@ -654,6 +669,7 @@ export default function SettingsPage() {
                   onChange={(v) => set('usdInrRate', v)}
                   type="number"
                   min="0"
+                  step="any"
                   placeholder="e.g. 84.50"
                   hint="Rupees per dollar. Blank means no estimate: a dollar invoice then needs its INR charged before it can be saved."
                   disabled={!canEdit}
@@ -681,10 +697,11 @@ export default function SettingsPage() {
               title="Provider and key"
               description={
                 <>
-                  A key turns on Zen. It is asked with the month&apos;s real figures (client names, fees,
+                  A key turns on Zen. It is asked with the studio&apos;s real records (client names, fees,
                   costs, margins, the pipeline and who is carrying what), so those are sent to whichever
-                  provider you choose in order to answer a question. Salaries never are. Only Management can
-                  ask it, and every question is recorded in the activity log.
+                  provider you choose in order to answer a question. Salaries never are. Management and team
+                  leaders can ask it; a team leader&apos;s Zen sees only what their own access shows. Every
+                  question is recorded in the activity log.
                 </>
               }
             >
@@ -780,6 +797,52 @@ export default function SettingsPage() {
                     />
                   )}
                 </div>
+            </SectionCard>
+
+            <SectionCard
+              title="Limit and cost"
+              description={
+                <>
+                  Every question is counted, by person and by month, on Usage → AI. A limit stops a person&apos;s
+                  questions for the rest of the month once they reach it; Management is never held to it. With
+                  the provider&apos;s prices filled in, Usage also estimates the bill.
+                </>
+              }
+            >
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field
+                  label="Questions per person per month"
+                  value={form.zenMonthlyQuestionLimit}
+                  onChange={(v) => set('zenMonthlyQuestionLimit', v)}
+                  type="number"
+                  min="1"
+                  placeholder="No limit"
+                  hint="Blank means no limit. Starts again on the 1st."
+                  disabled={!canEdit}
+                />
+                <Field
+                  label="Input price ($ per million tokens)"
+                  value={form.aiPriceInputPerMillion}
+                  onChange={(v) => set('aiPriceInputPerMillion', v)}
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="e.g. 0.30"
+                  hint="From your provider's pricing page, for the model you use."
+                  disabled={!canEdit}
+                />
+                <Field
+                  label="Output price ($ per million tokens)"
+                  value={form.aiPriceOutputPerMillion}
+                  onChange={(v) => set('aiPriceOutputPerMillion', v)}
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="e.g. 2.50"
+                  hint="Blank leaves the estimate out; the tokens still show."
+                  disabled={!canEdit}
+                />
+              </div>
             </SectionCard>
 
             <ZenMemorySection />
@@ -1005,16 +1068,19 @@ export default function SettingsPage() {
 
         {tab === 'usage' && config.me.preset === 'MANAGEMENT' && (
           <div className="space-y-5">
-            <Tabs<'people' | 'screens'>
+            <Tabs<UsageView>
               tabs={[
                 { key: 'people', label: 'People' },
                 { key: 'screens', label: 'Screens' },
+                { key: 'ai', label: 'AI' },
               ]}
               active={usageView}
               onChange={setUsageView}
             />
             {usageView === 'screens' ? (
               <UsageScreensView />
+            ) : usageView === 'ai' ? (
+              <UsageAiView onOpenZenSettings={() => setTab('zen')} />
             ) : (
               <UsageTab
                 tz={tz}

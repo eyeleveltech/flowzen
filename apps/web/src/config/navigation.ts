@@ -8,6 +8,7 @@ import {
   RefreshCcw,
   Diamond,
   Square,
+  SquareKanban,
   AlignJustify,
   Sparkles,
   IndianRupee,
@@ -80,6 +81,8 @@ export interface NavItem {
    */
   explicit?: boolean;
   isPrimaryMobile?: boolean;
+  /** A phone tab only for somebody whose primaries leave room, so it never pushes one of theirs out. */
+  mobileIfRoom?: boolean;
 }
 
 /** Who the navigation is being drawn for, as the auth payload describes them. */
@@ -122,6 +125,9 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       // Everybody has their own work, so this names no permission at all.
       { label: 'My Work', href: '/my-work', icon: CheckSquare, isPrimaryMobile: true },
+      // The same tasks as a board, with the clients they are for. Gated, like the
+      // Calendar, on what its own request asks for (GET /tasks/my is work.own).
+      { label: 'Workboard', href: '/workboard', icon: SquareKanban, needs: 'work.own', mobileIfRoom: true },
       // How the business is doing over time: Management with its own switch ticked (founder page plan).
       { label: 'Founder', href: '/founder', icon: TrendingUp, needs: 'founder.view', managementOnly: true, explicit: true },
       // Everybody's too: what is on when, read through the same permissions as
@@ -297,13 +303,15 @@ export const menuFor = (
 /**
  * The phone's tab bar. With pins: My Work and their first three (My Work
  * itself pinned is not counted twice). With none: the first four
- * `isPrimaryMobile` items they can open, exactly as before.
+ * `isPrimaryMobile` items they can open, then any `mobileIfRoom` while there
+ * are fewer than four.
  */
 export const bottomTabsFor = (user: MenuUser | null | undefined): NavItem[] => {
   if (!user?.permissions) return [];
   const pins = pinnedItems(user).filter((i) => i.href !== HOME_HREF);
   if (pins.length > 0) return [navItemAt(HOME_HREF)!, ...pins.slice(0, 3)];
-  return NAV_ITEMS.filter((i) => i.isPrimaryMobile && offered(i, user)).slice(0, 4);
+  const mine = NAV_ITEMS.filter((i) => offered(i, user));
+  return [...mine.filter((i) => i.isPrimaryMobile), ...mine.filter((i) => i.mobileIfRoom)].slice(0, 4);
 };
 
 /** The phone's More sheet: what the tabs leave out, in the sidebar's shape. */

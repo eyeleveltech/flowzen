@@ -29,6 +29,7 @@ import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { asStoredDay, orgToday } from '../utils/moneyDates.js';
 import { AssistantFailed, settingsFor } from './moneyAssistant.js';
+import { AiFeature, recordAiUsage } from './aiUsage.js';
 import type { AiTool, AiTurn } from './ai/index.js';
 import { amountsInText } from './proposalPricing.js';
 import { parseSections, type ProposalSection, type SectionType } from './proposalDocument.js';
@@ -381,7 +382,7 @@ export async function askProposalAi(opts: {
   ]);
   const agreedRate = new Map<string, number>();
   for (const r of agreed) if (!agreedRate.has(r.catalogItemId)) agreedRate.set(r.catalogItemId, Number(r.agreedRate));
-  const { provider, apiKey, model, baseUrl } = settings;
+  const { provider, apiKey, model, baseUrl, timezone } = settings;
 
   const thread = parseThread(doc.aiThread);
   const sections = parseSections(doc.sections);
@@ -422,6 +423,15 @@ export async function askProposalAi(opts: {
     if (reply.usage) {
       logger.info(`Proposal AI org ${opts.organizationId} round ${round + 1} ${model}: input ${reply.usage.input}, output ${reply.usage.output}`);
     }
+    await recordAiUsage({
+      organizationId: opts.organizationId,
+      userId: opts.userId,
+      feature: AiFeature.PROPOSAL_WRITER,
+      model,
+      timezone,
+      usage: reply.usage,
+      question: round === 0,
+    });
     if (reply.stop === 'refusal') {
       text = 'I can’t help with that one.';
       break;

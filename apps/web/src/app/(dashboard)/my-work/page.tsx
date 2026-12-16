@@ -30,11 +30,11 @@ import { optimistic, changedBackMessage } from '@/lib/optimistic';
 import { MyWorkSkeleton } from '@/components/ui/skeleton-screens';
 import { getPriorityDot, getPriorityLabel } from '@/lib/priority';
 import { StatTile, StatRow } from '@/components/ui/stat-tile';
-import { TaskDrawer, type DrawerTask } from '@/components/work/TaskDrawer';
+import { TaskDrawer } from '@/components/work/TaskDrawer';
+import { jobLabel, localDayKey, retainerLabel, toDrawerTask, type TaskItem, type TStatus } from '@/lib/my-task';
 import { FollowUps } from '@/components/sales/FollowUps';
 import toast from 'react-hot-toast';
 import { CheckSquare, ChevronRight, Plus, GripVertical } from 'lucide-react';
-import type { TaskRepeatInfo } from '@/lib/repeat';
 import { RepeatMark } from '@/components/work/RepeatMark';
 import { NewTaskModal } from '@/components/work/NewTaskModal';
 import { taskTypeLabel } from '@/lib/task-type';
@@ -46,87 +46,6 @@ import { useRemembered } from '@/lib/remembered';
 import { ColumnFilter, ColumnTextFilter } from '@/components/ui/column-filter';
 import { NO_FILTERS, filterOptions, isFiltering, matchesFilters, type MyWorkFilters } from '@/lib/myWorkFilters';
 
-
-type TStatus = 'TODO' | 'IN_PROGRESS' | 'ON_HOLD' | 'DONE' | 'CANCELLED';
-
-type Person = { id: string; name: string; designation: string | null };
-
-interface TaskItem {
-  id: string;
-  title: string;
-  status: TStatus;
-  priority: string;
-  waitingOn?: 'CLIENT' | 'ANOTHER_PERSON' | null;
-  waitingSince?: string | null;
-  dueDate: string;
-  /** Optional, "17:30" — shown after the date. */
-  dueTime?: string | null;
-  assignedAt: string;
-  completedAt?: string | null;
-  reopenCount: number;
-  notes?: string | null;
-  taskType?: string | null;
-  assignee?: Person | null;
-  assignees?: Person[];
-  assignedBy?: Person | null;
-  creator?: Person | null;
-  reviewer?: Person | null;
-  clientName: string;
-  /** Exactly one of these is ever set — the two are mutually exclusive in the data. */
-  monthCardMonth?: string | null;
-  projectName?: string | null;
-  /** Filed under an internal project — or neither, for "Internal — no project". */
-  internalProjectId?: string | null;
-  internalProjectName?: string | null;
-  workingHoursText: string;
-  workingMinutes: number;
-  typeMedianMinutes: number | null;
-  typeMedianText: string | null;
-  /** The repeat, if it is a copy in one — the small mark beside the title. */
-  repeat?: TaskRepeatInfo | null;
-  /** Which department it is for (Departments Plan 5). */
-  department?: { id: string; name: string; archivedAt?: string | null } | null;
-}
-
-/** "2026-09" is a key. This is the label. */
-const monthLabel = (month: string) => {
-  const [y, m] = month.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-};
-
-/** The retainer month a task hangs off, if it hangs off one at all. */
-const retainerLabel = (t: TaskItem) => (t.monthCardMonth ? `${monthLabel(t.monthCardMonth)} retainer` : null);
-
-/**
- * Which job the task hangs off, in one line, for the row.
- *
- * A task belongs to a month card or to a project, never both — 0 of 83 rows
- * carry the two — so one line always has exactly one answer to give.
- */
-const jobLabel = (t: TaskItem) => retainerLabel(t) ?? t.projectName ?? null;
-
-/*
- * The same drawer the retainer screen opens, fed from this screen's own row.
- *
- * My Work used to open a dialog of its own that could change one thing — the
- * note — so the identical task read one way from a retainer and another way
- * from here, and a wrong due date could only be fixed by cancelling the task
- * and typing it again. Every one of those routes already accepts `work.own`,
- * which is the permission this whole screen runs on; the editing was never
- * withheld, it just was not offered.
- *
- * No hrefs. An employee's sidebar is My Work and Assets, so a link to the
- * company behind the task lands them on a screen they cannot open.
- *
- * `workLabel` is the RETAINER only. The drawer has a "Project" row of its own
- * fed by `projectName`, so a `workLabel` that fell back to the project name
- * put the same string in two rows — "Work: Website and Booking System" over
- * "Project: Website and Booking System" — on every project task. The row's
- * one line still wants either, which is why the two are separate functions.
- */
-const toDrawerTask = (t: TaskItem | null): DrawerTask | null =>
-  t && { ...t, workLabel: retainerLabel(t) };
-
 type Buckets = {
   overdue: TaskItem[];
   today: TaskItem[];
@@ -135,12 +54,6 @@ type Buckets = {
   completed: TaskItem[];
 };
 const EMPTY_BUCKETS: Buckets = { overdue: [], today: [], thisWeek: [], later: [], completed: [] };
-
-/** Today on this computer's calendar, as "2026-10-26" — the date the due filter reads from. */
-const localDayKey = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 /** The cells of one draggable row on the page, found by its task id. */
 const rowCells = (id: string) =>

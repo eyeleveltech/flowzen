@@ -6,6 +6,7 @@ import { logger } from '../utils/logger.js';
 import { todayIn } from '../utils/workCalendar.js';
 import { screenFor, type ScreenKey } from '../services/usageScreens.js';
 import { usageForLastDays } from '../services/usageSummary.js';
+import { aiUsageReport } from '../services/aiUsage.js';
 import { closeUsageReview, screensReview } from '../services/usageReview.js';
 
 /**
@@ -129,6 +130,24 @@ usageRouter.get(
       const review = await screensReview(orgId);
       await closeUsageReview(orgId).catch((e) => logger.warn(`Usage review bell not closed for ${orgId}: ${e instanceof Error ? e.message : e}`));
       res.json({ success: true, ...review });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+/**
+ * GET /usage/ai?month=2026-12 — what the AI was used for, by whom, and about
+ * what it cost (Settings → Usage → AI). Management only, like the rest of this
+ * screen: it names people.
+ */
+usageRouter.get(
+  '/ai',
+  requireManagement('Who is using Flowzen is for management only.'),
+  async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const report = await aiUsageReport(req.user!.organizationId, req.query.month);
+      res.json({ success: true, ...report });
     } catch (e) {
       next(e);
     }

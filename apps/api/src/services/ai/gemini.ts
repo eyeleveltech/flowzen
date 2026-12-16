@@ -1,5 +1,5 @@
 import { ANSWER_MS, LIST_MS, STREAM_MS, fetchFailure, httpFailure, sseLines } from './errors.js';
-import type { AiProvider, AiReply, AiRequest, AiStream, AiToolCall, AiTurn } from './types.js';
+import type { AiProvider, AiReply, AiRequest, AiStream, AiToolCall, AiTurn, AiUsage } from './types.js';
 
 /**
  * Google Gemini.
@@ -68,6 +68,29 @@ const base = (req: AiRequest) => req.baseUrl || gemini.defaultBaseUrl;
 
 const partsOf = (data: unknown): GeminiPart[] =>
   (data as { candidates?: { content?: { parts?: GeminiPart[] } }[] })?.candidates?.[0]?.content?.parts ?? [];
+
+/**
+ * Tokens, as Google counts them. The prompt count includes what came from the
+ * cache, and thinking is billed as output, so both are moved to where the
+ * other providers put them.
+ */
+type GeminiUsage = {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  cachedContentTokenCount?: number;
+  thoughtsTokenCount?: number;
+};
+const usageOf = (data: unknown): AiUsage | undefined => {
+  const u = (data as { usageMetadata?: GeminiUsage })?.usageMetadata;
+  if (!u) return undefined;
+  const cached = u.cachedContentTokenCount ?? 0;
+  return {
+    input: Math.max(0, (u.promptTokenCount ?? 0) - cached),
+    output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+    cacheRead: cached,
+    cacheCreation: 0,
+  };
+};
 
 const callOf = (part: GeminiPart): AiToolCall => ({
   name: part.functionCall!.name,
@@ -139,10 +162,13 @@ export const gemini: AiProvider = {
         organizationId: 'ask',
       });
     }
-    const parts = partsOf(await res.json());
+    const data = await res.json();
+    const parts = partsOf(data);
+    const usage = usageOf(data);
     return {
       text: parts.map((p) => p.text ?? '').join('').trim(),
       calls: parts.filter((p) => p.functionCall).map(callOf),
+      ...(usage ? { usage } : {}),
     };
   },
 
@@ -174,6 +200,8 @@ export const gemini: AiProvider = {
 
       const calls: AiToolCall[] = [];
       let text = '';
+      // Every chunk carries the running count; the last one is the total.
+      let usage: AiUsage | undefined;
       for await (const payload of sseLines(res.body)) {
         let parsed: unknown;
         try {
@@ -183,6 +211,7 @@ export const gemini: AiProvider = {
           // skipping beats failing the whole answer.
           continue;
         }
+        usage = usageOf(parsed) ?? usage;
         for (const part of partsOf(parsed)) {
           if (part.functionCall) calls.push(callOf(part));
           else if (part.text) {
@@ -191,7 +220,7 @@ export const gemini: AiProvider = {
           }
         }
       }
-      return { text: text.trim(), calls };
+      return { text: text.trim(), calls, ...(usage ? { usage } : {}) };
     })();
   },
 };

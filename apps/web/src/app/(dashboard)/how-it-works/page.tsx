@@ -232,6 +232,7 @@ const DAYS: { role: string; anchor: HowItWorksSection; lines: ReactNode[] }[] = 
     lines: [
       <>
         Open <Go href="/my-work">My Work</Go>: Overdue, Due today, Later this week. Change a status or a date on the row.
+        The <Go href="/workboard">Workboard</Go> shows the same tasks as a board, with your clients along the top.
       </>,
       <>“Task for myself” for anything nobody gave you. Keep it On hold while you wait on the client.</>,
       <>
@@ -501,6 +502,7 @@ export default function HowItWorksPage() {
             {(
               [
                 ['My own tasks', <Go href="/my-work">My Work</Go>],
+                ['My tasks as a board, client by client', <Go href="/workboard">Workboard</Go>],
                 ['A client, and everything about them', <Go href="/companies">Companies</Go>],
                 ['Leads not yet clients', <Go href="/outreach">Outreach list</Go>],
                 ['Deals in progress', <Go href="/pipeline">Pipeline</Go>],

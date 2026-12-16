@@ -776,3 +776,70 @@ describe('a provider that does not answer', () => {
     await expect(openai.complete(req())).rejects.toThrow('OpenAI took too long to answer. Try again.');
   });
 });
+
+/*
+ * Tokens. Only Anthropic used to report them, and Gemini is the default, so a
+ * usage screen built on these would have read zero for most studios. Each
+ * adapter now reports the same shape: `input` is what was NOT read from the
+ * provider's cache, so input + cacheRead is everything sent.
+ */
+describe('token counts', () => {
+  it('Gemini: cached prompt tokens are moved out of input, and thinking is output', async () => {
+    capture(
+      json({
+        candidates: [{ content: { parts: [{ text: 'ok' }] } }],
+        usageMetadata: { promptTokenCount: 1200, cachedContentTokenCount: 1000, candidatesTokenCount: 40, thoughtsTokenCount: 60 },
+      }),
+    );
+    const reply = await gemini.complete(req());
+    expect(reply.usage).toEqual({ input: 200, output: 100, cacheRead: 1000, cacheCreation: 0 });
+  });
+
+  it('Gemini: a stream takes the last running count', async () => {
+    capture(
+      sse([
+        'data: {"candidates":[{"content":{"parts":[{"text":"a"}]}}],"usageMetadata":{"promptTokenCount":500,"candidatesTokenCount":1}}\n\n',
+        'data: {"candidates":[{"content":{"parts":[{"text":"b"}]}}],"usageMetadata":{"promptTokenCount":500,"candidatesTokenCount":9}}\n\n',
+      ]),
+    );
+    const { reply } = await drain(gemini.stream(req()));
+    expect(reply.usage).toEqual({ input: 500, output: 9, cacheRead: 0, cacheCreation: 0 });
+  });
+
+  it('Gemini: no count, no usage — never a made-up zero', async () => {
+    capture(json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }));
+    expect((await gemini.complete(req())).usage).toBeUndefined();
+  });
+
+  it('OpenAI: cached tokens are moved out of the prompt count', async () => {
+    capture(
+      json({
+        choices: [{ message: { content: 'ok' } }],
+        usage: { prompt_tokens: 900, completion_tokens: 30, prompt_tokens_details: { cached_tokens: 600 } },
+      }),
+    );
+    expect((await openai.complete(req())).usage).toEqual({ input: 300, output: 30, cacheRead: 600, cacheCreation: 0 });
+  });
+
+  it('OpenAI: a stream asks for the count and reads it from its own chunk', async () => {
+    const fetchMock = capture(
+      sse([
+        'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+        'data: {"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":7}}\n\ndata: [DONE]\n\n',
+      ]),
+    );
+    const { reply } = await drain(openai.stream(req()));
+    expect(sentBody(fetchMock).stream_options).toEqual({ include_usage: true });
+    expect(reply.usage).toEqual({ input: 120, output: 7, cacheRead: 0, cacheCreation: 0 });
+    expect(reply.text).toBe('ok');
+  });
+
+  it('OpenAI-compatible: never asks (an older server may refuse the field), but reads a count it is sent', async () => {
+    const fetchMock = capture(
+      sse(['data: {"choices":[{"delta":{"content":"ok"}}],"usage":{"prompt_tokens":50,"completion_tokens":5}}\n\ndata: [DONE]\n\n']),
+    );
+    const { reply } = await drain(openaiCompatible.stream(req({ baseUrl: 'http://localhost:11434/v1' })));
+    expect(sentBody(fetchMock).stream_options).toBeUndefined();
+    expect(reply.usage).toEqual({ input: 50, output: 5, cacheRead: 0, cacheCreation: 0 });
+  });
+});

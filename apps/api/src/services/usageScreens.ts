@@ -13,6 +13,7 @@ import type { PermissionKey } from '@flowzen/shared';
 
 export const SCREENS = {
   'my-work': 'My Work',
+  workboard: 'Workboard',
   calendar: 'Calendar',
   team: 'Team',
   'all-tasks': 'All tasks',
@@ -53,6 +54,7 @@ export type ScreenKey = keyof typeof SCREENS;
  * Management open everything a permission guards — as the sidebar shows it.
  */
 export const SCREEN_ACCESS: Partial<Record<ScreenKey, { needs?: PermissionKey; managementOnly?: true; explicit?: true }>> = {
+  workboard: { needs: 'work.own' },
   calendar: { needs: 'work.own' },
   team: { needs: 'work.team' },
   'all-tasks': { needs: 'work.all' },
@@ -83,6 +85,7 @@ export const SCREEN_ACCESS: Partial<Record<ScreenKey, { needs?: PermissionKey; m
 /** The address, as path segments: one screen for each shape. */
 const SHAPES: { match: (s: string[]) => boolean; key: ScreenKey }[] = [
   { match: (s) => s.length === 1 && s[0] === 'my-work', key: 'my-work' },
+  { match: (s) => s.length === 1 && s[0] === 'workboard', key: 'workboard' },
   { match: (s) => s.length === 1 && s[0] === 'calendar', key: 'calendar' },
   { match: (s) => s.length === 1 && s[0] === 'members', key: 'team' },
   { match: (s) => s.length === 1 && s[0] === 'all-work', key: 'all-tasks' },

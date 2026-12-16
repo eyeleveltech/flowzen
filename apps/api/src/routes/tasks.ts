@@ -4,7 +4,7 @@ import { createTaskRecord } from '../services/taskCreate.js';
 import { resolveTaskDepartment } from '../services/departmentMembership.js';
 import { deliverableRefusal } from '../services/deliverables.js';
 import { dayOf, ruleFromDueDate, withRepeatNext } from '../services/taskRepeat.js';
-import { Router, type Response } from 'express';
+import { Router, type NextFunction, type Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authenticate, requirePermission, hasPermission, type AuthRequest } from '../middleware/auth.js';
@@ -284,12 +284,14 @@ tasksRouter.get('/my', requirePermission('work.own'), async (req: AuthRequest, r
      */
     const places = await prisma.taskAssignee.findMany({
       where: { userId, taskId: { in: allMyTasks.map((t) => t.id) } },
-      select: { taskId: true, sortOrder: true },
+      select: { taskId: true, sortOrder: true, boardOrder: true },
     });
-    const placeOf = new Map(places.map((p) => [p.taskId, p.sortOrder]));
+    const placeOf = new Map(places.map((p) => [p.taskId, p]));
     const placed = (await withRepeatNext(orgId, formattedTasks)).map((t) => ({
       ...t,
-      sortOrder: placeOf.get(t.id) ?? null,
+      sortOrder: placeOf.get(t.id)?.sortOrder ?? null,
+      // Its place in its column on the Workboard, which reads this same list.
+      boardOrder: placeOf.get(t.id)?.boardOrder ?? null,
     }));
 
     /*
@@ -505,7 +507,8 @@ const orderSchema = z.object({
   taskIds: z.array(z.string().min(1)).min(1, 'Nothing to arrange').max(500, 'Too many tasks at once'),
 });
 
-tasksRouter.put('/my/order', requirePermission('work.own'), async (req: AuthRequest, res: Response, next) => {
+/** `field` is which screen was arranged: My Work (`sortOrder`) or the Workboard (`boardOrder`). */
+const saveOrder = (field: 'sortOrder' | 'boardOrder') => async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const parsed = orderSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -531,7 +534,7 @@ tasksRouter.put('/my/order', requirePermission('work.own'), async (req: AuthRequ
       ids.map((taskId, index) =>
         prisma.taskAssignee.update({
           where: { taskId_userId: { taskId, userId } },
-          data: { sortOrder: index },
+          data: field === 'sortOrder' ? { sortOrder: index } : { boardOrder: index },
         }),
       ),
     );
@@ -540,7 +543,12 @@ tasksRouter.put('/my/order', requirePermission('work.own'), async (req: AuthRequ
   } catch (error) {
     next(error);
   }
-});
+};
+
+tasksRouter.put('/my/order', requirePermission('work.own'), saveOrder('sortOrder'));
+
+/** PUT /api/tasks/my/board-order — one column of the Workboard, top to bottom. Never moves My Work. */
+tasksRouter.put('/my/board-order', requirePermission('work.own'), saveOrder('boardOrder'));
 
 // ── Everything, for the people who run the work ─────────────────────────────
 //

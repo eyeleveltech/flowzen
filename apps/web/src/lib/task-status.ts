@@ -17,6 +17,10 @@
 import { api } from '@/lib/api-v2';
 import { useWaitingOnStore } from '@/stores/waitingOn';
 
+/** The "Waiting on…" question on its own. Resolves undefined when cancelled. */
+export const askWaitingOn = (task: { title?: string; hasClient?: boolean }) =>
+  useWaitingOnStore.getState().ask({ hasClient: task.hasClient ?? true, title: task.title });
+
 /**
  * Change it, asking "Waiting on…" first when it goes on hold (QA19 fixes plan,
  * F06). Every on-hold path posted CLIENT, hard-coded, so an internal task with
@@ -32,7 +36,7 @@ export async function changeTaskStatus(
 ): Promise<boolean> {
   if (next === task.status) return false;
   if (next === 'ON_HOLD') {
-    const choice = await useWaitingOnStore.getState().ask({ hasClient: task.hasClient ?? true, title: task.title });
+    const choice = await askWaitingOn(task);
     if (choice === undefined) return false;
     await api.tasks.wait(task.id, choice);
   } else {

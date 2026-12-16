@@ -359,6 +359,11 @@ export interface OrgConfig {
     aiProvider?: string;
     aiModel?: string;
     aiBaseUrl?: string | null;
+    /** Zen questions per person per month (Management is never held to it); null: no limit. */
+    zenMonthlyQuestionLimit?: number | null;
+    /** US dollars per million tokens, for Settings → Usage → AI's cost estimate; null: no estimate. */
+    aiPriceInputPerMillion?: number | null;
+    aiPriceOutputPerMillion?: number | null;
     /** §14's working calendar. setup.admin only. */
     workingHoursStart?: string;
     workingHoursEnd?: string;
@@ -2030,6 +2035,8 @@ export const api = {
      * Only ever the caller's own desk — see PUT /tasks/my/order.
      */
     saveMyOrder: (taskIds: string[]) => put<{ success: boolean }>('/tasks/my/order', { taskIds }),
+    /** One column of the Workboard, top to bottom — its own order, so My Work's stays as it was. */
+    saveBoardOrder: (taskIds: string[]) => put<{ success: boolean }>('/tasks/my/board-order', { taskIds }),
     /** Title, assignee, due date, priority, notes — any subset. Status has its own route. */
     update: (id: string, body: Record<string, unknown>) =>
       patch<{ success: boolean; task: any }>(`/tasks/${id}`, body),
@@ -2713,6 +2720,8 @@ export const api = {
      * Opening it closes this month's "Usage review is ready" bell.
      */
     screens: () => get<UsageScreens>('/usage/screens'),
+    /** Management only: what the AI was used for this month, by whom, and about what it cost. */
+    ai: (month?: string) => get<AiUsageReport>(`/usage/ai${month ? `?month=${encodeURIComponent(month)}` : ''}`),
   },
 
   /** "Something confusing? Tell us" (Ease Plan 3). Sending is anybody's; reading and handling, Management's. */
@@ -3246,6 +3255,41 @@ export type DepartmentWork = {
 export type TeamScope =
   | { all: true }
   | { all: false; departments: { id: string; name: string; peopleCount: number }[] };
+
+/** One line of Settings → Usage → AI: a total of requests and tokens, and their estimated cost. */
+export type AiUsageTotals = {
+  questions: number;
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  /** Estimated US dollars; null when no prices are set. */
+  cost: number | null;
+};
+
+export type AiFeature = 'ZEN' | 'PROPOSAL_WRITER' | 'BRIEF_SUMMARY';
+
+export type AiUsageReport = {
+  success: boolean;
+  month: string;
+  /** Months with any use, newest first; this month is always there. */
+  months: string[];
+  priced: boolean;
+  prices: { inputPerMillion: number; outputPerMillion: number } | null;
+  limit: number | null;
+  models: string[];
+  total: AiUsageTotals;
+  features: (AiUsageTotals & { feature: AiFeature })[];
+  people: (AiUsageTotals & {
+    /** Null for what nobody asked for (the brief summary). */
+    userId: string | null;
+    name: string;
+    zenQuestions: number;
+    /** The limit they are held to; null for Management and when there is none. */
+    zenLimit: number | null;
+  })[];
+};
 
 export type UsageSummary = {
   success: boolean;

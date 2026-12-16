@@ -1,214 +1,154 @@
 # Flowzen
 
-> A workspace for digital agencies to take a business from first conversation to paid work — without duplicating the customer record along the way.
+Flowzen is EyeLevel Growth Studio's internal operating system. It runs the
+studio from the first cold contact to a paid invoice: sales, delivery, money,
+management views and an AI assistant, on one record per company.
+
+The product is specified in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+Read it before changing how anything works.
+
+## How the product is shaped
+
+Everything hangs off one spine: **Company → Work → Task**.
+
+- **Company:** one record for its whole life. Its status (prospect, client,
+  past) follows from what happens to it and is never typed in.
+- **Work:** a **Retainer** (monthly, with one **Month card** created
+  automatically each month) or a **Project** (one-time, with a quoted value and
+  milestones). The studio's own work is an **Internal project**.
+- **Task:** the smallest unit of work, measured in working hours.
+
+Around the spine:
 
-![Flowzen logo](https://raw.githubusercontent.com/eyeleveltech/flowzen/main/apps/web/public/logo_flowzen.png)
+- **Sales:** outreach entries (cold names), proposals with versions, and
+  GST-ready proformas.
+- **Money:** invoices (a mirror of Tally) and payments, costs (direct, company
+  or capital), monthly time splits, and profit per job.
+- **Management:** an hourly alert scanner, the Monday brief, a 3-month
+  forecast and the Founder page.
+- **Zen:** an AI assistant for Management and team leaders. It sees only what
+  the person asking can see. Zen's knowledge of the product lives in
+  [apps/api/src/services/zen/flowzen-guide.md](apps/api/src/services/zen/flowzen-guide.md).
+- **API:** a public REST API, webhooks, and an MCP endpoint for Claude and
+  ChatGPT, all under Settings → API.
+
+Rules the code holds to:
+
+- A status follows from other records. Nobody sets it by hand.
+- Money is shown only to people allowed to see it. The server enforces this,
+  and hidden figures come back as `null`, never `0`.
+- Records are soft-deleted, and changes go to an append-only activity log.
+- Alerts are plain arithmetic. AI drafts things; a person sends them.
+
+## Access
+
+Access is per person, per permission (`work.own`, `work.team`, `work.all`,
+`company.read`, `pipeline.read`, `money.figures`, `setup.admin` and others).
+A preset sets the starting switches: **Employee**, **Head**, **BD**,
+**Accounts** or **Management**. Any switch can then be changed for one person
+under Team → Access. Hiding something in the web app is presentation only;
+the API is what enforces access.
 
-Flowzen is a TypeScript monorepo for agency relationship management, delivery, and revenue operations. Its core model is one company record that gains related leads, quotations, engagements, projects, tasks, invoices, payments, and activity as the relationship progresses.
+## Repository layout
 
-> **Project status:** Active development. The public repository has no published release, package, repository homepage, or root README at the time this document was drafted. The internal build-status document is dated 2026-08-17; the repository was pushed more recently (2026-08-22), so detailed feature-status claims below should be treated as a documented snapshot rather than a release guarantee.
+```text
+apps/
+  api/       Express 4 REST API, Prisma schema and migrations, background jobs
+  web/       Next.js 16 web app (React 19)
+packages/
+  shared/    Types, permission presets and constants used by both apps
+docs/        PROJECT_BRIEF.md: the product specification
+scripts/     Database baseline, migration and restore helpers
+```
 
-## What it covers
+- **API:** Node.js 20+, TypeScript, Express 4, Prisma 6 on PostgreSQL 16, Zod.
+  Background jobs run inside the API process on cron schedules.
+- **Web:** Next.js 16, React 19, Tailwind CSS 4, TanStack Query, Zustand.
+- **Tooling:** npm workspaces and Turborepo. Tests use Vitest; the web app also
+  has Playwright end-to-end tests.
 
-- **CRM:** companies/clients, contacts, leads, pipeline stages, activities, quotations, and search.
-- **Project management:** projects, tasks, personal work, role-aware dashboards, and notifications.
-- **Revenue operations:** engagements, quotation-to-win flow, invoices, payments, expenses, and revenue views.
-- **Agency configuration:** organisation settings, tax and document numbering, team roles, module enablement, mail settings, and audit logging.
+## Running it locally
 
-The intended workflow is:
+You need Node.js 20+, npm 10+ and PostgreSQL 16. Docker is the easiest way to
+get the database.
 
-```mermaid
-flowchart LR
-  company[Company] --> lead[Lead]
-    lead --> quotation[Quotation]
-      quotation -->|Accepted| engagement[Engagement]
-        engagement --> project[Project tasks]
-          engagement --> invoice[Invoice]
-            invoice --> payment[Payment]
-              project --> relationship[Client relationship]
-                payment --> relationship
-                ```
+1. Install and create your environment file:
 
-                The repository also contains a more detailed visual system design and application-flow diagram:
+   ```bash
+   npm ci
+   cp .env.example .env
+   ```
 
-                - [System-design diagram (SVG)](https://github.com/eyeleveltech/flowzen/blob/main/docs/flowzen-system-design.svg)
-                - [Application-flow diagram (SVG)](https://github.com/eyeleveltech/flowzen/blob/main/docs/flowzen-application-flow.svg)
+   In `.env`, set at least `JWT_SECRET` (32+ random characters),
+   `POSTGRES_PASSWORD` and `DATABASE_URL`. The comments in `.env.example`
+   explain every setting. Never commit `.env`.
 
-                <!-- Add verified product screenshots or a hosted demo URL here when available. -->
+2. Start PostgreSQL. With Docker:
 
-                ## Architecture
+   ```bash
+   docker compose up -d postgres
+   ```
 
-                ```text
-                apps/
-                  web/       Next.js web application
-                    api/       Express REST API, Prisma schema/migrations, workers and services
-                    packages/
-                      shared/    Shared TypeScript types, constants, and Zod-related shared code
-                      docs/        Product workflow, system design, implementation plan, and build status
-                      scripts/     Database baseline, migration-generation, and restore helpers
-                      ```
+   Compose publishes PostgreSQL on `localhost:5433`, so point `DATABASE_URL`
+   at port `5433`.
 
-                      - **Web:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Query, Zustand, React Hook Form/Zod, Tiptap, Recharts, and Playwright/Vitest.
-                      - **API:** Express 4 on Node.js, TypeScript, Prisma 6/PostgreSQL, Zod, JWT/cookies, Helmet, CORS, Redis/BullMQ, cron workers, Nodemailer, Winston, and SSE.
-                      - **Data/infrastructure:** PostgreSQL 16 and Redis 7 in Docker Compose; Dockerfiles for both applications; GitHub Actions builds/tests and verifies Docker images.
-                      - **Monorepo tooling:** npm workspaces, Turborepo, Node.js 20+ and npm 10.
+3. Create the database and seed it:
 
-                      ### Implementation choices documented in the repo
+   ```bash
+   npm run db:generate
+   npm run db:migrate
+   npm run db:seed
+   ```
 
-                      - **One company record, no lead-to-client copying.** A company remains the same record from prospecting through delivery and billing; related entities attach to it.
-                      - **Multi-tenant, organisation-scoped data.** Organisation configuration, roles, modules, and records are scoped by organisation.
-                      - **Business invariants close to the data/service boundary.** The project documentation describes constraints such as one accepted quotation per lead, one engagement per won lead, and append-only activity history.
-                      - **Role ladder and server-side access enforcement.** User roles are documented as Super Admin, Admin, Manager, Sales, and Member; UI visibility is not the authorization boundary.
-                      - **Financial integrity over convenience.** Server-calculated monetary totals, forward-only document counters, invoice status derived from payments, and migrations instead of production `prisma db push` are explicit design rules.
-                      - **Feature modules, not a single universal sidebar.** CRM, PM, and Revenue are switchable modules; shared screens remain outside a module context.
+   `db:migrate` runs `prisma migrate dev`. Use it only on a local database you
+   can throw away.
 
-                      For the product rationale and fuller workflow, see [The Journey](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-JOURNEY.md), [workflow reference](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-WORKFLOW.md), and [master plan](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-MASTER-PLAN.md).
+4. Run both apps:
 
-                      ## Local development
+   ```bash
+   npm run dev
+   ```
 
-                      ### Prerequisites
+   The web app is on http://localhost:3000 and the API on
+   http://localhost:4000/api (health check: `/api/health`).
 
-                      - Node.js **20+**
-                      - npm **10+**
-                      - Docker Desktop / Docker Engine (recommended for PostgreSQL and Redis)
-                      - A local PostgreSQL 16-compatible database and Redis instance if you do not use Docker
+Optional features stay off until their settings are filled in: email (SMTP),
+Google Calendar, phone notifications (VAPID keys), API keys
+(`API_KEY_PEPPER`) and the Logins vault (`CREDENTIALS_KEY`). Zen's AI provider
+and key are set inside the app, under Settings → Zen assistant.
 
-                      ### 1. Clone and install
+## Checks
 
-                      ```bash
-                      git clone https://github.com/eyeleveltech/flowzen.git
-                      cd flowzen
-                      npm ci
-                      cp .env.example .env
-                      ```
+```bash
+npm run typecheck
+npm run lint
+npm run test        # API and web unit tests
+npm run test:e2e    # web end-to-end tests (Playwright)
+```
 
-                      Edit `.env` before running the application. At a minimum, set a strong, unique `JWT_SECRET` and a non-empty `POSTGRES_PASSWORD` if using Docker Compose. Do not commit `.env` or real API, SMTP, or database credentials.
+CI runs install, Prisma generate, lint, build and tests on every push and
+pull request to `main`, and checks that both Docker images build.
 
-                      ### 2. Start backing services
+If many test files fail to load after the repository has been moved to a new
+folder, run `npm install` at the root: the workspace links in `node_modules`
+still point to the old folder.
 
-                      **Recommended: run the complete stack with Docker Compose**
+## Deploying
 
-                      ```bash
-                      docker compose up --build
-                      ```
+Production runs with Docker Compose on a VPS. The API container backs up the
+database, applies pending migrations and then starts. Follow
+[DEPLOY.md](DEPLOY.md) for each deploy, and [MIGRATIONS.md](MIGRATIONS.md)
+before you change the schema. Never run `prisma db push` against production.
 
-                      This starts PostgreSQL, Redis, API, web, and a database-backup service. The web application is published on port `3000`; the API is bound to `127.0.0.1:4000`.
+In production, set `NEXT_PUBLIC_APP_URL` (or `CORS_ORIGIN`) to the real app
+address. The API accepts browser requests only from there.
 
-                      **Alternative: run only PostgreSQL and Redis in Docker, apps on the host**
+## Contributing
 
-                      ```bash
-                      docker compose up -d postgres redis
-                      ```
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers the words the product
+uses and the guide Zen reads, which must change whenever a screen or a rule
+does.
 
-                      When using the Compose PostgreSQL database from host-run applications, configure `DATABASE_URL` with host port **5433** (Compose maps host `5433` to container `5432`), for example:
+## License
 
-                      ```dotenv
-                      DATABASE_URL="postgresql://elitepm:YOUR_PASSWORD@localhost:5433/elitepm?schema=public"
-                      ```
-
-                      ### 3. Generate the client, apply migrations, and seed
-
-                      For a clean local database:
-
-                      ```bash
-                      npm run db:generate
-                      npm run db:migrate
-                      npm run db:seed
-                      ```
-
-                      `db:migrate` uses Prisma's development migration command. Use it only against a disposable local development database. Do **not** use `prisma db push` or destructive migration flags against production; follow [DEPLOY.md](https://github.com/eyeleveltech/flowzen/blob/main/DEPLOY.md) and [MIGRATIONS.md](https://github.com/eyeleveltech/flowzen/blob/main/MIGRATIONS.md) for production-safe deployment and recovery practices.
-
-                      ### 4. Run the apps
-
-                      From the repository root:
-
-                      ```bash
-                      npm run dev
-                      ```
-
-                      Or run each service independently:
-
-                      ```bash
-                      # terminal 1
-                      npm run dev --workspace=apps/api
-
-                      # terminal 2
-                      npm run dev --workspace=apps/web
-                      ```
-
-                      Defaults:
-
-                      | Service | URL |
-                      | --- | --- |
-                      | Web | `http://localhost:3000` |
-                      | API health check | `http://localhost:4000/api/health` |
-                      | API base URL | `http://localhost:4000/api` |
-
-                      `NEXT_PUBLIC_API_URL` defaults to `http://localhost:4000/api`; change it in `.env` if your API runs elsewhere.
-
-                      ### Optional integrations
-
-                      The app can be configured with SMTP credentials for application mail and, where applicable, Apify/OpenAI credentials for intelligence/outreach-related functionality. Leave optional integration fields blank unless you are actively configuring those features. Never place production tokens in example files, commits, issues, or screenshots.
-
-                      ## Quality checks
-
-                      ```bash
-                      # Build all workspace packages/apps
-                      npm run build
-
-                      # Lint all workspace packages/apps
-                      npm run lint
-
-                      # API unit tests
-                      npm run test --workspace=apps/api
-
-                      # Web unit tests
-                      npm run test --workspace=apps/web
-
-                      # Web Playwright end-to-end tests
-                      npm run test:e2e
-                      ```
-
-                      The CI workflow runs dependency installation, Prisma client generation, linting, builds, tests when a root test script is present, and Docker image builds for API and web. See [`.github/workflows/ci.yml`](https://github.com/eyeleveltech/flowzen/blob/main/.github/workflows/ci.yml).
-
-                      ## Current implementation status
-
-                      The repository's build-status handover (dated 2026-08-17) reports the v2 database, API routes, principal web pages, role-aware views, settings, mail configuration, and test suites as implemented. It specifically lists these as remaining or incomplete at that point:
-
-                      1. Automated daily scanner/notification production.
-                      2. Quotation and invoice PDF generation/storage.
-                      3. Editing configured lists (stages, lost reasons, sources, services) in the UI.
-                      4. Persisting values for stage forms/custom fields.
-                      5. Verified Google OAuth token handling.
-                      6. Expenses UI/API, reporting, project membership controls, and recurring task behavior.
-
-                      Consult [docs/BUILD-STATUS.md](https://github.com/eyeleveltech/flowzen/blob/main/docs/BUILD-STATUS.md) before planning work: it is a detailed handover and may be superseded by newer commits.
-
-                      ## Documentation
-
-                      - [Build status and handover](https://github.com/eyeleveltech/flowzen/blob/main/docs/BUILD-STATUS.md)
-                      - [Product journey](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-JOURNEY.md)
-                      - [End-to-end workflow reference](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-WORKFLOW.md)
-                      - [Master plan and system design](https://github.com/eyeleveltech/flowzen/blob/main/docs/FLOWZEN-MASTER-PLAN.md)
-                      - [Deployment guide](https://github.com/eyeleveltech/flowzen/blob/main/DEPLOY.md)
-                      - [Database migration guidance](https://github.com/eyeleveltech/flowzen/blob/main/MIGRATIONS.md)
-                      - [Contributing terminology](https://github.com/eyeleveltech/flowzen/blob/main/CONTRIBUTING.md)
-                      - [Known bugs and fixes](https://github.com/eyeleveltech/flowzen/blob/main/BUGS_AND_FIXES.md)
-
-                      ## Contributing
-
-                      Please read [CONTRIBUTING.md](https://github.com/eyeleveltech/flowzen/blob/main/CONTRIBUTING.md) before opening a change. It defines user-facing terminology, including **Client** for the customer record and **Lead** for sales opportunities, while preserving legacy code/API identifiers where necessary.
-
-                      Before submitting a pull request:
-
-                      1. Keep changes scoped and avoid committing secrets, generated local uploads, or database dumps.
-                      2. Run the relevant build, lint, and test commands above.
-                      3. Add or update tests for behavioral changes.
-                      4. For schema changes, generate and review a migration; treat unexpected drops, renames, and `NOT NULL` changes on existing data as a stop-and-review condition.
-
-                      ## Attribution and license
-
-                      GitHub identifies the repository owner as [@eyeleveltech](https://github.com/eyeleveltech). Public commit history shows contributions by multiple GitHub accounts, but it does not establish each contributor's product role or ownership. Add a maintainer/team attribution section only after the project owner confirms the names, roles, and wording.
-
-                      No license file or GitHub license metadata was present when this README was drafted. **All rights are reserved unless and until the repository owner adds an explicit license.**
-                      
+No license has been granted. All rights reserved by EyeLevel.
