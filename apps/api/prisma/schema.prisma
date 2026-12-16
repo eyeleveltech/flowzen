@@ -25,8 +25,8 @@ enum RolePreset {
 }
 
 model Organization {
-  id                    String   @id @default(cuid())
-  name                  String
+  id                      String   @id @default(cuid())
+  name                    String
   /// Which model provider Zen asks: GEMINI, OPENAI, ANTHROPIC or
   /// OPENAI_COMPATIBLE.
   ///
@@ -34,7 +34,7 @@ model Organization {
   /// providers lives in `services/ai`, and making it an enum would mean a
   /// migration every time one is added. `providerFor` falls back to Gemini for
   /// a value it does not know, so a bad row degrades rather than 500s.
-  aiProvider            String   @default("GEMINI")
+  aiProvider              String   @default("GEMINI")
   /// The key Zen answers with.
   ///
   /// On the organisation rather than in the environment so it can be changed
@@ -42,42 +42,50 @@ model Organization {
   /// `/config` never returns it and never has to, because the browser only
   /// needs to know whether one is set and the model is only ever called
   /// server-side. A key that reaches a browser is a key on every laptop.
-  aiApiKey              String?
+  aiApiKey                String?
   /// Which model to ask. Here rather than compiled in, so a newer one can be
   /// switched to without a deploy.
-  aiModel               String   @default("gemini-2.5-flash")
+  aiModel                 String   @default("gemini-2.5-flash")
   /// Where to send it, for a provider that has no fixed home.
   ///
   /// Null for the three named providers, which know their own endpoints. Set
   /// for OPENAI_COMPATIBLE, where the whole point is that the person chooses —
   /// OpenRouter, Groq, a local server.
-  aiBaseUrl             String?
-  proformaPrefix        String   @default("EL/PI")
-  financialYearStart    Int      @default(4) // April = 4
-  timezone              String   @default("Asia/Kolkata")
-  currency              String   @default("INR")
-  workingHoursStart     String   @default("10:00")
-  workingHoursEnd       String   @default("19:00")
-  workingDays           Int[]    @default([1, 2, 3, 4, 5, 6]) // Mon-Sat (0=Sun)
+  aiBaseUrl               String?
+  /// How many questions a person may ask Zen in a month. Null: no limit.
+  /// Management is never held to it: they set it, and they answer for the bill.
+  zenMonthlyQuestionLimit Int?
+  /// What the provider charges, in US dollars per million tokens, as its
+  /// pricing page says. Only for Settings → Usage → AI to estimate the bill;
+  /// null leaves the estimate out and shows the tokens alone.
+  aiPriceInputPerMillion  Decimal? @db.Decimal(10, 4)
+  aiPriceOutputPerMillion Decimal? @db.Decimal(10, 4)
+  proformaPrefix          String   @default("EL/PI")
+  financialYearStart      Int      @default(4) // April = 4
+  timezone                String   @default("Asia/Kolkata")
+  currency                String   @default("INR")
+  workingHoursStart       String   @default("10:00")
+  workingHoursEnd         String   @default("19:00")
+  workingDays             Int[]    @default([1, 2, 3, 4, 5, 6]) // Mon-Sat (0=Sun)
   /// §14 — "Sundays and public holidays excluded". `workingDays` handled the
   /// Sundays; nothing handled the holidays, so Pongal and Diwali counted as
   /// working time and every elapsed figure was overstated. ISO "YYYY-MM-DD"
   /// dates, because a public holiday is a specific day, not a weekday rule.
-  holidays              String[] @default([])
+  holidays                String[] @default([])
   /// The kit stock check (assets self-service plan): every N months, on the
   /// first working day, holders confirm what they still have. 0 = off.
-  assetCheckMonths      Int      @default(3)
+  assetCheckMonths        Int      @default(3)
   /// Settings → Integrations: lets people connect Google Calendar. Off until
   /// an admin turns it on, and only offered when the server has Google keys.
-  googleCalendarEnabled Boolean  @default(false)
+  googleCalendarEnabled   Boolean  @default(false)
   /// Settings → Integrations: phone notifications (Web Push). Off until an
   /// admin turns it on, and only offered when the server has VAPID keys. Off
   /// means nothing is sent and the Profile card is hidden.
-  pushEnabled           Boolean  @default(false)
+  pushEnabled             Boolean  @default(false)
   /// Settings → API: "Allow API keys" (API Plan 1). Off by default, and off
   /// refuses every key at once — the keys themselves are kept, so switching
   /// it back on needs nothing re-issued.
-  apiEnabled            Boolean  @default(false)
+  apiEnabled              Boolean  @default(false)
 
   // Organisation identity — Settings' own "Organisation" tab has always
   // collected these; there was nowhere real for them to land.
@@ -200,6 +208,7 @@ model Organization {
   clientRates                ClientRate[]
   zenConversations           ZenConversation[]
   zenMemories                ZenMemory[]
+  aiUsage                    AiUsageMonth[]
   costs                      Cost[]
   storedFiles                StoredFile[]
   subscriptionPlatforms      SubscriptionPlatform[]
@@ -1579,6 +1588,11 @@ model TaskAssignee {
   /// group, so new work is seen rather than landing under a list somebody
   /// already put in order.
   sortOrder  Int?
+  /// Where it sits on THIS person's Workboard, within its column. Its own
+  /// number, not `sortOrder`: My Work's groups are by due date and the board's
+  /// columns are by status, so one number for both would have arranging the
+  /// board scramble My Work. Null until they arrange that column.
+  boardOrder Int?
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   user User @relation("TaskAssignments", fields: [userId], references: [id], onDelete: Cascade)
@@ -2659,6 +2673,55 @@ model ZenMemory {
 
   @@index([userId, createdAt])
   @@map("zen_memories")
+}
+
+/// What asked the model.
+enum AiFeature {
+  /// The Zen assistant.
+  ZEN
+  /// Write with AI, on a proposal's Document tab.
+  PROPOSAL_WRITER
+  /// The paragraph at the top of the Monday brief. Nobody asked it: no person.
+  BRIEF_SUMMARY
+}
+
+/// How much one person used the AI in one month, for one feature and model.
+///
+/// Added to on every request to the model, so a question that fails halfway
+/// still counts what it spent. Kept as running totals rather than a row per
+/// question: the question is how much, by whom, not what was asked (that is
+/// the activity log's).
+///
+/// No unique key: a system row has no person, and Postgres treats two nulls as
+/// different. The writer adds to the row it finds and makes one when there is
+/// none; two first requests at the same moment can make two rows, and every
+/// reader sums, so that costs nothing.
+model AiUsageMonth {
+  id               String    @id @default(cuid())
+  organizationId   String
+  /// Null for work nobody asked for (the brief summary).
+  userId           String?
+  /// "2026-12", in the organisation's time zone.
+  month            String
+  feature          AiFeature
+  model            String
+  /// Questions a person asked: one per question, however many requests it took.
+  questions        Int       @default(0)
+  /// Requests sent to the model: one, plus one per round of lookups.
+  requests         Int       @default(0)
+  /// Tokens sent that were not read from the provider's cache.
+  inputTokens      Int       @default(0)
+  outputTokens     Int       @default(0)
+  cacheReadTokens  Int       @default(0)
+  cacheWriteTokens Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, month])
+  @@index([organizationId, userId, month, feature, model])
+  @@map("ai_usage_months")
 }
 
 // ── Calendar events: meetings, shoots, and the gear they reserve ────────────

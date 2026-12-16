@@ -38,6 +38,28 @@ export function MyWorkSkeleton() {
   );
 }
 
+/** The Workboard: the client tiles, a toolbar, then the four columns. */
+export function WorkboardSkeleton() {
+  return (
+    <div className="page-shell" aria-busy="true" aria-label="Loading your board">
+      <div className="mb-4 flex gap-2 overflow-hidden">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="w-37 shrink-0 md:w-auto md:flex-1">{block('h-20 w-full')}</div>
+        ))}
+      </div>
+      <div className="mb-3 flex items-center justify-between">
+        {block('h-9 w-36')}
+        {block('h-9 w-56')}
+      </div>
+      <div className="grid gap-3 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className={i > 0 ? 'max-md:hidden' : ''}>{block('h-104 w-full')}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** All tasks: tiles, a filter bar, then the table. */
 export function TaskListSkeleton() {
   return (

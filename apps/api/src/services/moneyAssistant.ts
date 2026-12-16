@@ -14,6 +14,7 @@ import {
   type AiUsage,
 } from './ai/index.js';
 import { ZEN_TOOLS, runZenTool } from './zenTools.js';
+import { AiFeature, recordAiUsage } from './aiUsage.js';
 import { ZEN_JOB_TOOLS, isZenJob, runZenJob, type ZenCard } from './zenJobs.js';
 import { asSeenBy, isManagement, seesClients, seesMoney, zenToolAllowed, zenToolsFor, type ZenAsker } from './zenAccess.js';
 import {
@@ -272,10 +273,12 @@ export async function settingsFor(organizationId: string): Promise<{
   apiKey: string;
   model: string;
   baseUrl?: string;
+  /** The organisation's, for which month a request's tokens count against. */
+  timezone: string;
 }> {
   const org = await prisma.organization.findUnique({
     where: { id: organizationId },
-    select: { aiProvider: true, aiApiKey: true, aiModel: true, aiBaseUrl: true },
+    select: { aiProvider: true, aiApiKey: true, aiModel: true, aiBaseUrl: true, timezone: true },
   });
   if (!org?.aiApiKey) throw new AssistantNotConfigured();
 
@@ -289,7 +292,7 @@ export async function settingsFor(organizationId: string): Promise<{
     throw new AssistantFailed(`Set the ${provider.label} address in Settings → Zen assistant.`);
   }
 
-  return { provider, apiKey: org.aiApiKey, model, baseUrl };
+  return { provider, apiKey: org.aiApiKey, model, baseUrl, timezone: org.timezone || 'Asia/Kolkata' };
 }
 
 /**
@@ -634,7 +637,7 @@ export async function* streamMoneyAssistant(opts: {
   void,
   unknown
 > {
-  const [{ provider, apiKey, model, baseUrl }, asker, orient, where, memories] = await Promise.all([
+  const [{ provider, apiKey, model, baseUrl, timezone }, asker, orient, where, memories] = await Promise.all([
     settingsFor(opts.organizationId),
     prisma.user.findUnique({ where: { id: opts.userId }, select: { name: true } }),
     orientation(opts.organizationId, opts.month, opts.asker),
@@ -695,6 +698,15 @@ export async function* streamMoneyAssistant(opts: {
     }
     logUsage(opts.organizationId, round, model, reply.usage);
     clock.request(reply.usage);
+    await recordAiUsage({
+      organizationId: opts.organizationId,
+      userId: opts.userId,
+      feature: AiFeature.ZEN,
+      model,
+      timezone,
+      usage: reply.usage,
+      question: round === 0,
+    });
 
     // Why it stopped comes before what it said.
     if (reply.stop === 'refusal') {
@@ -765,7 +777,7 @@ export async function askMoneyAssistant(opts: {
   /** Set when the answer hit the ceiling: "(Answer cut short.)" */
   note?: string;
 }> {
-  const [{ provider, apiKey, model, baseUrl }, asker, orient, where, memories] = await Promise.all([
+  const [{ provider, apiKey, model, baseUrl, timezone }, asker, orient, where, memories] = await Promise.all([
     settingsFor(opts.organizationId),
     prisma.user.findUnique({ where: { id: opts.userId }, select: { name: true } }),
     orientation(opts.organizationId, opts.month, opts.asker),
@@ -811,6 +823,15 @@ export async function askMoneyAssistant(opts: {
     });
     logUsage(opts.organizationId, round, model, reply.usage);
     clock.request(reply.usage);
+    await recordAiUsage({
+      organizationId: opts.organizationId,
+      userId: opts.userId,
+      feature: AiFeature.ZEN,
+      model,
+      timezone,
+      usage: reply.usage,
+      question: round === 0,
+    });
     // Not streamed: the first word is ready when the whole of this turn is.
     if (reply.text) clock.firstText();
 

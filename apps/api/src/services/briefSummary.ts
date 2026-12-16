@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { logger } from '../utils/logger.js';
 import { AssistantNotConfigured } from './ai/index.js';
 import { settingsFor } from './moneyAssistant.js';
+import { AiFeature, recordAiUsage } from './aiUsage.js';
 import type { MondayBrief } from '../routes/brief.js';
 import { forgetBrief } from './briefCache.js';
 
@@ -141,7 +142,7 @@ export async function generateBriefSummary(
   brief: MondayBrief,
 ): Promise<{ text: string; generatedAt: Date; model: string } | null> {
   try {
-    const { provider, apiKey, model, baseUrl } = await settingsFor(orgId);
+    const { provider, apiKey, model, baseUrl, timezone } = await settingsFor(orgId);
     const input = summaryInputFrom(brief);
     const reply = await provider.complete({
       apiKey,
@@ -153,6 +154,8 @@ export async function generateBriefSummary(
       temperature: 0.2,
       maxOutputTokens: 16_000,
     });
+    // Nobody asked for it: the studio's own line on Settings → Usage → AI.
+    await recordAiUsage({ organizationId: orgId, userId: null, feature: AiFeature.BRIEF_SUMMARY, model, timezone, usage: reply.usage });
     if (reply.stop === 'refusal' || !reply.text.trim()) {
       logger.warn(`Monday brief summary for org ${orgId}: the model ${reply.stop === 'refusal' ? 'declined' : 'wrote nothing'}.`);
       return null;

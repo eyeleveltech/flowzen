@@ -8,6 +8,7 @@ import type {
   AiStream,
   AiToolCall,
   AiTurn,
+  AiUsage,
 } from './types.js';
 
 /**
@@ -35,6 +36,23 @@ import type {
  * "parse what parses" silently drops half the arguments, which looks like the
  * model asking a vaguer question than it did.
  */
+
+/** Tokens, as OpenAI counts them: the prompt count includes what came from the cache. */
+type OpenAiUsage = {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number } | null;
+};
+const usageOf = (u: OpenAiUsage | null | undefined): AiUsage | undefined => {
+  if (!u) return undefined;
+  const cached = u.prompt_tokens_details?.cached_tokens ?? 0;
+  return {
+    input: Math.max(0, (u.prompt_tokens ?? 0) - cached),
+    output: u.completion_tokens ?? 0,
+    cacheRead: cached,
+    cacheCreation: 0,
+  };
+};
 
 type ToolCallDelta = {
   index?: number;
@@ -162,6 +180,13 @@ function make(opts: {
       ? { max_completion_tokens: req.maxOutputTokens }
       : { max_tokens: req.maxOutputTokens }),
     ...(stream ? { stream: true } : {}),
+    /*
+     * The token count on a streamed answer comes only when asked for. OpenAI
+     * only: an older compatible server can reject a field it does not know,
+     * and a count is not worth a broken answer. Many send one anyway, and it
+     * is read whenever it arrives.
+     */
+    ...(stream && opts.id === 'OPENAI' ? { stream_options: { include_usage: true } } : {}),
   });
 
   const post = async (req: AiRequest, stream: boolean) => {
@@ -235,9 +260,12 @@ function make(opts: {
       const res = await post(req, false);
       const data = (await res.json()) as {
         choices?: { message?: { content?: string | null; tool_calls?: ToolCallDelta[] } }[];
+        usage?: OpenAiUsage | null;
       };
       const message = data.choices?.[0]?.message;
+      const usage = usageOf(data.usage);
       return {
+        ...(usage ? { usage } : {}),
         text: (message?.content ?? '').trim(),
         calls: (message?.tool_calls ?? [])
           .filter((c) => c.function?.name)
@@ -258,16 +286,20 @@ function make(opts: {
         // thing tying a fragment to the call it belongs to.
         const building = new Map<number, { id?: string; name: string; args: string }>();
         let text = '';
+        let usage: AiUsage | undefined;
 
         for await (const payload of sseLines(res.body)) {
           let parsed: {
             choices?: { delta?: { content?: string | null; tool_calls?: ToolCallDelta[] } }[];
+            usage?: OpenAiUsage | null;
           };
           try {
             parsed = JSON.parse(payload);
           } catch {
             continue;
           }
+          // The count arrives in a chunk of its own, with no choices.
+          usage = usageOf(parsed.usage) ?? usage;
           const delta = parsed.choices?.[0]?.delta;
           if (!delta) continue;
           if (delta.content) {
@@ -289,6 +321,7 @@ function make(opts: {
         }
 
         return {
+          ...(usage ? { usage } : {}),
           text: text.trim(),
           calls: [...building.entries()]
             .sort(([a], [b]) => a - b)

@@ -511,19 +511,14 @@ export async function runZenLookup(
         orderBy: { raisedAt: 'desc' },
         select: { number: true, status: true, amount: true, total: true, validTill: true },
       });
-      const fee = money(card.revenue);
-      const visible = card.costs.filter((c) => !isSalary(c.category, c.vendor));
-      const external = card.costs.reduce((s, c) => s + money(c.amount), 0);
-      const paid = card.invoice ? card.invoice.payments.reduce((s, p) => s + money(p.amount), 0) : 0;
       const late = (t: (typeof card.tasks)[number]) =>
         !['DONE', 'CANCELLED'].includes(t.status) && day(t.dueDate)! < today;
       // Promised vs delivered, and how the client is (retainer health plan).
       const promised = (await deliverablesForCards([card.id])).get(card.id) ?? [];
-      return {
+      const work = {
         client: company.name,
         month: card.month,
         monthStatus: card.status,
-        fee,
         link: retainerMonthLink(card.retainerId, card.month),
         clientHealth: card.health ? { health: card.health, note: card.healthNote } : 'not set',
         deliverables: promised.map((d) => ({ name: d.name, promised: d.promised, delivered: d.delivered, short: d.short })),
@@ -541,6 +536,45 @@ export async function runZenLookup(
             link: taskLink(t.id),
           })),
         },
+      };
+      const nextBillingStep = card.invoice
+        ? card.invoice.status === 'PAID'
+          ? 'Paid'
+          : 'Record payment'
+        : proforma
+          ? 'Enter invoice'
+          : 'Raise proforma';
+
+      /*
+       * Somebody who sees the work but not the money (a team leader): the
+       * month's work, and the billing state if they may see paid or unpaid —
+       * never a fee, a cost, a profit or an amount. Built without the figures
+       * rather than stripped of them afterwards, so a figure added to the
+       * full answer later cannot leak through here.
+       */
+      if (session && !hasPermission(session, 'money.figures')) {
+        const status = hasPermission(session, 'money.status');
+        return {
+          ...work,
+          costsEntered: card.costs.length,
+          ...(status
+            ? {
+                proforma: proforma ? { number: proforma.number, status: proforma.status, validTill: day(proforma.validTill) } : null,
+                invoice: card.invoice ? { number: card.invoice.number, status: card.invoice.status, due: day(card.invoice.dueAt) } : null,
+                nextBillingStep,
+              }
+            : {}),
+          note: 'The fee, costs, profit and billing amounts are not part of what this person can see. Management can answer those.',
+        };
+      }
+
+      const fee = money(card.revenue);
+      const visible = card.costs.filter((c) => !isSalary(c.category, c.vendor));
+      const external = card.costs.reduce((s, c) => s + money(c.amount), 0);
+      const paid = card.invoice ? card.invoice.payments.reduce((s, p) => s + money(p.amount), 0) : 0;
+      return {
+        ...work,
+        fee,
         costs: {
           entered: card.costs.length,
           total: card.costs.length ? external : null,
@@ -570,13 +604,7 @@ export async function runZenLookup(
               balance: money(card.invoice.amount) - paid,
             }
           : null,
-        nextBillingStep: card.invoice
-          ? card.invoice.status === 'PAID'
-            ? 'Paid'
-            : 'Record payment'
-          : proforma
-            ? 'Enter invoice'
-            : 'Raise proforma',
+        nextBillingStep,
         billingLink: '/money?tab=billing',
       };
     }

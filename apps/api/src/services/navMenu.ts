@@ -46,6 +46,7 @@ export interface MenuItemRule {
 export const MENU_ITEMS: readonly MenuItemRule[] = [
   // DAILY
   { href: '/my-work' },
+  { href: '/workboard', needs: 'work.own' },
   { href: '/founder', needs: 'founder.view', managementOnly: true, explicit: true },
   { href: '/calendar', needs: 'work.own' },
   { href: '/members', needs: 'work.team' },

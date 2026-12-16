@@ -66,7 +66,7 @@ describe('Pinned, the usual sections, Hidden (n)', () => {
     const user = as('EMPLOYEE', { pinned: ['/calendar'], hidden: [HOME_HREF, '/calendar', '/assets'] });
     expect(hrefs(hiddenItems(user))).toEqual(['/assets']);
     expect(hrefs(pinnedItems(user))).toEqual(['/calendar']);
-    expect(sectionHrefs(user)).toEqual([HOME_HREF]);
+    expect(sectionHrefs(user)).toEqual([HOME_HREF, '/workboard']);
   });
 
   it('ignores hrefs that are not menu items, and duplicates', () => {
@@ -118,8 +118,18 @@ describe('pins never grant access', () => {
 });
 
 describe('the phone’s tabs', () => {
-  /** Today's rule, written out: the first four primaries they can open. */
-  const defaultTabs = (user: MenuUser) => NAV_ITEMS.filter((i) => i.isPrimaryMobile && offered(i, user)).slice(0, 4);
+  /** The rule, written out: the first four primaries they can open, then the Workboard while there is room. */
+  const defaultTabs = (user: MenuUser) => {
+    const primaries = NAV_ITEMS.filter((i) => i.isPrimaryMobile && offered(i, user));
+    return [...primaries, ...NAV_ITEMS.filter((i) => i.href === '/workboard')].slice(0, 4);
+  };
+
+  it('the Workboard fills an Employee’s empty tab, and takes nobody’s', () => {
+    expect(hrefs(bottomTabsFor(as('EMPLOYEE')))).toEqual(['/my-work', '/calendar', '/workboard']);
+    for (const preset of ['HEAD', 'BD', 'ACCOUNTS', 'MANAGEMENT'] as RolePreset[]) {
+      expect(hrefs(bottomTabsFor(as(preset))), preset).not.toContain('/workboard');
+    }
+  });
 
   it('with pins: My Work and the first three pins', () => {
     const user = as('MANAGEMENT', { pinned: ['/money', '/calendar', '/forecast', '/logins'] });

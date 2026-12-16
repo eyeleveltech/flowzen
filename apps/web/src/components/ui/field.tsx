@@ -23,6 +23,11 @@ export interface FieldProps {
   /** For a date or number: the earliest and latest it may be. */
   min?: string;
   max?: string;
+  /**
+   * For a number: "any" to take decimals. Without it the browser's default
+   * step of 1 refuses a value like 84.50 and the form will not submit.
+   */
+  step?: string;
 }
 
 export function Field({
@@ -44,6 +49,7 @@ export function Field({
   className = '',
   min,
   max,
+  step,
 }: FieldProps) {
   const generatedId = useId();
   const fieldId = id || generatedId;
@@ -90,6 +96,7 @@ export function Field({
             autoComplete={autoComplete}
             min={min}
             max={max}
+            step={step}
             aria-invalid={!!error}
             aria-describedby={error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined}
             className={`w-full rounded-input border bg-white ${

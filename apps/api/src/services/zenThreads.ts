@@ -224,6 +224,7 @@ export type PageContext = {
 /** The sidebar's names for its screens. */
 const SCREENS: Record<string, string> = {
   '/my-work': 'My Work',
+  '/workboard': 'Workboard',
   '/calendar': 'Calendar',
   '/members': 'Team',
   '/all-work': 'All tasks',

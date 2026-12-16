@@ -113,8 +113,8 @@ describe('who may ask Zen', () => {
 describe("what a team leader's Zen can use", () => {
   it('their work, their team and the kit — not money, clients or the pipeline', () => {
     const names = zenToolsFor(asker(HEAD), ALL_TOOLS).map((t) => t.name);
-    expect(names).toEqual(expect.arrayContaining(['getTasks', 'getProjects', 'getTeamLoad', 'getDepartment', 'getAssets', 'getAlerts', 'getHistory', 'draftTask', 'prepareTasks', 'prepareTaskChanges', 'prepareEvent', 'rememberThis']));
-    for (const hidden of ['getMonth', 'getInvoices', 'getCosts', 'getMonthCard', 'getForecast', 'getSubscriptions', 'getBrief', 'searchClients', 'getClient', 'getOutreach', 'getPipeline', 'getProformas', 'prepareFollowUp', 'prepareSalesStep', 'prepareMonthClose']) {
+    expect(names).toEqual(expect.arrayContaining(['getTasks', 'getProjects', 'getMonthCard', 'getTeamLoad', 'getDepartment', 'getAssets', 'getAlerts', 'getHistory', 'draftTask', 'prepareTasks', 'prepareTaskChanges', 'prepareEvent', 'rememberThis']));
+    for (const hidden of ['getMonth', 'getInvoices', 'getCosts', 'getForecast', 'getSubscriptions', 'getBrief', 'searchClients', 'getClient', 'getOutreach', 'getPipeline', 'getProformas', 'prepareFollowUp', 'prepareSalesStep', 'prepareMonthClose']) {
       expect(names).not.toContain(hidden);
     }
   });
@@ -178,6 +178,33 @@ describe('what a team leader reads through Zen', () => {
     const sent = JSON.stringify(bodyOf(fetchMock, 1));
     expect(sent).toContain('Website');
     expect(sent).not.toContain('250000');
+  });
+
+  it("a retainer month: its work and billing state, never a figure", async () => {
+    p.company.findFirst.mockResolvedValue({ id: 'co-1', name: 'Da One' });
+    p.monthCard.findFirst.mockResolvedValue({
+      id: 'mc-1',
+      month: '2026-12',
+      status: 'OPEN',
+      revenue: 180000,
+      retainerId: 'ret-1',
+      health: 'GOOD',
+      healthNote: null,
+      invoice: { number: 'INV-77', amount: 212400, status: 'SENT', dueAt: new Date('2026-12-30'), payments: [{ amount: 50000 }] },
+      costs: [{ category: 'Software', vendor: 'Figma', amount: 4321, incurredAt: new Date('2026-12-03'), confirmed: true }],
+      tasks: [{ id: 't-1', title: 'December reels', status: 'IN_PROGRESS', dueDate: new Date('2026-12-20'), assignees: [{ user: { name: 'Janani' } }] }],
+    });
+    p.proforma.findFirst.mockResolvedValue({ number: 'PF-12', status: 'SENT', amount: 180000, total: 212400, validTill: new Date('2026-12-15') });
+    p.monthCardDeliverable.findMany.mockResolvedValue([]);
+    p.deliverableAdjustment.findMany.mockResolvedValue([]);
+    const fetchMock = scripted([{ functionCall: { name: 'getMonthCard', args: { client: 'Da One' } } }], [{ text: 'One task open.' }]);
+    await request(app).post('/api/assistant/ask').set(...auth(HEAD)).send({ question: "what's left on Da One this month" });
+    const sent = JSON.stringify(bodyOf(fetchMock, 1));
+    expect(sent).toContain('December reels');
+    expect(sent).toContain('INV-77');
+    expect(sent).toContain('Record payment');
+    for (const figure of ['180000', '212400', '50000', '4321', '162400', 'Figma']) expect(sent).not.toContain(figure);
+    expect(sent).toContain('Management can answer those');
   });
 
   it("another department's page is refused", async () => {

@@ -150,14 +150,21 @@ describe('an API key', () => {
 
   it('hashes with the server pepper, so the database alone cannot be turned back into keys', () => {
     const before = hashKey(KEY.key);
+    const saved = process.env.API_KEY_PEPPER;
     process.env.API_KEY_PEPPER = 'a-different-pepper-that-is-long-enough-1234';
     try {
       expect(hashKey(KEY.key)).not.toBe(before);
     } finally {
-      delete process.env.API_KEY_PEPPER;
+      if (saved === undefined) delete process.env.API_KEY_PEPPER;
+      else process.env.API_KEY_PEPPER = saved;
     }
     expect(sameHash(before, hashKey(KEY.key))).toBe(true);
-    expect(sameHash(before, hashKey(`${KEY.key.slice(0, -1)}x`))).toBe(false);
+    // One character changed. Always to a different one: the key is random, and
+    // a fixed replacement is a no-op whenever the key already ends in it.
+    const last = KEY.key.at(-1);
+    const otherKey = `${KEY.key.slice(0, -1)}${last === 'x' ? 'y' : 'x'}`;
+    expect(otherKey).not.toBe(KEY.key);
+    expect(sameHash(before, hashKey(otherKey))).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   AssistantFailed,
 } from '../services/moneyAssistant.js';
 import { providerChoices } from '../services/ai/index.js';
+import { ZenLimitReached, checkZenLimit } from '../services/aiUsage.js';
 import { openThread, recordExchange, discardIfUnused } from '../services/zenThreads.js';
 import { prisma } from '../lib/prisma.js';
 import { moneyClock, orgMonth } from '../utils/moneyDates.js';
@@ -114,6 +115,9 @@ assistantRouter.post('/ask', requireZen, async (req: AuthRequest, res: Response,
       return;
     }
 
+    // Over this month's limit: refused before a thread is opened or a model asked.
+    await checkZenLimit(req.user!);
+
     const month = parsed.data.month ?? orgMonth((await moneyClock(req.user!.organizationId)).timezone);
 
     /*
@@ -183,6 +187,10 @@ assistantRouter.post('/ask', requireZen, async (req: AuthRequest, res: Response,
      * which is the one thing that does not help.
      */
     if (opened) await discardIfUnused(opened);
+    if (error instanceof ZenLimitReached) {
+      res.status(429).json({ success: false, error: error.message, code: 'ZEN_LIMIT' });
+      return;
+    }
     if (error instanceof AssistantNotConfigured) {
       res.status(409).json({ success: false, error: error.message, code: 'NO_KEY' });
       return;
@@ -416,6 +424,18 @@ assistantRouter.post('/stream', requireZen, async (req: AuthRequest, res: Respon
   const parsed = askSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ success: false, error: parsed.error.issues[0].message });
+    return;
+  }
+
+  // Over this month's limit: a plain refusal, before the stream opens.
+  try {
+    await checkZenLimit(req.user!);
+  } catch (error) {
+    if (error instanceof ZenLimitReached) {
+      res.status(429).json({ success: false, error: error.message, code: 'ZEN_LIMIT' });
+      return;
+    }
+    res.status(500).json({ success: false, error: 'Something went wrong asking Zen.' });
     return;
   }
 

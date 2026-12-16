@@ -1,3 +1,8 @@
+> **Historical, kept for reference only.** This audit is of the product
+> Flowzen replaced in August 2026 (CRM / PM / Revenue modules, leads,
+> quotations). None of it describes the current app. For what Flowzen is now,
+> read [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+
 # Flowzen — Product Gap & UX Audit (2026-07-30, updated 2026-07-31 after fixes)
 
 Three-angle audit: (A) compliance with the owner's standard (the 65-item `corrections.md`,

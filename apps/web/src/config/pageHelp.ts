@@ -80,6 +80,16 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     readMore: 'stage-tasks',
   },
+  '/workboard': {
+    title: 'Workboard',
+    purpose: 'Your own tasks as a board, and the clients they are for. The same tasks as My Work, by how far along they are.',
+    steps: [
+      'Drag a card to another column to change its status. On a phone, use the menu on the card. On hold asks what it is waiting on.',
+      'Click a client along the top to see only their tasks. The blocks on each one are its tasks, in the colours of the columns.',
+      'By client gives every client a row of their own. Click a card to open the task.',
+    ],
+    readMore: 'stage-tasks',
+  },
   '/founder': {
     title: 'Founder',
     purpose: 'How the business is doing over time: the last 12 months and this month so far.',

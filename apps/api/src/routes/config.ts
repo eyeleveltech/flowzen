@@ -93,6 +93,10 @@ configRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunction
         aiConfigured: Boolean(org.aiApiKey),
         aiProvider: org.aiProvider,
         aiModel: org.aiModel,
+        // Settings → Zen assistant: the monthly limit and the prices for the cost estimate.
+        zenMonthlyQuestionLimit: org.zenMonthlyQuestionLimit,
+        aiPriceInputPerMillion: org.aiPriceInputPerMillion === null ? null : Number(org.aiPriceInputPerMillion),
+        aiPriceOutputPerMillion: org.aiPriceOutputPerMillion === null ? null : Number(org.aiPriceOutputPerMillion),
         aiBaseUrl: org.aiBaseUrl,
 
         /** When a deal or a lead counts as going stale, in days since its last touch. */
@@ -269,6 +273,11 @@ const orgUpdateSchema = z.object({
   aiApiKey: z.string().trim().max(200).optional(),
   aiProvider: z.enum(AI_PROVIDER_IDS).optional(),
   aiModel: z.string().trim().min(1).max(100).optional(),
+  /** Zen questions per person per month; null clears the limit. Management is never held to it. */
+  zenMonthlyQuestionLimit: z.number().int().min(1, 'At least 1 question').max(100000, 'That is not a limit').nullable().optional(),
+  /** US dollars per million tokens, from the provider's pricing page; null leaves the estimate out. */
+  aiPriceInputPerMillion: z.number().min(0, 'A price cannot be below zero').max(1000, 'Per million tokens, in dollars').nullable().optional(),
+  aiPriceOutputPerMillion: z.number().min(0, 'A price cannot be below zero').max(1000, 'Per million tokens, in dollars').nullable().optional(),
   /*
    * Only meaningful for OPENAI_COMPATIBLE, and validated as a URL so a
    * half-typed address fails here rather than as a fetch error mid-answer.
@@ -348,6 +357,9 @@ configRouter.patch('/', requirePermission('setup.admin'), async (req: AuthReques
         ...(data.aiApiKey !== undefined ? { aiApiKey: data.aiApiKey || null } : {}),
         ...(data.aiProvider !== undefined ? { aiProvider: data.aiProvider } : {}),
         ...(data.aiModel !== undefined ? { aiModel: data.aiModel } : {}),
+        ...(data.zenMonthlyQuestionLimit !== undefined ? { zenMonthlyQuestionLimit: data.zenMonthlyQuestionLimit } : {}),
+        ...(data.aiPriceInputPerMillion !== undefined ? { aiPriceInputPerMillion: data.aiPriceInputPerMillion } : {}),
+        ...(data.aiPriceOutputPerMillion !== undefined ? { aiPriceOutputPerMillion: data.aiPriceOutputPerMillion } : {}),
         ...(data.aiBaseUrl !== undefined ? { aiBaseUrl: data.aiBaseUrl || null } : {}),
         ...(data.googleCalendarEnabled !== undefined ? { googleCalendarEnabled: data.googleCalendarEnabled } : {}),
         ...(data.pushEnabled !== undefined ? { pushEnabled: data.pushEnabled } : {}),

@@ -24,6 +24,7 @@ import { hasPermission, type AuthRequest } from '../middleware/auth.js';
  */
 const SCREEN_PERMISSION: Record<string, PermissionKey | null> = {
   '/my-work': null,
+  '/workboard': null,
   '/calendar': null,
   '/assets': null,
   '/members': 'work.team',

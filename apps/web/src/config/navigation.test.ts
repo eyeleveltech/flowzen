@@ -104,7 +104,7 @@ describe('what each preset actually gets', () => {
     // do inside it — hand anything over, see what it cost — the server refuses.
     //
     // And the Calendar: everybody books and is booked on shoots and meetings.
-    expect(seenBy('EMPLOYEE')).toEqual(['My Work', 'Calendar', 'Assets']);
+    expect(seenBy('EMPLOYEE')).toEqual(['My Work', 'Workboard', 'Calendar', 'Assets']);
   });
 
   it('shows an Employee both rows without a heading over either', () => {
@@ -112,11 +112,11 @@ describe('what each preset actually gets', () => {
     // three items there — so the section used to reduce to a MANAGEMENT
     // heading carrying one row about who is holding a lens. A heading over a
     // single link groups nothing and, here, described it wrongly.
-    // My Work and the Calendar share the first section now, so it keeps its
+    // My Work, the Workboard and the Calendar share the first section, so it keeps its
     // heading; Assets alone under MANAGEMENT still goes without one.
     const sections = visibleSections(as('EMPLOYEE'));
     expect(sections.map((s) => s.title)).toEqual(['DAILY', null]);
-    expect(sections.map((s) => s.items.length)).toEqual([2, 1]);
+    expect(sections.map((s) => s.items.length)).toEqual([3, 1]);
   });
 
   it('keeps the headings for everybody with more than one row under them', () => {
